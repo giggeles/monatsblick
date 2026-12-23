@@ -97,6 +97,10 @@ fieldset{border:0;margin:14px 0 0;padding:0}legend{font-size:15px;color:var(--mu
 .seg.two-up{background:#0000002e;margin:4px 0 0}.seg.two-up button{color:var(--auf2)}.seg.two-up button[aria-pressed=true]{background:#ffffff24;color:#fff;box-shadow:none}
 .save .chips button{background:#ffffff1a}
 #view{max-width:min(96vw,900px);max-height:94dvh;margin:auto;border-radius:12px;background:#12180b;color:#fff}#view img{display:block;width:100%}#view .ib{position:sticky;top:8px;margin:8px 8px -52px auto;background:#12180bcc;z-index:1}
+/* Abdeckung beim Verlassen: liegt fertig bereit, damit sie ohne Verzögerung erscheint. */
+#cover{display:none;position:fixed;inset:0;place-items:center;z-index:20;background:inherit}#cover .obj{width:min(52vw,220px);height:auto}
+html.zu #cover{display:grid}html.zu body>:not(#cover){visibility:hidden!important}html.zu dialog::backdrop{background:none}html.zu body{overflow:hidden}
+.lock .btn.sec{margin-top:14px}.lock form{margin-top:4px}.lock [name=code],#sheet .code{letter-spacing:.18em;font-size:22px;height:58px}.lock .link,.mitte{margin:6px auto 4px;display:flex;justify-content:center}
 [hidden]{display:none!important}
 /* Sparziele: Gläser in der dunklen Innentasche */
 main section.save{background:repeating-linear-gradient(0deg,#ffffff0a 0 1px,#0000 1px 3px),#20281a;color:var(--auf)}

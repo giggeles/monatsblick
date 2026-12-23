@@ -110,6 +110,10 @@ fieldset{border:0;margin:14px 0 0;padding:0}legend{font-size:15px;color:var(--mu
 .seg.two-up{background:#0000002e;margin:4px 0 0}.seg.two-up button{color:var(--auf2)}.seg.two-up button[aria-pressed=true]{background:#ffffff24;color:#fff;box-shadow:none}
 .save .chips button{background:#ffffff1a}
 #view{max-width:min(96vw,900px);max-height:94dvh;margin:auto;border-radius:12px;background:#12180b;color:#fff}#view img{display:block;width:100%}#view .ib{position:sticky;top:8px;margin:8px 8px -52px auto;background:#12180bcc;z-index:1}
+/* Abdeckung beim Verlassen: liegt fertig bereit, damit sie ohne Verzögerung erscheint. */
+#cover{display:none;position:fixed;inset:0;place-items:center;z-index:20;background:inherit}#cover .obj{width:min(52vw,220px);height:auto}
+html.zu #cover{display:grid}html.zu body>:not(#cover){visibility:hidden!important}html.zu dialog::backdrop{background:none}html.zu body{overflow:hidden}
+.lock .btn.sec{margin-top:14px}.lock form{margin-top:4px}.lock [name=code],#sheet .code{letter-spacing:.18em;font-size:22px;height:58px}.lock .link,.mitte{margin:6px auto 4px;display:flex;justify-content:center}
 [hidden]{display:none!important}
 /* Sparziele: Gläser in der dunklen Innentasche */
 main section.save{background:repeating-linear-gradient(0deg,#ffffff0a 0 1px,#0000 1px 3px),#20281a;color:var(--auf)}
@@ -189,6 +193,12 @@ input::placeholder{color:var(--mute);opacity:.85}
 <nav aria-label="Bereiche" hidden><div><button data-tab="home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4"/></svg>Monat</button><button data-tab="list"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Buchungen</button><button class="plus" data-a="add" aria-label="Eintragen"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="url(#oHorn)"/><circle cx="32" cy="32" r="24" fill="none" stroke="#9b9270" stroke-opacity=".55" stroke-width="2"/><circle cx="32" cy="33" r="24" fill="none" stroke="#fff" stroke-opacity=".7"/><circle cx="32" cy="18" r="3.6" fill="#4b4630"/><circle cx="32" cy="46" r="3.6" fill="#4b4630"/><circle cx="18" cy="32" r="3.6" fill="#4b4630"/><circle cx="46" cy="32" r="3.6" fill="#4b4630"/><g class="yarn"><path class="y0" d="M18 32H46" stroke-width="5"/><path class="y1" d="M18 32H46" stroke-width="5"/><path class="y2" d="M18 32H46" stroke-width="2.1"/></g><g class="yarn"><path class="y0" d="M32 18V46" stroke-width="5"/><path class="y1" d="M32 18V46" stroke-width="5"/><path class="y2" d="M32 18V46" stroke-width="2.1"/></g></svg></button><button data-tab="wealth"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4zM4 10l2-5h12l2 5M10 13.500h4"/></svg>Vermögen</button><button data-tab="tax"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/></svg>Steuer</button></div></nav>
 <dialog id="sheet"></dialog>
 <dialog id="view" aria-label="Beleg"><button class="ib" data-a="view-close" aria-label="Schließen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img alt="Beleg"></dialog>
+<div id="cover" aria-hidden="true"><svg class="obj " viewBox="0 0 120 120" aria-hidden="true"><g filter="url(#oSchatten)"><path d="M40 30C40 6 80 6 80 30" fill="none" stroke="#5a3719" stroke-width="8" stroke-linecap="round"/><path d="M40 30C40 7 80 7 80 30" fill="none" stroke="#a87248" stroke-width="5" stroke-linecap="round"/>
+  <path d="M14 34a7 7 0 0 1 7-7h78a7 7 0 0 1 7 7l3 64a9 9 0 0 1-9 9H20a9 9 0 0 1-9-9Z" fill="#6f8052"/><path d="M15 90l-1 8a6 6 0 0 0 6 6h80a6 6 0 0 0 6-6l-1-8" fill="none" stroke="#dfe6c8" stroke-opacity=".5" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <path d="M14 34a7 7 0 0 1 7-7h78a7 7 0 0 1 7 7l1 27c0 6-4 9-9 10l-30 5q-8 1-16 0l-30-5c-5-1-9-4-9-10Z" fill="#8b9c69"/><path d="M18 36l-1 24c0 4 2 6 6 7l30 5q7 1 14 0l30-5c4-1 6-3 6-7l-1-24" fill="none" stroke="#f0f4e0" stroke-opacity=".65" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <path d="M51 27h18v54H51Z" fill="url(#oLeder)"/><path d="M54 29v50M66 29v50" stroke="#e8c99c" stroke-opacity=".7" stroke-width="1.1" stroke-dasharray="3.500 2.500"/><rect x="47" y="60" width="26" height="6" rx="2" fill="url(#oMessing)" stroke="#7a581e" stroke-width=".6"/>
+  <path d="M53 84v-8a7 7 0 0 1 14 0v8" fill="none" stroke="#7a581e" stroke-width="4.600"/><path d="M53 84v-8a7 7 0 0 1 14 0v8" fill="none" stroke="#e8c674" stroke-width="3"/><rect x="47" y="82" width="26" height="21" rx="4" fill="url(#oMessing)" stroke="#7a581e" stroke-width=".7"/><circle cx="60" cy="90.500" r="2.800" fill="#1a2010"/><path d="M60 91v6" stroke="#1a2010" stroke-width="2.200" stroke-linecap="round"/>
+  <g class="yarn"><path class="y0" d="M67 78C76 74 80 82 72 84C66 85 66 77 74 79C84 82 80 94 88 100" stroke-width="2.4"/><path class="y1" d="M67 78C76 74 80 82 72 84C66 85 66 77 74 79C84 82 80 94 88 100" stroke-width="2.4"/><path class="y2" d="M67 78C76 74 80 82 72 84C66 85 66 77 74 79C84 82 80 94 88 100" stroke-width="1.008"/></g></g></svg></div>
 <div id="toast" role="status" hidden></div>
 <input type="file" id="pick" accept="image/*,application/pdf" multiple hidden>
 <input type="file" id="file" accept=".json,application/json" hidden>
@@ -821,20 +831,76 @@ const oBox = l => { const m = Math.max(...l.map(x => x[1]), .01), n = l.length, 
   ${l.map(([c, p], i) => { const x = 16 + (88 - w * n) / 2 + w * i + 2, h = 14 + 32 * p / m, y = 70 - h; return `<rect x="${x}" y="${y - 4}" width="${w - 4}" height="4.500" rx="1.5" fill="#e0c293"/><rect x="${x + 2}" y="${y}" width="${w - 8}" height="${h}" fill="${c}"/>${Array.from({ length: Math.ceil(h / 3) }, (_, k) => `<path d="M${x + 2} ${y + 1.5 + k * 3}l${w - 8} -1" stroke="#00000038" stroke-width=".9"/>`).join('')}<rect x="${x + 2}" y="${y}" width="${(w - 8) * .3}" height="${h}" fill="#ffffff2e"/>`; }).join('')}
   <path d="M9 64h102l-3 42a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4Z" fill="url(#oLeder)"/><path d="M9 64h102v5H9Z" fill="#d9b98c"/><path d="M12 82c30 3 66-3 96 0M13 95c32-3 60 3 94 0" stroke="#5a3719" stroke-opacity=".35" fill="none"/><rect x="51" y="62" width="18" height="17" rx="3" fill="url(#oMessing)" stroke="#7a581e" stroke-width=".7"/><circle cx="60" cy="71" r="2.8" fill="#1a2010"/>
   ${yarn('M60 72C56 84 72 88 66 100', 2.4)}</g>`); };
+/* Die ganze Tasche, zugeschnallt und mit Messingschloss. Steht für Sperre und Abdeckung. */
+const oBag = () => obj(`<g filter="url(#oSchatten)"><path d="M40 30C40 6 80 6 80 30" fill="none" stroke="#5a3719" stroke-width="8" stroke-linecap="round"/><path d="M40 30C40 7 80 7 80 30" fill="none" stroke="#a87248" stroke-width="5" stroke-linecap="round"/>
+  <path d="M14 34a7 7 0 0 1 7-7h78a7 7 0 0 1 7 7l3 64a9 9 0 0 1-9 9H20a9 9 0 0 1-9-9Z" fill="#6f8052"/><path d="M15 90l-1 8a6 6 0 0 0 6 6h80a6 6 0 0 0 6-6l-1-8" fill="none" stroke="#dfe6c8" stroke-opacity=".5" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <path d="M14 34a7 7 0 0 1 7-7h78a7 7 0 0 1 7 7l1 27c0 6-4 9-9 10l-30 5q-8 1-16 0l-30-5c-5-1-9-4-9-10Z" fill="#8b9c69"/><path d="M18 36l-1 24c0 4 2 6 6 7l30 5q7 1 14 0l30-5c4-1 6-3 6-7l-1-24" fill="none" stroke="#f0f4e0" stroke-opacity=".65" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <path d="M51 27h18v54H51Z" fill="url(#oLeder)"/><path d="M54 29v50M66 29v50" stroke="#e8c99c" stroke-opacity=".7" stroke-width="1.1" stroke-dasharray="3.500 2.500"/><rect x="47" y="60" width="26" height="6" rx="2" fill="url(#oMessing)" stroke="#7a581e" stroke-width=".6"/>
+  <path d="M53 84v-8a7 7 0 0 1 14 0v8" fill="none" stroke="#7a581e" stroke-width="4.600"/><path d="M53 84v-8a7 7 0 0 1 14 0v8" fill="none" stroke="#e8c674" stroke-width="3"/><rect x="47" y="82" width="26" height="21" rx="4" fill="url(#oMessing)" stroke="#7a581e" stroke-width=".7"/><circle cx="60" cy="90.500" r="2.800" fill="#1a2010"/><path d="M60 91v6" stroke="#1a2010" stroke-width="2.200" stroke-linecap="round"/>
+  ${yarn('M67 78C76 74 80 82 72 84C66 85 66 77 74 79C84 82 80 94 88 100', 2.4)}</g>`);
 /* Knopf: vier Löcher, mit rotem Garn als Plus angenäht */
 const oButton = () => `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="url(#oHorn)"/><circle cx="32" cy="32" r="24" fill="none" stroke="#9b9270" stroke-opacity=".55" stroke-width="2"/><circle cx="32" cy="33" r="24" fill="none" stroke="#fff" stroke-opacity=".7"/>${[[32, 18], [32, 46], [18, 32], [46, 32]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="#4b4630"/>`).join('')}${yarn('M18 32H46', 5)}${yarn('M32 18V46', 5)}</svg>`;
 const oNeedle = (x, y) => `<g transform="translate(${x} ${y}) rotate(38)"><path d="M-2.6 0C-2.6-4 2.6-4 2.6 0L1.2 44 0 52-1.2 44Z" fill="url(#oMessing)" stroke="#6d4c17" stroke-width=".5"/><ellipse cx="0" cy="3" rx=".9" ry="3" fill="#1a2010"/></g>`;
+/* Schutz. Ein zufälliger Schlüssel verschlüsselt Einträge, Belege und Zwischenstände (AES-GCM, 256 Bit).
+   Code und Face ID geben nur diesen Schlüssel frei, deshalb lässt sich der Code ändern, ohne alles neu zu verschlüsseln.
+   Gespeichert wird nie der Code selbst, sondern der damit verpackte Schlüssel. */
+const LOCKKEY = 'monatsblick.schutz', ROUNDS = 600000;
+const rndBytes = n => crypto.getRandomValues(new Uint8Array(n)), utf8 = s => new TextEncoder().encode(s), text8 = b => new TextDecoder().decode(b);
+const b64 = buf => { const u = new Uint8Array(buf), out = []; for (let i = 0; i < u.length; i += 32768) out.push(String.fromCharCode(...u.subarray(i, i + 32768))); return btoa(out.join('')); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const aesKey = (raw, ext = false) => crypto.subtle.importKey('raw', raw, 'AES-GCM', ext, ['encrypt', 'decrypt']);
+async function seal(key, data) { const iv = rndBytes(12); return { iv, buf: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data) }; }
+const unseal = (key, x) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: x.iv }, key, x.buf);
+async function sealText(key, text) { const x = await seal(key, utf8(text)); return JSON.stringify({ enc: 1, iv: b64(x.iv), d: b64(x.buf) }); }
+const isSealed = text => text.startsWith('{"enc":1,');
+async function openText(key, text) { const o = JSON.parse(text); return text8(await unseal(key, { iv: unb64(o.iv), buf: unb64(o.d) })); }
+
+/* Viele Runden machen jedes Durchprobieren langsam. */
+async function passBits(pass, salt, it) { const k = await crypto.subtle.importKey('raw', utf8(pass.normalize('NFC')), 'PBKDF2', false, ['deriveBits']); return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, k, 256); }
+async function prfBits(out, salt) { const k = await crypto.subtle.importKey('raw', out, 'HKDF', false, ['deriveBits']); return crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: utf8('monatsblick') }, k, 256); }
+async function wrapKey(bits, key) { const x = await seal(await aesKey(bits), await crypto.subtle.exportKey('raw', key)); return { iv: b64(x.iv), d: b64(x.buf) }; }
+/* Falscher Code: Die Prüfsumme von AES-GCM passt nicht, das Ergebnis ist null. */
+async function unwrapKey(bits, w) { try { return await aesKey(await unseal(await aesKey(bits), { iv: unb64(w.iv), buf: unb64(w.d) }), true); } catch { return null; } }
+
+async function codePart(code, key, it = ROUNDS) { const salt = rndBytes(16); return { salt: b64(salt), it, num: /^\d+$/.test(code), n: code.length, ...await wrapKey(await passBits(code, salt, it), key) }; }
+async function newLock(code, it) { const key = await aesKey(rndBytes(32), true); return { key, meta: { v: 1, after: 1, fails: 0, until: 0, face: null, code: await codePart(code, key, it) } }; }
+const withCode = async (meta, code) => unwrapKey(await passBits(code, unb64(meta.code.salt), meta.code.it), meta.code);
+const facePart = async (id, salt, out, key) => ({ id, salt, ...await wrapKey(await prfBits(out, unb64(salt)), key) });
+const withFace = async (meta, out) => unwrapKey(await prfBits(out, unb64(meta.face.salt)), meta.face);
+function codeError(c) {
+  if (c.length < 6) return 'Nimm mindestens 6 Stellen.';
+  if (new Set(c).size < 3 || '01234567890'.includes(c) || '09876543210'.includes(c)) return 'Dieser Code ist zu leicht zu erraten.';
+  return '';
+}
+/* Ab dem fünften Fehlversuch wird die Pause jedes Mal doppelt so lang, höchstens 15 Minuten. */
+const waitSeconds = fails => fails < 5 ? 0 : Math.min(900, 30 * 2 ** (fails - 5));
+
+/* Sicherungsdatei mit eigenem Passwort. Sie verlässt das Gerät, deshalb reicht der kurze Code dafür nicht. */
+async function backupKey(pass, salt = rndBytes(16), it = ROUNDS) { return { salt: b64(salt), it, key: b64(await passBits(pass, salt, it)) }; }
+async function packBackup(bk, text) { const x = await seal(await aesKey(unb64(bk.key)), utf8(text)); return JSON.stringify({ app: 'monatsblick', verschluesselt: 1, salt: bk.salt, it: bk.it, iv: b64(x.iv), d: b64(x.buf) }); }
+const isPacked = o => o?.app === 'monatsblick' && o.verschluesselt === 1;
+async function openBackup(o, pass) {
+  if (!Number.isInteger(o.it) || o.it < 1 || o.it > 5e6) return null;
+  try { const bk = await backupKey(pass, unb64(o.salt), o.it); return { bk, text: text8(await unseal(await aesKey(unb64(bk.key)), { iv: unb64(o.iv), buf: unb64(o.d) })) }; } catch { return null; }
+}
+if (typeof module !== 'undefined') module.exports = { b64, unb64, seal, unseal, sealText, isSealed, openText, newLock, codePart, withCode, facePart, withFace, codeError, waitSeconds, backupKey, packBackup, isPacked, openBackup, rndBytes, ROUNDS };
 /* Belege liegen in der IndexedDB dieses Geräts, nicht im kleinen localStorage. In den Buchungen steht nur die Kennung. */
 const DOCTYPES = ['image/jpeg', 'image/png', 'application/pdf'];
-const docs = {
-  open() { return this.p ||= new Promise((ok, no) => { const q = indexedDB.open('monatsblick', 1); q.onupgradeneeded = () => q.result.createObjectStore('belege'); q.onsuccess = () => ok(q.result); q.onerror = () => { this.p = null; no(q.error); }; }); },
-  async run(mode, fn) { const db = await this.open(); return new Promise((ok, no) => { const t = db.transaction('belege', mode), r = fn(t.objectStore('belege')); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); },
-  put(id, d) { return this.run('readwrite', s => s.put(d, id)); },
-  get(id) { return this.run('readonly', s => s.get(id)); },
+/* Ist die Sperre an, liegt der Inhalt verschlüsselt im Fach. Zu erkennen am Feld iv. */
+const drawer = (name, st) => ({
+  open() { return this.p ||= new Promise((ok, no) => { const q = indexedDB.open(name, 1); q.onupgradeneeded = () => q.result.createObjectStore(st); q.onsuccess = () => ok(q.result); q.onerror = () => { this.p = null; no(q.error); }; }); },
+  async run(mode, fn) { const db = await this.open(); return new Promise((ok, no) => { const t = db.transaction(st, mode), r = fn(t.objectStore(st)); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); },
+  async put(id, d) { if (LOCKED) throw new Error('gesperrt'); return this.set(id, DEK ? { ...d, ...await seal(DEK, d.buf) } : d); },
+  async get(id) { const d = await this.peek(id); if (!d?.iv) return d; const { iv, ...x } = d; return { ...x, buf: await unseal(DEK, d) }; },
+  set(id, d) { return this.run('readwrite', s => s.put(d, id)); },
+  peek(id) { return this.run('readonly', s => s.get(id)); },
+  all() { return this.run('readonly', s => s.getAll()); },
   keys() { return this.run('readonly', s => s.getAllKeys()); },
   del(ids) { return this.run('readwrite', s => { ids.forEach(i => s.delete(i)); }); },
   wipe() { return this.run('readwrite', s => s.clear()); }
-};
+});
+/* Zwischenstände haben eine eigene Datenbank, damit das Aufräumen der Belege sie nie trifft. */
+const docs = drawer('monatsblick', 'belege'), snaps = drawer('monatsblick-staende', 'staende');
 /* Fotos verkleinern: lesbar bleiben sie, brauchen aber nur einen Bruchteil des Platzes. */
 async function shrink(file) {
   if (file.type === 'application/pdf') return { type: file.type, buf: await file.arrayBuffer() };
@@ -893,7 +959,7 @@ function vTax() {
   <section><div class="hd"><h2>Unterlagen</h2></div><ul class="list">${DOCKINDS.map(n => infoRow(have.has(n) ? 'check' : 'cam', have.has(n) ? 'oliv' : 'stein', n, have.has(n) ? 'gespeichert' : 'Foto oder PDF hinzufügen', '', 'doc-year', n)).join('')}${(rec.docs || []).filter(x => !DOCKINDS.includes(x.name)).map(x => infoRow('check', 'oliv', esc(x.name), 'gespeichert', '', 'doc-view', x.id)).join('')}</ul>
   <button class="btn sec" data-a="doc-year" data-v="">Andere Unterlage hinzufügen</button>${r.noDoc ? `<p class="sub">${r.noDoc} ${r.noDoc === 1 ? 'absetzbare Buchung hat' : 'absetzbare Buchungen haben'} noch keinen Beleg.</p>` : ''}</section>
   <section><div class="hd"><h2>Abgeben</h2></div><p class="sub">Senden kannst du die Erklärung nur bei Mein ELSTER. Hier bekommst du alle Werte in der passenden Reihenfolge.</p>
-  <button class="btn" data-a="tax-elster">Ausfüllhilfe für ELSTER</button><button class="btn sec" data-a="tax-zip">Steuermappe speichern</button>
+  <button class="btn" data-a="tax-elster">Ausfüllhilfe für ELSTER</button><button class="btn sec" data-a="tax-zip">Steuermappe speichern</button><p class="sub">Die Steuermappe ist nicht verschlüsselt, damit du sie weitergeben kannst. Verschicke sie nur an Menschen, denen du vertraust.</p>
   ${pay ? '<button class="btn sec" data-a="tax-calc">So rechnet die App</button>' : ''}<label class="chk"><input type="checkbox" id="taxDone" ${rec.done ? 'checked' : ''}><span class="t">Erklärung ist abgegeben</span></label>
   <p class="sub">Schätzung für eine Einzelperson ohne Kinder. Das ist keine Steuerberatung, verbindlich ist nur dein Steuerbescheid.</p></section>`;
 }
@@ -1055,7 +1121,7 @@ async function drawDocs() {
 }
 /* Ein Auswahlfeld für alle Belege. DOCCB nimmt die gespeicherten Kennungen entgegen. */
 let DOCCB = null;
-const pickDocs = cb => { DOCCB = cb; $('#pick').click(); };
+const pickDocs = cb => { DOCCB = cb; hold(); $('#pick').click(); };
 async function docsPicked(files) {
   const out = []; let bad = 0;
   for (const f of files) { try { const d = await shrink(f), id = uid(); await docs.put(id, d); out.push({ id, name: f.name.slice(0, 80) }); } catch { bad++; } }
@@ -1068,10 +1134,10 @@ async function viewDoc(id) {
   if (d.type === 'application/pdf') return give('beleg.pdf', d.buf, d.type);
   const v = $('#view'); $('img', v).src = URL.createObjectURL(new Blob([d.buf], { type: d.type })); v.showModal();
 }
-/* Belege ohne Buchung entfernen, zum Beispiel nach Abbrechen. Nur wenn die Daten sicher geladen sind. */
+/* Belege entfernen, die weder in einer Buchung noch in einem Zwischenstand vorkommen, zum Beispiel nach Abbrechen. Nur wenn die Daten sicher geladen sind. */
 async function sweepDocs() {
   if (!S.settings.onboarded || !S.tx.length || localStorage.getItem(KEY + '.defekt')) return;
-  try { const live = new Set(docRefs(S).map(d => d.id)), old = (await docs.keys()).filter(k => !live.has(k)); if (old.length) await docs.del(old); } catch {}
+  try { const live = new Set([...docRefs(S).map(d => d.id), ...(await snaps.all()).flatMap(x => x.refs)]), old = (await docs.keys()).filter(k => !live.has(k)); if (old.length) await docs.del(old); } catch {}
 }
 const A_TAX = {
   'tax-year': v => { UI.ty = Math.max(firstTaxYear, Math.min(+today().slice(0, 4), taxY() + +v)); render(); },
@@ -1175,7 +1241,185 @@ const SUB_WEALTH = {
     close(); change('Werte aktualisiert', () => { for (const [id, v] of up) { const a = S.assets.find(a => a.id === id); setVal(a, today(), v ?? Math.abs(assetValue(S, a, today()))); } });
   }
 };
-/* Oberfläche. Alle Daten liegen nur in localStorage dieses Geräts. */
+/* Sperre, Face ID, Abdeckung und Zwischenstände. DEK ist der Schlüssel im Arbeitsspeicher, LOCKED heißt: Er fehlt gerade. */
+const lockMeta = () => { try { return JSON.parse(localStorage.getItem(LOCKKEY)); } catch { return null; } };
+const setMeta = m => localStorage.setItem(LOCKKEY, JSON.stringify(m)), patchMeta = o => setMeta({ ...lockMeta(), ...o });
+const bio = () => isIOS ? 'Face ID' : /Mac/.test(navigator.userAgent) ? 'Touch ID' : 'Fingerabdruck';
+let DEK = null, LOCKED = false, FACEOK = false, FACEBUSY = false, DRAFT = null, HID = 0, HOLD = 0, TOUCHED = Date.now(), ASK = null, PACK = null, PASS = null, NEXT = null, WRITING = null, SNAPDAY = '', HASSNAPS = false, NEWFACE = null;
+
+/* Beim Speichern zählt immer der neueste Stand. Ist die Sperre inzwischen aus oder alles gelöscht, wird nichts Altes mehr geschrieben. */
+async function flush() {
+  try { while (NEXT !== null) { const text = NEXT, k = DEK; NEXT = null; const x = await sealText(k, text); if (DEK === k) store(x); } }
+  catch { toast('Speichern hat nicht geklappt. Prüfe den freien Speicher auf dem Handy.'); } finally { WRITING = null; }
+}
+/* Belege und Zwischenstände ver- oder entschlüsseln. Bricht das ab, geht es beim nächsten Öffnen weiter. */
+async function convert(on, key) {
+  for (const box of [docs, snaps]) for (const id of await box.keys()) {
+    const d = await box.peek(id); if (!d || !!d.iv === on) continue;
+    if (on) await box.set(id, { ...d, ...await seal(key, d.buf) }); else { const { iv, ...x } = d; await box.set(id, { ...x, buf: await unseal(key, d) }); }
+  }
+}
+async function lockOn(code) {
+  const { meta, key } = await newLock(code); setMeta(meta); DEK = key; save(); await WRITING;
+  try { const bad = localStorage.getItem(KEY + '.defekt'); if (bad && !isSealed(bad)) localStorage.setItem(KEY + '.defekt', await sealText(key, bad)); } catch {}
+  await convert(true, key).catch(() => {});
+}
+async function lockOff() {
+  const key = DEK; await WRITING; await convert(false, key);
+  const bad = localStorage.getItem(KEY + '.defekt'); if (bad && isSealed(bad)) try { localStorage.setItem(KEY + '.defekt', await openText(key, bad)); } catch {}
+  localStorage.setItem(KEY, JSON.stringify(S)); localStorage.removeItem(LOCKKEY); DEK = null; NEXT = null;
+}
+async function lock() {
+  if (!DEK || LOCKED) return;
+  const f = $('#entry'), key = DEK, d = f && F && ['new', 'extra'].includes(F.mode) ? JSON.stringify({ ...F, note: f.note.value, amount: parseAmount(f.amount.value), date: f.date.value, cat: f.cat?.value || '', freq: f.freq?.value || '', taxk: f.taxk?.value, q: $('#q')?.value || '' }) : null;
+  LOCKED = true; await WRITING; DRAFT = d && await sealText(key, d);
+  DEK = null; NEXT = null; S = freshState(); undo = null; READY = null; DOCCB = null; ASK = null; PASS = null; UI = { tab: 'home', ym: null, q: '', cat: '', stat: null };
+  for (const x of $$('dialog')) if (x.open) x.close(); D().innerHTML = ''; $('#view img').removeAttribute('src'); F = null; $('#toast').hidden = true; $('#toast').innerHTML = ''; render(); scrollTo(0, 0);
+}
+async function unlock(key) {
+  const raw = localStorage.getItem(KEY); let text = raw; if (raw && isSealed(raw)) try { text = await openText(key, raw); } catch {}
+  if (lockMeta().fails) patchMeta({ fails: 0, until: 0 });
+  DEK = key; LOCKED = false; TOUCHED = Date.now(); if (D().open) close(); S = readState(text, raw); if (raw && !isSealed(raw)) save();
+  begin(); convert(true, key).catch(() => {});
+  if (DRAFT) { try { const o = JSON.parse(await openText(key, DRAFT)), pics = o.docs; entry(o); const f = $('#entry'); if (o.q && $('#q')) $('#q').value = o.q; F.touched = o.touched; F.docs = pics || []; if (o.taxk) f.taxk.value = o.taxk; taxSync(); drawDocs(); } catch {} DRAFT = null; }
+}
+/* Prüft den Code und merkt sich Fehlversuche, auch über einen Neustart hinweg. */
+async function tryCode(f, code) {
+  const m = lockMeta(), wait = Math.ceil((m.until - Date.now()) / 1000), b = $('.btn:not([type])', f); if (f.dataset.busy) return null;
+  if (wait > 0) { f.code.value = ''; showErr(f, `Zu viele Versuche. Warte noch ${wait > 90 ? `${Math.ceil(wait / 60)} Minuten` : `${wait} Sekunden`}.`); return null; }
+  if (!code) { showErr(f, 'Gib deinen Code ein.'); return null; }
+  f.dataset.busy = 1; b.disabled = true; const key = await withCode(m, code); delete f.dataset.busy; b.disabled = false;
+  if (key) { patchMeta({ fails: 0, until: 0 }); return key; }
+  const fails = m.fails + 1, s = waitSeconds(fails); patchMeta({ fails, until: s ? Date.now() + s * 1000 : 0 }); f.code.value = '';
+  showErr(f, `Der Code stimmt nicht.${s ? ` Nächster Versuch in ${s < 90 ? `${s} Sekunden` : `${s / 60} Minuten`}.` : ''}`); return null;
+}
+
+/* ---- Face ID: ein Passkey, dessen Geheimnis (PRF) den Schlüssel freigibt. Es entsteht keine Verbindung ins Netz. ---- */
+async function faceAsk(p) {
+  FACEBUSY = true;
+  try {
+    const c = await navigator.credentials.get({ publicKey: { challenge: rndBytes(32), timeout: 60000, userVerification: 'required', allowCredentials: [{ type: 'public-key', id: unb64(p.id), transports: ['internal'] }], extensions: { prf: { eval: { first: unb64(p.salt) } } } } });
+    const out = c.getClientExtensionResults().prf?.results?.first; if (!out) throw Object.assign(new Error(), { name: 'KeinPRF' }); return out;
+  } finally { FACEBUSY = false; }
+}
+async function faceNew() {
+  FACEBUSY = true;
+  try {
+    const c = await navigator.credentials.create({ publicKey: { challenge: rndBytes(32), timeout: 60000, rp: { name: 'Monatsblick' }, user: { id: rndBytes(16), name: 'Monatsblick', displayName: 'Monatsblick' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' }, extensions: { prf: {} } } });
+    if (!c.getClientExtensionResults().prf?.enabled) throw Object.assign(new Error(), { name: 'KeinPRF' });
+    return { id: b64(c.rawId), salt: b64(rndBytes(32)) };
+  } finally { FACEBUSY = false; }
+}
+async function faceOpen(auto) {
+  const m = lockMeta(); if (!LOCKED || FACEBUSY || !m?.face) return;
+  try { const key = await withFace(m, await faceAsk(m.face)); if (!key) throw new Error(); if (LOCKED) await unlock(key); }
+  catch { const f = $('#lockF'); if (!auto && f) showErr(f, `${bio()} hat nicht geklappt. Nimm deinen Code.`); }
+}
+const faceFail = e => { const p = $('#faceErr'); if (p) { p.textContent = e.name === 'KeinPRF' ? `Dieses Gerät kann ${bio()} für die Verschlüsselung nicht nutzen. Dein Code funktioniert weiter.` : `${bio()} hat nicht geklappt (${e.name}). Dein Code funktioniert weiter.`; p.hidden = false; } };
+
+/* ---- Ansichten ---- */
+function vLock() {
+  const m = lockMeta(), c = m.code, inp = `<input name="code" type="password" ${c.num ? 'inputmode="numeric"' : ''} autocomplete="off" enterkeyhint="go" aria-label="Code">`;
+  return `<div class="hello lock"><div class="hero"><div><h1>Deine Tasche ist zu.</h1><p>Alles darin ist verschlüsselt.</p></div><div data-s=".73,.83">${oBag()}</div></div>
+  <section>${m.face ? `<button class="btn" data-a="face-open" style="margin-top:4px">Mit ${bio()} öffnen</button>` : ''}<form id="lockF" novalidate><label><span>Code</span>${inp}</label><p class="err" role="alert" hidden></p><button class="btn${m.face ? ' sec' : ''}">Öffnen</button></form><button class="link" data-a="lock-lost">Code vergessen?</button></section></div>`;
+}
+const codeIn = (n, t, num) => `<label><span>${t}</span><input class="code" name="${n}" type="password" ${num ? 'inputmode="numeric"' : ''} autocomplete="off"></label>`;
+function lockSheet(change) {
+  F = { change }; sheet(change ? 'Neuer Code' : 'Code festlegen', `<form id="codeF" class="f" novalidate><p class="sub">Mindestens 6 Stellen. Mit Buchstaben wird er deutlich sicherer.</p><div class="seg"><button type="button" data-a="lock-kind" data-v="" aria-pressed="true">Nur Zahlen</button><button type="button" data-a="lock-kind" data-v="1" aria-pressed="false">Mit Buchstaben</button></div>
+  ${codeIn('code', 'Code', 1)}${codeIn('again', 'Code wiederholen', 1)}<p class="sub gap">Merk ihn dir gut. Vergisst du ihn, kommst du nur mit einer Sicherung wieder an deine Daten.</p>${ERR}<button class="btn">Speichern</button></form>`);
+}
+function askCode(title, text, then) {
+  const m = lockMeta(); ASK = then;
+  sheet(title, `<form id="askF" class="f" novalidate><p class="sub">${text}</p>${codeIn('code', 'Dein jetziger Code', m.code.num)}${ERR}<button class="btn">Weiter</button>${m.face ? `<button type="button" class="btn sec" data-a="face-ask">Mit ${bio()} bestätigen</button>` : ''}</form>`);
+}
+function lockDone() {
+  const st = S.settings, old = !st.lastBackup || daysBetween(st.lastBackup, today()) >= 14;
+  sheet('Die Sperre ist an', `<p class="sub">Die App sperrt sich, sobald du sie länger als eine Minute verlässt. Die Zeit änderst du in den Einstellungen.</p>${FACEOK ? `<button class="btn" data-a="face-set">${bio()} einschalten</button>` : ''}${old ? '<p class="sub gap">Speichere jetzt eine Sicherung, falls du den Code einmal vergisst.</p><button class="btn sec" data-a="export">Sicherung speichern</button>' : ''}`);
+}
+function faceSheet() {
+  sheet(`${bio()} einschalten`, NEWFACE ? `<p class="sub">Fast fertig. Bestätige einmal, damit die App prüfen kann, ob das Öffnen klappt.</p>${ERR.replace('class="err"', 'class="err" id="faceErr"')}<button class="btn" data-a="face-test">Jetzt prüfen</button>`
+    : `<p class="sub">${isIOS ? 'Dein iPhone legt dafür einen Passkey mit dem Namen „Monatsblick“ im Schlüsselbund an. Er enthält keine Finanzdaten.' : 'Dein Gerät legt dafür einen Passkey mit dem Namen „Monatsblick“ an. Er enthält keine Finanzdaten.'} Dein Code bleibt gültig.</p>${ERR.replace('class="err"', 'class="err" id="faceErr"')}<button class="btn" data-a="face-new">Weiter</button>`);
+}
+function lockSettings() {
+  if (PREVIEW) return '';
+  const m = DEK && lockMeta();
+  return `<section><h2>Sperre</h2>${m ? `<p class="sub">Deine Einträge und Belege sind auf diesem Gerät verschlüsselt.</p><label><span>Sperren nach dem Verlassen</span><select id="lockAfter">${[[1, 'nach 1 Minute'], [5, 'nach 5 Minuten'], [15, 'nach 15 Minuten']].map(([v, t]) => `<option value="${v}" ${v === m.after ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+  ${m.face ? `<button class="btn sec" data-a="face-off">${bio()} ausschalten</button>` : FACEOK ? `<button class="btn sec" data-a="face-set">${bio()} einschalten</button>` : ''}<button class="btn sec" data-a="lock-now">Jetzt sperren</button><button class="btn sec" data-a="lock-change">Code ändern</button><button class="btn del" data-a="lock-off">Sperre ausschalten</button>`
+    : '<p class="sub">Mit einem Code verschlüsselt die App deine Einträge und Belege auf diesem Gerät. Ohne Code kann sie niemand öffnen.</p><button class="btn sec" data-a="lock-set">Code festlegen</button>'}</section>`;
+}
+/* Passwort der Sicherung: einmal festlegen, danach schützt es jede weitere Datei von selbst. */
+function passSheet(change) {
+  PASS = change ? 'change' : 'export';
+  sheet(change ? 'Neues Passwort' : 'Passwort für Sicherungen', `<form id="passF" class="f" novalidate><p class="sub">${change ? 'Es gilt für alle neuen Sicherungen. Ältere Dateien öffnest du weiter mit dem alten Passwort.' : 'Die Datei verlässt dein Handy, deshalb wird sie verschlüsselt. Du legst das Passwort nur einmal fest.'}</p><label><span>Passwort, mindestens 10 Zeichen</span><input name="pass" type="password" autocomplete="new-password"></label><label><span>Passwort wiederholen</span><input name="again" type="password" autocomplete="new-password"></label><p class="sub gap">Bewahre es außerhalb dieser App auf, zum Beispiel in deiner Passwörter-App. Ohne Passwort lässt sich die Datei nicht öffnen.</p>${ERR}<button class="btn">${change ? 'Speichern' : 'Weiter'}</button></form>`);
+}
+const openSheet = () => sheet('Sicherung öffnen', `<form id="openF" class="f" novalidate><p class="sub">Diese Datei ist verschlüsselt.</p><label><span>Passwort der Sicherung</span><input name="pass" type="password" autocomplete="off"></label>${ERR}<button class="btn">Öffnen</button></form>`);
+
+/* ---- Zwischenstände: täglich beim ersten Öffnen, die letzten 14 bleiben ---- */
+async function snap(force) {
+  const day = today(); if (LOCKED || PREVIEW || !S.settings.onboarded || S.settings.demo || (!force && SNAPDAY === day)) return;
+  SNAPDAY = day; const buf = utf8(JSON.stringify(S)).buffer, refs = docRefs(S).map(d => d.id), n = new Date();
+  try {
+    const keys = await snaps.keys(); if (!force && keys.some(k => k.startsWith(day))) return;
+    await snaps.put(`${day} ${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`, { refs, buf });
+    const all = (await snaps.keys()).sort(); if (all.length > 14) await snaps.del(all.slice(0, -14)); HASSNAPS = true;
+  } catch { SNAPDAY = ''; }
+}
+const snapState = async k => checkBackup(JSON.parse(text8((await snaps.get(k)).buf)));
+async function snapSheet() {
+  const l = []; for (const k of (await snaps.keys().catch(() => [])).sort().reverse()) try { l.push([k, await snapState(k)]); } catch {}
+  sheet('Frühere Stände', l.length ? `<p class="sub">Die App merkt sich jeden Tag beim ersten Öffnen, wie alles aussah. Tippe auf den Stand, den du zurückholen willst.</p><ul class="list">${l.map(([k, o]) => `<li><button class="row" data-a="snap-load" data-v="${esc(k)}">${tile('rec', 'oliv')}<span class="m"><b>${dLong(k.slice(0, 10))}</b><small>${k.slice(11, 16)} Uhr, ${o.tx.length === 1 ? '1 Buchung' : `${o.tx.length} Buchungen`}</small></span></button></li>`).join('')}</ul>` : '<p class="empty">Noch gibt es keinen früheren Stand. Der erste entsteht morgen beim Öffnen.</p>');
+}
+
+/* ---- Abdecken und automatisch sperren ---- */
+const cover = on => document.documentElement.classList.toggle('zu', on && !LOCKED && !FACEBUSY && S.settings.onboarded);
+const hold = () => { HOLD = Date.now() + 6e5; };
+/* Auch das Fenster von Face ID kann die App kurz verdecken. Das zählt nicht, sonst käme die Abfrage nach „Abbrechen“ immer wieder. */
+function leave() { if (FACEBUSY) return; HID ||= Date.now(); cover(true); }
+async function back() {
+  if (document.hidden) return;
+  const away = HID ? Date.now() - HID : 0, m = DEK && lockMeta(); HID = 0; TOUCHED = Date.now();
+  /* Kamera, Dateiauswahl und Teilen-Menü zählen nicht als Verlassen, solange sie nicht länger als zehn Minuten offen sind. */
+  if (m && away > (Date.now() < HOLD ? 6e5 : m.after * 6e4)) await lock();
+  HOLD = 0; cover(false); if (!LOCKED) wake(); else if (away) faceOpen(true);
+}
+document.addEventListener('visibilitychange', () => document.hidden ? leave() : back());
+addEventListener('pagehide', leave); addEventListener('pageshow', e => { if (e.persisted) back(); });
+/* iOS macht das Bild für die App-Übersicht früh. „blur“ kommt dort vor „hidden“, stört aber, solange ein Feld offen ist. */
+if (/iPhone|iPad/.test(navigator.userAgent)) { addEventListener('blur', () => { if (!/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) cover(true); }); addEventListener('focus', () => { if (!document.hidden && !HID) cover(false); }); }
+for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => { TOUCHED = Date.now(); if (!document.hidden) cover(false); }, true);
+/* Bleibt die App offen liegen, sperrt sie sich auch ohne Verlassen, frühestens nach fünf Minuten. */
+setInterval(() => { const m = DEK && !document.hidden && lockMeta(); if (m && Date.now() - TOUCHED > Math.max(5, m.after) * 6e4) lock(); }, 2e4);
+
+const A_LOCK = {
+  'lock-set': () => lockSheet(), 'lock-kind': v => { $$('#codeF .code').forEach(i => { i.inputMode = v ? 'text' : 'numeric'; }); $$('#codeF .seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); $('#codeF').code.focus(); },
+  'lock-now': async () => { close(); await lock(); },
+  'lock-change': () => askCode('Code ändern', 'Bestätige zuerst, dass du es bist.', () => lockSheet(true)),
+  'lock-off': () => askCode('Sperre ausschalten', 'Danach liegen deine Daten unverschlüsselt auf diesem Gerät, und jeder mit deinem entsperrten Handy kann sie sehen.', async () => { sheet('Einen Moment', '<p class="sub">Die App entschlüsselt deine Daten.</p>'); try { await lockOff(); close(); render(); toast('Die Sperre ist aus'); } catch { sheet('Das hat nicht geklappt', '<p class="sub">Ein Beleg ließ sich nicht entschlüsseln. Die Sperre bleibt an, deine Daten sind unverändert.</p>'); } }),
+  'lock-lost': () => sheet('Code vergessen', `<p class="sub">Ohne ${lockMeta().face ? `Code oder ${bio()}` : 'Code'} kann niemand diese Daten lesen, auch du nicht. Mit einer Sicherung kannst du neu anfangen und sie laden.</p><button class="btn del" data-a="wipe">Alles löschen und neu anfangen</button>`),
+  'face-open': () => faceOpen(false), 'face-set': () => { NEWFACE = null; faceSheet(); },
+  'face-new': async () => { try { NEWFACE = await faceNew(); faceSheet(); } catch (e) { faceFail(e); } },
+  'face-test': async () => { const p = NEWFACE; try { const out = await faceAsk(p); if (!DEK) return; patchMeta({ face: await facePart(p.id, p.salt, out, DEK) }); NEWFACE = null; close(); render(); toast(`Ab jetzt öffnest du mit ${bio()}`); } catch (e) { faceFail(e); } },
+  'face-off': () => { patchMeta({ face: null }); settingsSheet(); toast(isIOS ? 'Aus. Den Passkey kannst du in der Passwörter-App löschen' : 'Ausgeschaltet'); },
+  'face-ask': async () => { const m = lockMeta(), then = ASK, f = $('#askF'); try { if (!await withFace(m, await faceAsk(m.face))) throw new Error(); ASK = null; then?.(); } catch { if (f.isConnected) showErr(f, `${bio()} hat nicht geklappt. Nimm deinen Code.`); } },
+  'pass-change': () => passSheet(true), snaps: snapSheet,
+  'snap-load': async v => { let o; try { o = await snapState(v); } catch { return toast('Dieser Stand lässt sich nicht lesen.'); } await snap(true); close(); change(`Stand vom ${dLong(v.slice(0, 10))} geladen`, () => { const { bk, lastBackup } = S.settings; S = o; Object.assign(S.settings, { bk: bk || o.settings.bk, lastBackup: lastBackup || o.settings.lastBackup }); }); }
+};
+const SUB_LOCK = {
+  lockF: async f => { const key = await tryCode(f, f.code.value); if (key && LOCKED) await unlock(key); },
+  askF: async f => { const then = ASK; if (await tryCode(f, f.code.value) && ASK === then) { ASK = null; then?.(); } },
+  codeF: async f => {
+    const c = f.code.value, bad = codeError(c), again = F.change; if (bad) return showErr(f, bad); if (c !== f.again.value) return showErr(f, 'Die beiden Eingaben sind verschieden.');
+    const b = $('.btn:not([type])', f); if (b.disabled) return; b.disabled = true; b.textContent = 'Wird verschlüsselt …';
+    try { if (again) { patchMeta({ code: await codePart(c, DEK) }); close(); toast('Der neue Code gilt ab jetzt'); } else { await lockOn(c); render(); lockDone(); } } catch { b.disabled = false; b.textContent = 'Speichern'; showErr(f, 'Das hat nicht geklappt. Prüfe den freien Speicher auf dem Handy.'); }
+  },
+  passF: async f => {
+    const p = f.pass.value, then = PASS; if (p.length < 10) return showErr(f, 'Nimm mindestens 10 Zeichen.'); if (p !== f.again.value) return showErr(f, 'Die beiden Eingaben sind verschieden.');
+    const b = $('.btn:not([type])', f); if (b.disabled) return; b.disabled = true; const bk = await backupKey(p); if (LOCKED) return; S.settings.bk = bk; save(); close();
+    if (then === 'export') await A.export(); else toast('Das neue Passwort gilt ab jetzt');
+  },
+  openF: async f => { const b = $('.btn:not([type])', f); if (b.disabled) return; b.disabled = true; const r = PACK && await openBackup(PACK, f.pass.value); b.disabled = false; if (!r) return showErr(f, 'Das Passwort passt nicht zu dieser Datei.'); PACK = null; try { await loadBackup(JSON.parse(r.text), r.bk); } catch { badBackup(); } }
+};
+/* Oberfläche. Alle Daten liegen nur in localStorage dieses Geräts, mit Sperre verschlüsselt (siehe schutz.js). */
 const KEY = 'monatsblick.v1', PREVIEW = document.documentElement.hasAttribute('data-preview');
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1193,7 +1437,7 @@ const P = {
   sonst: 'M6 12h.01M12 12h.01M18 12h.01', sparen: 'M12 3v11M8 10l4 4 4-4M4 16v4h16v-4', gehalt: 'M3 7h18v11H3zM12 10a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5M6 12.500h.01M18 12.500h.01', einnahme: 'M12 21V10M8 14l4-4 4 4M4 8V4h16v4',
   tax: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6', wealth: 'M4 10h16v10H4zM4 10l2-5h12l2 5M10 13.500h4', cam: 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7', check: 'M5 12l5 5 9-10', cube: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9',
   work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M17 14c2 .5 4 2.500 4 6',
-  home: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', rec: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5', stat: 'M5 20V11M12 20V4M19 20v-6', plus: 'M12 5v14M5 12h14',
+  lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2', home: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', rec: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5', stat: 'M5 20V11M12 20V4M19 20v-6', plus: 'M12 5v14M5 12h14',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6L6 18'
 };
 /* Fünf Materialtöne statt einer Farbe je Kategorie. Das Symbol unterscheidet innerhalb der Familie. Rot ist dem Faden vorbehalten. */
@@ -1204,17 +1448,23 @@ const tile = (k, f) => `<span class="tile" style="--c:${f ? FAM[f] : COL[k]}">${
 const hero = (o, s, lab, num, rest, neg) => `<div class="hero"><div><p class="lab">${lab}</p><p class="big ${neg ? 'neg' : ''}" style="--n:${num.length}">${num}</p>${rest}</div><div data-s="${s}"${neg ? ' data-riss' : ''}>${o}</div></div>`;
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
 
+LOCKED = !PREVIEW && !!lockMeta();
 let S = load(), UI = { tab: 'home', ym: null, q: '', cat: '', stat: null }, undo = null, toastT;
-function load() {
-  let raw = null;
-  try { raw = localStorage.getItem(KEY); if (raw) return checkBackup(JSON.parse(raw)); }
-  catch (e) { try { if (raw) localStorage.setItem(KEY + '.defekt', raw); } catch {} }
-  const f = PREVIEW ? demoState(iso(new Date())) : freshState();
-  return f;
+function load() { let raw = null; try { raw = LOCKED ? null : localStorage.getItem(KEY); } catch {} return readState(raw); }
+/* Unlesbare Daten werden beiseitegelegt, nie überschrieben. keep ist die Fassung, die dafür aufgehoben wird. */
+function readState(raw, keep = raw) {
+  try { if (raw) return checkBackup(JSON.parse(raw)); } catch { try { localStorage.setItem(KEY + '.defekt', keep); } catch {} }
+  return PREVIEW ? demoState(iso(new Date())) : freshState();
+}
+function store(text) {
+  try { localStorage.setItem(KEY, text); return true; }
+  catch { if (!PREVIEW) toast('Speichern hat nicht geklappt. Prüfe den freien Speicher auf dem Handy.'); return false; }
 }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
-  catch { if (!PREVIEW) toast('Speichern hat nicht geklappt. Prüfe den freien Speicher auf dem Handy.'); return false; }
+  if (LOCKED) return false;
+  if (DEK) { NEXT = JSON.stringify(S); WRITING ||= flush(); return true; }
+  if (!PREVIEW && lockMeta()) { location.reload(); return false; }
+  return store(JSON.stringify(S));
 }
 function change(msg, fn) {
   const before = JSON.stringify(S);
@@ -1233,8 +1483,8 @@ const cur = () => periodOf(today(), S.settings.startDay), ymNow = () => UI.ym ||
 
 /* ---- Ansichten ---- */
 function render() {
-  const on = S.settings.onboarded; $('nav').hidden = !on;
-  $('main').innerHTML = on ? { home: vHome, list: vList, rec: vRec, stat: vStat, wealth: vWealth, tax: vTax }[UI.tab]() : vHello();
+  const on = !LOCKED && S.settings.onboarded; $('nav').hidden = !on;
+  $('main').innerHTML = on ? { home: vHome, list: vList, rec: vRec, stat: vStat, wealth: vWealth, tax: vTax }[UI.tab]() : LOCKED ? vLock() : vHello();
   const top = { stat: 'home', rec: 'list' }[UI.tab] || UI.tab;
   $$('nav [data-tab]').forEach(b => b.dataset.tab === top ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (UI.tab === 'stat' && on) drawLine();
@@ -1304,6 +1554,7 @@ function homeHints() {
   const st = S.settings, old = staleAssets(S, today()), oid = 'werte:' + today().slice(0, 7);
   if (old.length && !S.dismissed[oid]) l.push(h(oid, tile('wealth', 'messing'), `${old.length === 1 ? `Der Wert von <b>${esc(old[0].name)}</b> ist` : `<b>${old.length} Werte</b> in deinem Vermögen sind`} älter als einen Monat.`, '<button class="do" data-a="asset-all">Aktualisieren</button>'));
   if (!st.demo && !PREVIEW && st.changes >= 15 && (!st.lastBackup || daysBetween(st.lastBackup, today()) >= 14)) l.unshift(`<div class="hint"><div class="m">${tile('sparen', 'messing')}<p>Deine Daten liegen nur auf diesem Gerät. Sichere sie jetzt einmal.</p></div><div class="acts"><button class="do" data-a="export">Sicherung speichern</button></div></div>`);
+  if (!st.demo && !PREVIEW && !DEK && !S.dismissed.sperre) l.push(h('sperre', tile('lock', 'oliv'), 'Schütze deine Zahlen mit einem Code. Dann sind sie auf diesem Gerät verschlüsselt.', '<button class="do" data-a="lock-set">Code festlegen</button>'));
   return l;
 }
 function budgetBlock(s) {
@@ -1381,7 +1632,7 @@ function vHello() {
   <div class="two"><label><span>Gehalt, netto</span><input name="inc" inputmode="decimal" placeholder="z. B. 2.100"></label><label><span>Kommt am</span><select name="incDay">${dayOpts(1)}</select></label></div>
   <div class="two"><label><span>Miete</span><input name="rent" inputmode="decimal" placeholder="z. B. 650"></label><label><span>Geht ab am</span><select name="rentDay">${dayOpts(1)}</select></label></div>
   <p class="err" role="alert" hidden></p><button class="btn">Loslegen</button></form></section>
-  <section><button class="btn sec" data-a="demo">Mit Beispieldaten ansehen</button><button class="btn sec" data-a="import">Sicherung laden</button></section></div>`;
+  <section><button class="btn sec" data-a="demo">Mit Beispieldaten ansehen</button><button class="btn sec" data-a="import">Sicherung laden</button>${HASSNAPS ? '<button class="btn sec" data-a="snaps">Früheren Stand zurückholen</button>' : ''}</section></div>`;
 }
 const dayOpts = (v, max = 31) => Array.from({ length: max }, (_, i) => `<option value="${i + 1}" ${i + 1 === v ? 'selected' : ''}>${i + 1}.</option>`).join('');
 
@@ -1495,8 +1746,9 @@ function settingsSheet() {
   const st = S.settings, b = balanceNow(S, today());
   sheet('Einstellungen', `<ul class="list"><li><button class="row" data-a="balance"><span class="m"><b>Kontostand</b><small>${b === null ? 'noch nicht eingetragen' : 'abgleichen, wenn er nicht mehr stimmt'}</small></span><span class="a">${b === null ? '' : eur(b)}</span></button></li></ul>
   <label><span>Mein Monat beginnt am</span><select id="startDay">${dayOpts(st.startDay, 28)}</select></label><p class="sub" style="margin-top:6px">Nimm den Tag, an dem dein Gehalt kommt. „Noch frei“ reicht dann genau bis zum nächsten Gehalt.</p>
-  <section><h2>Sicherung</h2><p class="sub">Deine Daten und Belege liegen nur auf diesem Handy. Geht es verloren, hilft nur eine Sicherung. ${st.lastBackup ? `Letzte Sicherung: ${dLong(st.lastBackup)}.` : 'Bisher gibt es keine.'} Die Datei ist nicht verschlüsselt.</p>
-  ${PREVIEW ? '<p class="sub">In dieser Vorschau lassen sich keine Dateien speichern.</p>' : '<button class="btn sec" data-a="export">Sicherung speichern</button><button class="btn sec" data-a="csv">Als Tabelle speichern (CSV)</button>'}<button class="btn sec" data-a="import">Sicherung laden</button></section>
+  ${lockSettings()}<section><h2>Sicherung</h2><p class="sub">Deine Daten und Belege liegen nur auf diesem Handy. Geht es verloren, hilft nur eine Sicherung. ${st.lastBackup ? `Letzte Sicherung: ${dLong(st.lastBackup)}.` : 'Bisher gibt es keine.'} Die Datei ist mit deinem Passwort verschlüsselt.</p>
+  ${PREVIEW ? '<p class="sub">In dieser Vorschau lassen sich keine Dateien speichern.</p>' : '<button class="btn sec" data-a="export">Sicherung speichern</button>'}<button class="btn sec" data-a="import">Sicherung laden</button>${st.bk ? '<button class="btn sec" data-a="pass-change">Passwort ändern</button>' : ''}</section>
+  ${PREVIEW ? '' : '<section><h2>Frühere Stände</h2><p class="sub">Etwas Falsches gelöscht? Die App hebt die letzten 14 Tage auf, an denen du sie benutzt hast.</p><button class="btn sec" data-a="snaps">Früheren Stand zurückholen</button></section><section><h2>Tabelle</h2><p class="sub">Alle Buchungen als CSV-Datei. Sie ist nicht verschlüsselt, jeder mit der Datei kann sie lesen.</p><button class="btn sec" data-a="csv">Tabelle speichern</button></section>'}
   <section><h2>Alles löschen</h2><p class="sub">Entfernt alle Einträge von diesem Gerät.</p><button class="btn del" data-a="wipe">Alle Daten löschen</button></section>`);
 }
 function balanceSheet() { const b = balanceNow(S, today()); sheet('Kontostand', `<form id="balF" style="padding:0"><p class="sub">Sieh in deiner Banking-App nach und trag den Stand von jetzt ein. Ab hier rechnet die App weiter.</p><label><span>Stand in €</span><input name="b" inputmode="text" autocomplete="off" value="${b === null ? '' : (b < 0 ? '-' : '') + plain(b)}" placeholder="z. B. 1.240,50"></label><p class="err" role="alert" hidden></p><button class="btn">Speichern</button></form>`); }
@@ -1504,6 +1756,7 @@ const parseSigned = s => { s = s.trim().replace('−', '-'); if (/^-?0([.,]0*)?$
 
 let READY = null;
 async function give(name, text, type) {
+  hold();
   const file = text instanceof File ? text : new File([text], name, { type });
   if (isIOS && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return true; }
@@ -1538,15 +1791,15 @@ const A = {
   demo: () => { S = demoState(today()); save(); render(); scrollTo(0, 0); },
   'clear-demo': () => { S = freshState(); undo = null; UI = { tab: 'home', ym: null, q: '', cat: '', stat: null }; save(); render(); },
   skip: () => { UI.skip = 1; render(); },
-  wipe: (v, b) => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich alles löschen?'; return; } close(); try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.defekt'); } catch {} docs.wipe().catch(() => {}); A['clear-demo'](); toast('Alle Daten gelöscht'); },
-  import: () => $('#file').click(),
+  wipe: (v, b) => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich alles löschen?'; return; } close(); try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.defekt'); localStorage.removeItem(LOCKKEY); } catch {} LOCKED = false; DEK = NEXT = DRAFT = null; HASSNAPS = false; SNAPDAY = ''; docs.wipe().catch(() => {}); snaps.wipe().catch(() => {}); A['clear-demo'](); toast('Alle Daten gelöscht'); },
+  import: () => { hold(); $('#file').click(); },
   'give-now': async () => { const f = READY; READY = null; close(); if (f && await give(f.name, f, f.type)) { if (f.name.startsWith('finanzen-sicherung')) { S.settings.lastBackup = today(); S.settings.changes = 0; save(); render(); } toast('Gespeichert'); } },
-  export: async () => { const t = today(), pics = {}; for (const { id } of docRefs(S)) { try { const d = await docs.get(id); if (d) pics[id] = { type: d.type, d: await toB64(d.buf) }; } catch {} }
-    if (await give(`finanzen-sicherung-${t}.json`, JSON.stringify({ ...S, settings: { ...S.settings, lastBackup: t, changes: 0 }, docs: pics }), 'application/json')) { S.settings.lastBackup = t; S.settings.changes = 0; save(); close(); render(); toast('Sicherung erstellt'); } },
+  export: async () => { if (!S.settings.bk) return passSheet(); const t = today(), pics = {}, { bk, ...rest } = S.settings; for (const { id } of docRefs(S)) { try { const d = await docs.get(id); if (d) pics[id] = { type: d.type, d: await toB64(d.buf) }; } catch {} }
+    if (await give(`finanzen-sicherung-${t}.json`, await packBackup(bk, JSON.stringify({ ...S, settings: { ...rest, lastBackup: t, changes: 0 }, docs: pics })), 'application/json')) { S.settings.lastBackup = t; S.settings.changes = 0; save(); close(); render(); toast('Sicherung erstellt'); } },
   csv: () => { const q = s => '"' + String(s).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"'; give(`finanzen-${today()}.csv`, '\ufeffDatum;Betrag;Text;Kategorie\r\n' + [...S.tx].sort((a, b) => a.date < b.date ? -1 : 1).map(t => [t.date.split('-').reverse().join('.'), (t.amount < 0 ? '-' : '') + plain(t.amount), q(t.note), q(CATS[t.cat])].join(';')).join('\r\n'), 'text/csv'); },
-  ...A_TAX, ...A_WEALTH
+  ...A_TAX, ...A_WEALTH, ...A_LOCK
 };
-const SUBMITS = { ...SUB_TAX, ...SUB_WEALTH };
+const SUBMITS = { ...SUB_TAX, ...SUB_WEALTH, ...SUB_LOCK };
 document.addEventListener('click', e => {
   if (e.target === D()) return close();
   const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v, b);
@@ -1554,7 +1807,8 @@ document.addEventListener('click', e => {
 $$('nav [data-tab]').forEach(b => { b.onclick = () => A.tab(b.dataset.tab); });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'search') { UI.q = t.value; $('#res').innerHTML = listHtml(); }
+  if (t.form?.id === 'lockF') { const c = lockMeta()?.code; if (c?.num && t.value.length === c.n) t.form.requestSubmit(); }
+  else if (t.id === 'search') { UI.q = t.value; $('#res').innerHTML = listHtml(); }
   else if (t.id === 'q') fromQuick();
   else if (t.form?.id === 'entry') {
     F.touched[t.name] = 1;
@@ -1566,17 +1820,22 @@ document.addEventListener('input', e => {
   else if (t.form?.id === 'wayF') wayPreview();
   else if (t.form?.id === 'tripF') tripPreview();
 });
+const badBackup = () => { close(); toast('Diese Datei ist keine gültige Sicherung. Deine Daten sind unverändert.'); };
+/* Das Passwort dieses Geräts bleibt. Nur wenn es noch keines gibt, gilt das der geladenen Datei weiter. */
+async function loadBackup(raw, bk) {
+  const pics = raw?.docs || {}; if (raw) delete raw.docs; const o = checkBackup(raw); await snap(true); close();
+  for (const [id, d] of Object.entries(pics)) if (/^[a-z0-9]+$/i.test(id) && DOCTYPES.includes(d?.type)) { try { await docs.put(id, { type: d.type, buf: fromB64(d.d) }); } catch {} }
+  change('Sicherung geladen', () => { bk = S.settings.bk || bk; S = o; S.settings.onboarded = true; if (bk) S.settings.bk = bk; else delete S.settings.bk; });
+}
 document.addEventListener('change', async e => {
   if (e.target.id === 'startDay') { const v = +e.target.value; UI.ym = null; change('Gespeichert', () => { S.settings.startDay = v; }); }
+  if (e.target.id === 'lockAfter') { patchMeta({ after: +e.target.value }); toast('Gespeichert'); }
+  if (LOCKED) return;
   if (e.target.id === 'taxDone') { const v = e.target.checked, y = taxY(); UI.ty = y; change(v ? 'Als abgegeben markiert' : 'Wieder offen', () => { Y(y).done = v; }); }
   if (e.target.id === 'pick') { const l = [...e.target.files]; e.target.value = ''; if (l.length) docsPicked(l); }
   if (e.target.id === 'file') {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try {
-      const raw = JSON.parse(await f.text()), pics = raw?.docs || {}; if (raw) delete raw.docs; const o = checkBackup(raw); close();
-      for (const [id, d] of Object.entries(pics)) if (/^[a-z0-9]+$/i.test(id) && DOCTYPES.includes(d?.type)) { try { await docs.put(id, { type: d.type, buf: fromB64(d.d) }); } catch {} }
-      change('Sicherung geladen', () => { S = o; S.settings.onboarded = true; }); }
-    catch { close(); toast('Diese Datei ist keine gültige Sicherung. Deine Daten sind unverändert.'); }
+    try { const raw = JSON.parse(await f.text()); if (isPacked(raw)) { PACK = raw; openSheet(); } else await loadBackup(raw); } catch { badBackup(); }
   }
 });
 document.addEventListener('submit', e => {
@@ -1620,13 +1879,22 @@ document.addEventListener('submit', e => {
   }
 });
 D().addEventListener('close', () => { F = null; });
-/* Beim Öffnen und beim Zurückkehren fällige Zahlungen eintragen. */
+/* Beim Öffnen und beim Zurückkehren Zwischenstand merken und fällige Zahlungen eintragen. */
 let lastDay = today();
-function wake() { if (S.settings.onboarded) { const n = postDue(S, today()); if (n) { save(); toast(n === 1 ? '1 fällige Zahlung eingetragen' : `${n} fällige Zahlungen eingetragen`); } if ((n || lastDay !== today()) && !D().open) render(); } lastDay = today(); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
-addEventListener('storage', e => { if (e.key === KEY) { S = load(); render(); } });
+function wake() { if (LOCKED) return; snap(); if (S.settings.onboarded) { const n = postDue(S, today()); if (n) { save(); toast(n === 1 ? '1 fällige Zahlung eingetragen' : `${n} fällige Zahlungen eingetragen`); } if ((n || lastDay !== today()) && !D().open) render(); } lastDay = today(); }
+/* Zweites Fenster auf demselben Gerät: Daten übernehmen. Wird dort die Sperre ein- oder ausgeschaltet, neu laden. */
+addEventListener('storage', async e => {
+  if (e.key === LOCKKEY && !e.newValue !== !(DEK || LOCKED)) return location.reload();
+  if (e.key !== KEY || LOCKED || !e.newValue || !DEK === isSealed(e.newValue)) return;
+  try { S = readState(DEK ? await openText(DEK, e.newValue) : e.newValue, e.newValue); render(); } catch {}
+});
 addEventListener('resize', () => { if (UI.tab === 'stat') drawLine(); if (UI.tab === 'wealth') drawWealth(); });
-wake(); render(); if (!PREVIEW) sweepDocs();
+function begin() { wake(); render(); if (!PREVIEW) sweepDocs(); }
+if (LOCKED) { render(); if (!document.hidden) faceOpen(true); } else begin();
+if (!PREVIEW) {
+  snaps.keys().then(k => { HASSNAPS = !!k.length; if (HASSNAPS && !LOCKED && !S.settings.onboarded) render(); }).catch(() => {});
+  try { window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable?.().then(v => { FACEOK = v; }).catch(() => {}); } catch {}
+}
 if (!PREVIEW && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
 
 </script>

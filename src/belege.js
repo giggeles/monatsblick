@@ -1,14 +1,20 @@
 /* Belege liegen in der IndexedDB dieses Geräts, nicht im kleinen localStorage. In den Buchungen steht nur die Kennung. */
 const DOCTYPES = ['image/jpeg', 'image/png', 'application/pdf'];
-const docs = {
-  open() { return this.p ||= new Promise((ok, no) => { const q = indexedDB.open('monatsblick', 1); q.onupgradeneeded = () => q.result.createObjectStore('belege'); q.onsuccess = () => ok(q.result); q.onerror = () => { this.p = null; no(q.error); }; }); },
-  async run(mode, fn) { const db = await this.open(); return new Promise((ok, no) => { const t = db.transaction('belege', mode), r = fn(t.objectStore('belege')); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); },
-  put(id, d) { return this.run('readwrite', s => s.put(d, id)); },
-  get(id) { return this.run('readonly', s => s.get(id)); },
+/* Ist die Sperre an, liegt der Inhalt verschlüsselt im Fach. Zu erkennen am Feld iv. */
+const drawer = (name, st) => ({
+  open() { return this.p ||= new Promise((ok, no) => { const q = indexedDB.open(name, 1); q.onupgradeneeded = () => q.result.createObjectStore(st); q.onsuccess = () => ok(q.result); q.onerror = () => { this.p = null; no(q.error); }; }); },
+  async run(mode, fn) { const db = await this.open(); return new Promise((ok, no) => { const t = db.transaction(st, mode), r = fn(t.objectStore(st)); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); },
+  async put(id, d) { if (LOCKED) throw new Error('gesperrt'); return this.set(id, DEK ? { ...d, ...await seal(DEK, d.buf) } : d); },
+  async get(id) { const d = await this.peek(id); if (!d?.iv) return d; const { iv, ...x } = d; return { ...x, buf: await unseal(DEK, d) }; },
+  set(id, d) { return this.run('readwrite', s => s.put(d, id)); },
+  peek(id) { return this.run('readonly', s => s.get(id)); },
+  all() { return this.run('readonly', s => s.getAll()); },
   keys() { return this.run('readonly', s => s.getAllKeys()); },
   del(ids) { return this.run('readwrite', s => { ids.forEach(i => s.delete(i)); }); },
   wipe() { return this.run('readwrite', s => s.clear()); }
-};
+});
+/* Zwischenstände haben eine eigene Datenbank, damit das Aufräumen der Belege sie nie trifft. */
+const docs = drawer('monatsblick', 'belege'), snaps = drawer('monatsblick-staende', 'staende');
 /* Fotos verkleinern: lesbar bleiben sie, brauchen aber nur einen Bruchteil des Platzes. */
 async function shrink(file) {
   if (file.type === 'application/pdf') return { type: file.type, buf: await file.arrayBuffer() };

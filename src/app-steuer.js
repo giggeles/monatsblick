@@ -28,7 +28,7 @@ function vTax() {
   <section><div class="hd"><h2>Unterlagen</h2></div><ul class="list">${DOCKINDS.map(n => infoRow(have.has(n) ? 'check' : 'cam', have.has(n) ? 'oliv' : 'stein', n, have.has(n) ? 'gespeichert' : 'Foto oder PDF hinzufügen', '', 'doc-year', n)).join('')}${(rec.docs || []).filter(x => !DOCKINDS.includes(x.name)).map(x => infoRow('check', 'oliv', esc(x.name), 'gespeichert', '', 'doc-view', x.id)).join('')}</ul>
   <button class="btn sec" data-a="doc-year" data-v="">Andere Unterlage hinzufügen</button>${r.noDoc ? `<p class="sub">${r.noDoc} ${r.noDoc === 1 ? 'absetzbare Buchung hat' : 'absetzbare Buchungen haben'} noch keinen Beleg.</p>` : ''}</section>
   <section><div class="hd"><h2>Abgeben</h2></div><p class="sub">Senden kannst du die Erklärung nur bei Mein ELSTER. Hier bekommst du alle Werte in der passenden Reihenfolge.</p>
-  <button class="btn" data-a="tax-elster">Ausfüllhilfe für ELSTER</button><button class="btn sec" data-a="tax-zip">Steuermappe speichern</button>
+  <button class="btn" data-a="tax-elster">Ausfüllhilfe für ELSTER</button><button class="btn sec" data-a="tax-zip">Steuermappe speichern</button><p class="sub">Die Steuermappe ist nicht verschlüsselt, damit du sie weitergeben kannst. Verschicke sie nur an Menschen, denen du vertraust.</p>
   ${pay ? '<button class="btn sec" data-a="tax-calc">So rechnet die App</button>' : ''}<label class="chk"><input type="checkbox" id="taxDone" ${rec.done ? 'checked' : ''}><span class="t">Erklärung ist abgegeben</span></label>
   <p class="sub">Schätzung für eine Einzelperson ohne Kinder. Das ist keine Steuerberatung, verbindlich ist nur dein Steuerbescheid.</p></section>`;
 }
@@ -190,7 +190,7 @@ async function drawDocs() {
 }
 /* Ein Auswahlfeld für alle Belege. DOCCB nimmt die gespeicherten Kennungen entgegen. */
 let DOCCB = null;
-const pickDocs = cb => { DOCCB = cb; $('#pick').click(); };
+const pickDocs = cb => { DOCCB = cb; hold(); $('#pick').click(); };
 async function docsPicked(files) {
   const out = []; let bad = 0;
   for (const f of files) { try { const d = await shrink(f), id = uid(); await docs.put(id, d); out.push({ id, name: f.name.slice(0, 80) }); } catch { bad++; } }
@@ -203,10 +203,10 @@ async function viewDoc(id) {
   if (d.type === 'application/pdf') return give('beleg.pdf', d.buf, d.type);
   const v = $('#view'); $('img', v).src = URL.createObjectURL(new Blob([d.buf], { type: d.type })); v.showModal();
 }
-/* Belege ohne Buchung entfernen, zum Beispiel nach Abbrechen. Nur wenn die Daten sicher geladen sind. */
+/* Belege entfernen, die weder in einer Buchung noch in einem Zwischenstand vorkommen, zum Beispiel nach Abbrechen. Nur wenn die Daten sicher geladen sind. */
 async function sweepDocs() {
   if (!S.settings.onboarded || !S.tx.length || localStorage.getItem(KEY + '.defekt')) return;
-  try { const live = new Set(docRefs(S).map(d => d.id)), old = (await docs.keys()).filter(k => !live.has(k)); if (old.length) await docs.del(old); } catch {}
+  try { const live = new Set([...docRefs(S).map(d => d.id), ...(await snaps.all()).flatMap(x => x.refs)]), old = (await docs.keys()).filter(k => !live.has(k)); if (old.length) await docs.del(old); } catch {}
 }
 const A_TAX = {
   'tax-year': v => { UI.ty = Math.max(firstTaxYear, Math.min(+today().slice(0, 4), taxY() + +v)); render(); },

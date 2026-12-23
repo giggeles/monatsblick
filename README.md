@@ -1,9 +1,10 @@
 # Monatsblick
-Finanz-App fürs Handy. Läuft ohne Server. Einträge liegen im localStorage, Belege in der IndexedDB des Geräts. Die App baut keine Verbindung nach außen auf (CSP `connect-src 'none'`).
+Finanz-App fürs Handy. Läuft ohne Server. Einträge liegen im localStorage, Belege und Zwischenstände in der IndexedDB des Geräts, mit eingeschalteter Sperre verschlüsselt. Die App baut keine Verbindung nach außen auf (CSP `connect-src 'none'`).
 
-- `src/core.js` Rechenlogik, Tests: `cd src && node --test core.test.js steuer.test.js`
+- `src/core.js` Rechenlogik, Tests: `cd src && node --test core.test.js steuer.test.js schutz.test.js`
 - `src/steuer.js` erkennt Absetzbares, zählt Arbeitstage und schätzt die Erstattung, `src/vermoegen.js` rechnet Vermögen und Verlauf
 - `src/belege.js` Fotos, PDFs und ZIP, `src/app-steuer.js` und `src/app-vermoegen.js` die Oberfläche dazu
+- `src/schutz.js` Verschlüsselung, `src/app-schutz.js` Sperre, Face ID, Abdeckung und Zwischenstände
 - `src/app.js`, `app.css`, `template.html` Oberfläche
 - `cd src && node build.js` baut `docs/` (App zum Veröffentlichen über https) und `vorschau/` (Beispieldaten)
 - Schrift: Hanken Grotesk, Lizenz in `src/font-LICENSE.txt`
@@ -15,6 +16,13 @@ Die App ist eine olivgrüne Segeltuchtasche (#364328). Jeder Bereich hat einen G
 - Rot ist nur für den Faden und für Stellen da, die Aufmerksamkeit brauchen. Messing steht für Geld, das da ist.
 - Gegenstände: `src/objects.js`. Münzen im Geldbeutel, Garn auf den Rollen und Füllhöhe im Glas zeigen echte Werte.
 - Schrift für Zahlen und Überschriften: Barlow Semi Condensed, Lizenz in `src/font-barlow-LICENSE.txt`
+
+## Schutz
+- Ein zufälliger Schlüssel (AES-GCM, 256 Bit) verschlüsselt Einträge, Belege und Zwischenstände. Der Code gibt ihn über PBKDF2-SHA-256 mit 600.000 Runden frei ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)), Face ID über einen Passkey mit PRF ([ab iOS 18](https://www.corbado.com/blog/passkeys-prf-webauthn)). Code und Passwörter werden nie gespeichert.
+- Ohne Code, Face ID oder Sicherung sind die Daten nicht wiederherstellbar.
+- Sicherungen haben ein eigenes Passwort. Den daraus berechneten Schlüssel merkt sich die App in den Einstellungen (`settings.bk`), er steht nicht in der Datei. Ältere unverschlüsselte Sicherungen lassen sich weiter laden.
+- Tabelle (CSV) und Steuermappe sind absichtlich unverschlüsselt.
+- Nicht abgedeckt: ein manipuliertes iPhone, jemand, der den Code kennt, und ein fremder Zugriff auf das GitHub-Konto, aus dem die App geladen wird.
 
 ## Steuerwerte
 Gelten für Arbeitnehmer in Einzelveranlagung ohne Kinder. Das Ergebnis ist eine Schätzung, keine Steuerberatung. Jedes Jahr ist eine Zeile in `TAXYEARS` in `src/steuer.js`. Fehlt ein Jahr, rechnet die App mit dem letzten bekannten und sagt das. Stand 23.12.2026, die Einkommensteuerreform 2027 ist noch nicht beschlossen.

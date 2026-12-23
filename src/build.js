@@ -3,9 +3,9 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8'), out = (d, f, c) => { const p = path.join(__dirname, '..', d); fs.mkdirSync(p, { recursive: true }); fs.writeFileSync(path.join(p, f), c); };
 const app = rd('app.js'), icons = Function('return ' + app.match(/const P = (\{[\s\S]*?\n\})/)[1])();
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`, tab = (k, t) => `<button data-tab="${k}">${ic(k)}${t}</button>`;
-const O = Function(rd('objects.js') + ';return { DEFS, oButton }')();
+const O = Function(rd('objects.js') + ';return { DEFS, oButton, oBag }')();
 const nav = tab('home', 'Monat') + tab('list', 'Buchungen') + `<button class="plus" data-a="add" aria-label="Eintragen">${O.oButton()}</button>` + tab('wealth', 'Vermögen') + tab('tax', 'Steuer');
-const fill = (attr, head) => { const v = { ATTR: attr, HEAD: head, FONT: fs.readFileSync(path.join(__dirname, 'font.woff2')).toString('base64'), FONT2: fs.readFileSync(path.join(__dirname, 'font-barlow.woff2')).toString('base64'), CSS: rd('app.css'), DEFS: O.DEFS, NAV: nav, JS: ['core', 'steuer', 'vermoegen', 'objects', 'belege', 'app-steuer', 'app-vermoegen'].map(f => rd(f + '.js')).join('') + app }; return rd('template.html').replace(/\{\{(\w+)\}\}/g, (_, k) => v[k]); };
+const fill = (attr, head) => { const v = { ATTR: attr, HEAD: head, FONT: fs.readFileSync(path.join(__dirname, 'font.woff2')).toString('base64'), FONT2: fs.readFileSync(path.join(__dirname, 'font-barlow.woff2')).toString('base64'), CSS: rd('app.css'), DEFS: O.DEFS, NAV: nav, BAG: O.oBag(), JS: ['core', 'steuer', 'vermoegen', 'objects', 'schutz', 'belege', 'app-steuer', 'app-vermoegen', 'app-schutz'].map(f => rd(f + '.js')).join('') + app }; return rd('template.html').replace(/\{\{(\w+)\}\}/g, (_, k) => v[k]); };
 /* connect-src 'none': Der Browser selbst verbietet der App jede Verbindung nach außen. */
 const csp = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'";
 const html = fill('', `<meta http-equiv="Content-Security-Policy" content="${csp}">
