@@ -1,11 +1,12 @@
 # Monatsblick
 Finanz-App fürs Handy. Läuft ohne Server. Einträge liegen im localStorage, Belege und Zwischenstände in der IndexedDB des Geräts, mit eingeschalteter Sperre verschlüsselt. Die App baut keine Verbindung nach außen auf (CSP `connect-src 'none'`).
 
-- `src/core.js` Rechenlogik, Tests: `cd src && node --test core.test.js steuer.test.js sonder.test.js schutz.test.js einblick.test.js`
+- `src/core.js` Rechenlogik, Tests: `cd src && node --test core.test.js steuer.test.js sonder.test.js schutz.test.js einblick.test.js lesen.test.js lohn.test.js`
 - `src/steuer.js` erkennt Absetzbares, zählt Arbeitstage und schätzt die Erstattung, `src/vermoegen.js` rechnet Vermögen und Verlauf
 - `src/sonder.js` Sonderzahlungen und offene Erstattungen, `src/app-sonder.js` die Oberfläche dazu und die verborgenen Beträge
 - `src/belege.js` Fotos, PDFs und ZIP, `src/app-steuer.js` und `src/app-vermoegen.js` die Oberfläche dazu
 - `src/schutz.js` Verschlüsselung, `src/app-schutz.js` Sperre, Face ID, Abdeckung und Zwischenstände
+- `src/lesen.js` Kontoauszüge, `src/lohn.js` Gehaltsabrechnungen, `src/scan.js` öffnet PDF und Fotos, `src/app-lesen.js` die Oberfläche dazu
 - `src/app.js`, `app.css`, `template.html` Oberfläche
 - `cd src && node build.js` baut `docs/` (App zum Veröffentlichen über https) und `vorschau/` (Beispieldaten)
 - Schrift: Hanken Grotesk, Lizenz in `src/font-LICENSE.txt`
@@ -34,6 +35,17 @@ Rechenteil `src/einblick.js` (Tests: `einblick.test.js`), Oberfläche `src/app-e
 - Zukunft: feste Rendite auf Depot, Krypto und Altersvorsorge, Rest nur Einzahlungen. Keine Prognose, keine Empfehlung.
 - Mehrere eintragen: eine Buchung je Zeile. Passt zu einer Kurzbefehle-Automation, die Zahlungen mit Apple Pay in eine Notiz schreibt ([Auslöser](https://walletpalapp.github.io/apple-pay-expense-tracker-shortcuts.html), [bekannte Aussetzer](https://developer.apple.com/forums/thread/765516)). Nicht auf einem echten iPhone getestet.
 - Mitteilungen und Widgets gehen ohne Server nicht.
+
+## Einlesen
+Kontoauszug als CSV oder PDF, Gehaltsabrechnung und Lohnsteuerbescheinigung als PDF, alles auch als Foto. Die App erkennt selbst, was es ist. Keine Datei verlässt das Gerät, Kontoauszüge werden nicht aufgehoben, Lohnunterlagen auf Wunsch bei den Steuerunterlagen.
+
+- PDF-Text liest [PDF.js](https://mozilla.github.io/pdf.js/), Fotos und Scans [Tesseract.js](https://github.com/naptha/tesseract.js). Beide liegen in `src/lib/` (7,4 MB, Lizenzen in `src/lib/LIZENZEN.txt`), laden erst beim ersten Einlesen und bleiben danach im Cache `monatsblick-lib`. In `ocr-worker-7.0.0.js` ist eine Stelle geändert, sie steht oben in der Datei. Neue Fassungen brauchen neue Dateinamen, weil der Cache Updates übersteht.
+- Die CSP erlaubt dafür `'self'`, `'wasm-unsafe-eval'` und Worker aus `blob:`. `connect-src 'none'` gilt weiter, auch für die Bibliotheken.
+- Zeilen entstehen aus den Positionen der Textstücke (`toLines`), nicht aus festen Vorlagen je Bank. Schiefe Fotos werden vorher gerade gerechnet (`tiltOf`, `straighten`).
+- Gegenprobe Kontoauszug: Anfangsstand plus Buchungen gleich Endstand. Nur wenn sie aufgeht oder keine Kontostände dabei sind, übernimmt die App den Kontostand. Gegenprobe Lohn: Brutto minus Abzüge gleich Netto.
+- Abgleich (`matchRows`): schon da, anderer Betrag, geplanter Vertrag, neu. Zweimal einlesen bucht nichts doppelt. Selbst gewählte Kategorien merkt sich `state.rules`.
+- Gehaltsabrechnungen stehen je Monat in `state.pays`. Daraus rechnet `slipYear` das Steuerjahr hoch, bis die Lohnsteuerbescheinigung da ist. Weihnachtsgeld, Fahrtkosten und Ticket werden als Sonderzahlung mit Art getrennt gebucht. Das Netto einer Sonderzahlung ist geschätzt, die Summe stimmt mit der Auszahlung überein.
+- Getestet mit nachgebauten Dateien, nicht mit echten Auszügen und nicht auf einem iPhone. Nach veröffentlichten Mustern: [Volksbank](https://www.vr-memmingen.de/content/dam/f0203-0/cloud-transfer/banking/anleitungen/eka/Muster_eka.pdf), [Sparkasse](https://international.uni-koeln.de/sites/international/aaa/92/92pdf/REFUGEES_pdf/92pdf_ARS_Kontoauszug_Beispiel_2021_07.pdf), [ING](https://www.ing.de/binaries/content/assets/pdf/sparen-anlegen/extra-konto/kontoauszug_tagesgeld.pdf), [DKB-CSV](https://gist.github.com/pr130/5165ca90088ea1c7b873edf7ddb951e3), [DATEV](https://www.datev.de/dnlexom/v2/content/documents/1021475/pdf). Aus dem Gedächtnis: Commerzbank, comdirect, N26, Deutsche Bank, Trade Republic, Revolut.
 
 ## Schutz
 - Ein zufälliger Schlüssel (AES-GCM, 256 Bit) verschlüsselt Einträge, Belege und Zwischenstände. Der Code gibt ihn über PBKDF2-SHA-256 mit 600.000 Runden frei ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)), Face ID über einen Passkey mit PRF ([ab iOS 18](https://www.corbado.com/blog/passkeys-prf-webauthn)). Code und Passwörter werden nie gespeichert.

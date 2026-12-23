@@ -147,12 +147,15 @@ function taxItems(state, year) {
 }
 /* Lohn aus der Lohnsteuerbescheinigung oder, bis sie da ist, aus einer Monatsabrechnung hochgerechnet. */
 function wages(state, year, p) {
-  const l = state.tax.years[year]?.pay; if (!l) return null;
-  const f = l.month ? l.n : 1, g = k => Math.round((l[k] || 0) * f), months = l.n || 12, bon = bonusYear(state, year);
+  let l = state.tax.years[year]?.pay; const slips = !l || l.month ? slipYear(state, year) : null; if (!l && !slips) return null;
+  const all = bonusYear(state, year); let bon = all;
+  /* Eingelesene Abrechnungen gehen vor einer hochgerechneten Monatsangabe. Sonderzahlungen darin sind schon mitgezählt. */
+  if (slips) { l = { ...slips, month: true, n: 1, extra: 0 }; bon = bonusYear({ ...state, tx: state.tx.filter(t => !t.bonus || !(t.slip || (slips.all ? t.date.slice(0, 7) <= slips.last : slips.list.includes(t.date.slice(0, 7))))) }, year); }
+  const f = l.month ? l.n : 1, g = k => Math.round((l[k] || 0) * f), months = slips ? 12 : l.n || 12;
   /* Sonderzahlungen kommen aus den Buchungen, eine von Hand eingetragene Summe geht vor. In der Jahresbescheinigung stecken sie schon drin. */
   const extra = l.month ? l.extra || bon.gross : 0, base = g('gross'), gross = base + extra, cut = extra ? bonusCut(base, extra, p, l.kist, state.tax.way?.land) : { lst: 0, soli: 0, kist: 0 };
   const est = (k, bbg) => l[k] == null ? Math.round(Math.min(gross, bbg * months) * p.sv[k]) : g(k) + Math.round(Math.max(0, Math.min(gross, bbg * months) - Math.min(base, bbg * months)) * p.sv[k]);
-  return { gross, extra, lst: g('lst') + cut.lst, soli: g('soli') + cut.soli, kist: g('kist') + cut.kist, rv: est('rv', p.bbg[0]), av: est('av', p.bbg[0]), kv: est('kv', p.bbg[1]), pv: est('pv', p.bbg[1]), way: l.way != null && !l.month ? l.way : bon.way, subst: g('subst'), final: !l.month, guessed: ['rv', 'av', 'kv', 'pv'].some(k => l[k] == null) };
+  return { gross, extra, lst: g('lst') + cut.lst, soli: g('soli') + cut.soli, kist: g('kist') + cut.kist, rv: est('rv', p.bbg[0]), av: est('av', p.bbg[0]), kv: est('kv', p.bbg[1]), pv: est('pv', p.bbg[1]), way: l.way != null && !l.month ? l.way : all.way, slips, subst: g('subst'), final: !l.month, guessed: ['rv', 'av', 'kv', 'pv'].some(k => l[k] == null) };
 }
 function taxYear(state, year) {
   const p = taxParams(year), items = taxItems(state, year), Y = state.tax.years[year] || {}, sum = {}, r = { p, items, sum };

@@ -3,7 +3,7 @@ const taxNow = () => { const y = +today().slice(0, 4); return today().slice(5) <
 const taxY = () => UI.ty || taxNow();
 const Y = y => S.tax.years[y] ||= {};
 const infoRow = (k, f, t, sub, val, a, v = '') => `<li><button class="row" data-a="${a}" data-v="${v}">${tile(k, f)}<span class="m"><b>${t}</b><small>${sub}</small></span>${val ? `<span class="a">${val}</span>` : ic('r')}</button></li>`;
-const DOCKINDS = ['Lohnsteuerbescheinigung', 'Steuerbescheinigung der Bank', 'Nebenkostenabrechnung', 'Zuwendungsbestätigung', 'Beiträge der Krankenkasse'];
+const DOCKINDS = ['Lohnsteuerbescheinigung', 'Gehaltsabrechnungen', 'Steuerbescheinigung der Bank', 'Nebenkostenabrechnung', 'Zuwendungsbestätigung', 'Beiträge der Krankenkasse'];
 const PREVNOTE = 'In dieser Vorschau geht das nicht, in der App schon.';
 const lineOf = (k, y) => y === 2025 && TAX[k].line ? `Zeile ${TAX[k].line}` : '';
 const deadline = (r, T) => (r.p.pflicht && T <= r.p.pflicht ? `Pflicht bis ${dShort(r.p.pflicht)} ${r.p.pflicht.slice(0, 4)}, freiwillig` : 'Freiwillig') + ` bis Ende ${r.p.frei.slice(0, 4)}`;
@@ -17,7 +17,7 @@ function vTax() {
   ${r.p.prov ? `<p class="note">Für ${y} rechnet die App noch mit den Werten von ${lastTaxYear}.</p>` : ''}
   ${ask.length ? `<section><div class="hd"><h2>Kurz klären</h2><span class="sub">${ask.length} offen</span></div>${ask.slice(0, 3).map(q => `<div class="hint"><div class="m">${tile('tax', 'messing')}<p><b>${esc(q.note)}</b>, ${q.n === 1 ? '' : `${q.n} Buchungen, `}${eur0(q.sum)}. ${TAXQ[q.k]}</p></div><div class="acts"><button class="do" data-a="tax-yes" data-v="${esc(q.key)}" data-k="${q.k}">Ja</button><button class="do" data-a="tax-yes" data-v="${esc(q.key)}" data-k="">Nein</button></div></div>`).join('')}<p class="sub">Die App merkt sich die Antwort für künftige Buchungen.</p></section>` : ''}
   <section><div class="hd"><h2>Deine Angaben</h2></div><ul class="list">
-  ${infoRow('gehalt', '', 'Lohn', pay ? (pay.final ? 'aus der Lohnsteuerbescheinigung' : pay.extra ? 'hochgerechnet, mit Sonderzahlungen' : 'hochgerechnet aus einer Monatsabrechnung') : 'fehlt noch', pay ? eur0(pay.gross) : '', 'tax-pay')}
+  ${infoRow('gehalt', '', 'Lohn', pay ? (pay.final ? 'aus der Lohnsteuerbescheinigung' : pay.slips ? `aus ${pay.slips.months === 1 ? 'einer Gehaltsabrechnung' : `${pay.slips.months} Gehaltsabrechnungen`}${pay.slips.open ? ' hochgerechnet' : ''}` : pay.extra ? 'hochgerechnet, mit Sonderzahlungen' : 'hochgerechnet aus einer Monatsabrechnung') : 'fehlt noch', pay ? eur0(pay.gross) : '', 'tax-pay')}
   ${infoRow('mobil', '', 'Arbeitsweg und Homeoffice', d ? `${d.office} Fahrten, ${d.ho} Tage Homeoffice${r.way.back ? `, ${eur0(r.way.back)} erstattet` : ''}` : 'einmal eintragen, die Tage zählt die App', d ? eur0(r.way.val + r.ho) : '', 'tax-way')}
   ${infoRow('reisen', '', 'Auswärts gearbeitet oder gelernt', r.trips.length ? `${r.trips.length} ${r.trips.length === 1 ? 'Eintrag' : 'Einträge'}` : 'Dienstreise, Hochschule, Schulung', r.trips.length ? eur0(r.tripSum) : '', 'tax-trips')}
   ${infoRow('stat', 'stein', 'Zinsen und Depot', cap ? (r.capOwn ? 'Günstigerprüfung lohnt sich' : cap.gain <= FLAT.saver ? 'unter 1.000 €, steuerfrei' : 'Erträge im Jahr') : 'aus der Steuerbescheinigung der Bank', cap ? eur0(cap.gain) : '', 'tax-cap')}</ul></section>
@@ -42,14 +42,15 @@ const ERR = '<p class="err" role="alert" hidden></p>', readNum = s => { s = s.tr
 function paySheet(month) {
   const y = taxY(), l = S.tax.years[y]?.pay || {}, bon = bonusYear(S, y).gross, m = month ?? (l.gross ? !!l.month : y >= +today().slice(0, 4)), z = (n, t) => m ? t : `${t} (Zeile ${n})`, v = k => !!l.month === m ? l[k] : null, val = k => v(k) || null;
   F = { payMonth: m };
-  sheet(`Lohn ${y}`, `<form id="payF" class="f"><div class="seg"><button type="button" data-a="tax-paymode" data-v="1" aria-pressed="${m}">Monatsabrechnung</button><button type="button" data-a="tax-paymode" data-v="" aria-pressed="${!m}">Ganzes Jahr</button></div>
+  const slips = Object.keys(S.pays).some(k => +k.slice(0, 4) === y);
+  sheet(`Lohn ${y}`, `${slipList(y)}${slips ? `<details class="hand" ${month != null || (l.gross && !l.month) ? 'open' : ''}><summary>Von Hand eintragen</summary><p class="sub">Die Lohnsteuerbescheinigung unter „Ganzes Jahr“ geht vor. Eine Monatsabrechnung von Hand zählt nur, wenn keine eingelesen ist.</p>` : ''}<form id="payF" class="f"><div class="seg"><button type="button" data-a="tax-paymode" data-v="1" aria-pressed="${m}">Monatsabrechnung</button><button type="button" data-a="tax-paymode" data-v="" aria-pressed="${!m}">Ganzes Jahr</button></div>
   <p class="sub gap">${m ? 'Nimm eine normale Gehaltsabrechnung. Die App rechnet sie aufs Jahr hoch.' : 'Die Lohnsteuerbescheinigung bekommst du bis Ende Februar vom Arbeitgeber. Hattest du mehrere, trag die Summen ein.'}</p>
   ${moneyIn('gross', z('3', 'Brutto in €'), val('gross'))}<div class="two">${moneyIn('lst', z('4', 'Lohnsteuer'), val('lst'))}${moneyIn('kist', z('6', 'Kirchensteuer'), val('kist'), 'keine')}</div>
   ${m ? `<div class="two">${numIn('n', 'Monate im Jahr', v('n') ?? 12)}${moneyIn('extra', 'Sonderzahlungen, brutto', val('extra'), bon ? `erfasst ${shy(Math.round(bon / 100) * 100)}` : 'keine')}</div><p class="sub gap">Was du unter „Sonderzahlungen“ einträgst, zählt die App hier von selbst mit.</p>` : ''}
   <details ${!m || ['rv', 'kv', 'pv', 'av', 'soli'].some(k => v(k) != null && v(k)) ? 'open' : ''}><summary>Sozialabgaben${m ? ', sonst schätzt die App sie' : ''}</summary>
   <div class="two">${moneyIn('rv', z('23a', 'Rente'), val('rv'), 'geschätzt')}${moneyIn('kv', z('25', 'Krankenkasse'), val('kv'), 'geschätzt')}</div><div class="two">${moneyIn('pv', z('26', 'Pflege'), val('pv'), 'geschätzt')}${moneyIn('av', z('27', 'Arbeitslosigkeit'), val('av'), 'geschätzt')}</div>${moneyIn('soli', z('5', 'Solidaritätszuschlag'), val('soli'), 'keiner')}</details>
   ${m ? '' : `<details ${v('way') || v('subst') ? 'open' : ''}><summary>Seltener: Zuschüsse und Ersatzleistungen</summary>${moneyIn('way', 'Zuschuss zum Arbeitsweg (Zeile 17 und 18)', val('way'), 'keiner')}${moneyIn('subst', 'Kurzarbeitergeld, Elterngeld, Krankengeld (Zeile 15)', val('subst'), 'keine')}</details>`}
-  ${ERR}<button class="btn">Speichern</button>${l.gross ? '<button type="button" class="btn del" data-a="tax-payclear">Lohn entfernen</button>' : ''}</form>`);
+  ${ERR}<button class="btn">Speichern</button>${l.gross ? '<button type="button" class="btn del" data-a="tax-payclear">Lohn entfernen</button>' : ''}</form>${slips ? '</details>' : ''}`);
 }
 function waySheet() {
   const y = taxY(), w = S.tax.way || { km: '', car: true, days: [1, 2, 3, 4, 5], ho: 0, off: 30, land: '', from: '', until: '' }, o = S.tax.years[y] || {};

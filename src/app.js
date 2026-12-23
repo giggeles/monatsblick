@@ -142,7 +142,7 @@ function vList() {
   const ym = ymNow(), T = today(), s = summary(S, ym, T), l = daysOf(S, ym, T);
   return `${panel(`${monthHead()}${LISTSEG()}${hero('Ausgegeben', eur(s.fix + s.spent), `<p class="sub">${s.tx.length} ${s.tx.length === 1 ? 'Buchung' : 'Buchungen'} in diesem Monat</p>`, dayScale(l.map(d => ({ day: +d.date.slice(8), v: d.tx.reduce((a, t) => a - (isFree(t) ? t.amount : 0), 0) })), l.findIndex(d => d.date === T)))}`)}
   <section><input id="search" type="search" placeholder="Suchen in allen Monaten" aria-label="Suchen" value="${esc(UI.q)}">
-  ${UI.cat ? `<div class="chips"><button aria-pressed="true" data-a="cat" data-v="">${KINDS[UI.cat]?.[0] || CATS[UI.cat]} ✕</button></div>` : ''}<div id="res">${listHtml()}</div></section>`;
+  ${UI.cat || UI.q ? '' : scanLink('Kontoauszug einlesen')}${UI.cat ? `<div class="chips"><button aria-pressed="true" data-a="cat" data-v="">${KINDS[UI.cat]?.[0] || CATS[UI.cat]} ✕</button></div>` : ''}<div id="res">${listHtml()}</div></section>`;
 }
 const TYP = ['Miete|wohnen', 'Strom|wohnen', 'Internet|netz', 'Handyvertrag|netz', 'Rundfunkbeitrag|wohnen', 'Haftpflicht|vers', 'Kfz-Versicherung|vers', 'Deutschlandticket|mobil', 'Netflix|abos', 'Spotify|abos', 'Fitnessstudio|gesund'];
 function vRec() {
@@ -208,7 +208,7 @@ function entry(o) {
   F = { mode: 'new', inc: false, note: '', amount: null, cat: '', date: today(), freq: '', touched: {}, ...o };
   const e = F.obj, rec = F.mode === 'rec', r = F.mode === 'tx' && e.rid && S.rec.find(x => x.id === e.rid);
   sheet({ new: 'Eintragen', extra: 'Nur für die Steuer', tx: 'Buchung', rec: e ? 'Vertrag' : 'Vertrag anlegen' }[F.mode], `<form id="entry" style="padding:0" novalidate>
-  ${F.mode === 'new' && !F.goal && !F.filled ? `<input id="q" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="12,50 Rewe gestern" aria-label="Betrag, Text und Datum in einer Zeile"><div class="chips" id="sug"></div>${UI.ck ? '' : '<button type="button" class="link" data-a="lines">Mehrere Zeilen einfügen</button>'}` : ''}
+  ${F.mode === 'new' && !F.goal && !F.filled ? `<input id="q" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="12,50 Rewe gestern" aria-label="Betrag, Text und Datum in einer Zeile"><div class="chips" id="sug"></div>${UI.ck ? '' : '<button type="button" class="link" data-a="lines">Mehrere Zeilen einfügen</button>'}${UI.ck ? '' : scanLink('Kontoauszug oder Gehalt einlesen')}` : ''}
   ${F.mode === 'extra' ? '<p class="sub">Zählt für die Steuer, aber nicht als Ausgabe in deinem Monat.</p>' : ''}${F.goal || F.mode === 'extra' ? '' : `<div class="seg"><button type="button" data-a="inc" data-v="" aria-pressed="${!F.inc}">Ausgabe</button><button type="button" data-a="inc" data-v="1" aria-pressed="${F.inc}">Einnahme</button></div>`}
   <div class="two"><label><span>Betrag in €</span><input class="amt" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${F.amount ? plain(F.amount) : ''}"></label>
   <label><span>${rec ? 'Nächste Zahlung' : 'Datum'}</span><input name="date" type="date" value="${F.date}"></label></div>
@@ -314,7 +314,7 @@ function settingsSheet() {
   const st = S.settings, b = balanceNow(S, today());
   sheet('Einstellungen', `<ul class="list"><li><button class="row" data-a="balance"><span class="m"><b>Kontostand</b><small>${b === null ? 'noch nicht eingetragen' : 'abgleichen, wenn er nicht mehr stimmt'}</small></span><span class="a">${b === null ? '' : eur(b)}</span></button></li></ul>
   <label><span>Mein Monat beginnt am</span><select id="startDay">${dayOpts(st.startDay, 28)}</select></label><p class="sub" style="margin-top:6px">Nimm den Tag, an dem dein Gehalt kommt. „Noch frei“ reicht dann genau bis zum nächsten Gehalt.</p>
-  ${lookSettings()}${remindSettings()}${hideSettings()}${lockSettings()}<section><h2>Sicherung</h2><p class="sub">Deine Daten und Belege liegen nur auf diesem Handy. Geht es verloren, hilft nur eine Sicherung. ${st.lastBackup ? `Letzte Sicherung: ${dLong(st.lastBackup)}.` : 'Bisher gibt es keine.'} Die Datei ist mit deinem Passwort verschlüsselt.</p>
+  ${scanSettings()}${lookSettings()}${remindSettings()}${hideSettings()}${lockSettings()}<section><h2>Sicherung</h2><p class="sub">Deine Daten und Belege liegen nur auf diesem Handy. Geht es verloren, hilft nur eine Sicherung. ${st.lastBackup ? `Letzte Sicherung: ${dLong(st.lastBackup)}.` : 'Bisher gibt es keine.'} Die Datei ist mit deinem Passwort verschlüsselt.</p>
   ${PREVIEW ? '<p class="sub">In dieser Vorschau lassen sich keine Dateien speichern.</p>' : '<button class="btn sec" data-a="export">Sicherung speichern</button>'}<button class="btn sec" data-a="import">Sicherung laden</button>${st.bk ? '<button class="btn sec" data-a="pass-change">Passwort ändern</button>' : ''}</section>
   ${PREVIEW ? '' : '<section><h2>Frühere Stände</h2><p class="sub">Etwas Falsches gelöscht? Die App hebt die letzten 14 Tage auf, an denen du sie benutzt hast.</p><button class="btn sec" data-a="snaps">Früheren Stand zurückholen</button></section><section><h2>Tabelle</h2><p class="sub">Alle Buchungen als CSV-Datei. Sie ist nicht verschlüsselt, jeder mit der Datei kann sie lesen.</p><button class="btn sec" data-a="csv">Tabelle speichern</button></section>'}
   <section><h2>Alles löschen</h2><p class="sub">Entfernt alle Einträge von diesem Gerät.</p><button class="btn del" data-a="wipe">Alle Daten löschen</button></section>`);
@@ -365,9 +365,9 @@ const A = {
   export: async () => { if (!S.settings.bk) return passSheet(); const t = today(), pics = {}, { bk, ...rest } = S.settings; for (const { id } of docRefs(S)) { try { const d = await docs.get(id); if (d) pics[id] = { type: d.type, d: await toB64(d.buf) }; } catch {} }
     if (await give(`finanzen-sicherung-${t}.json`, await packBackup(bk, JSON.stringify({ ...S, settings: { ...rest, lastBackup: t, changes: 0 }, docs: pics })), 'application/json')) { S.settings.lastBackup = t; S.settings.changes = 0; save(); close(); render(); toast('Sicherung erstellt'); } },
   csv: () => { const q = s => '"' + String(s).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"'; give(`finanzen-${today()}.csv`, '\ufeffDatum;Betrag;Text;Kategorie\r\n' + [...S.tx].sort((a, b) => a.date < b.date ? -1 : 1).map(t => [t.date.split('-').reverse().join('.'), (t.amount < 0 ? '-' : '') + plain(t.amount), q(t.note), q(CATS[t.cat])].join(';')).join('\r\n'), 'text/csv'); },
-  ...A_TAX, ...A_SONDER, ...A_WEALTH, ...A_LOCK, ...A_EINBLICK
+  ...A_TAX, ...A_SONDER, ...A_WEALTH, ...A_LOCK, ...A_EINBLICK, ...A_LESEN
 };
-const SUBMITS = { ...SUB_TAX, ...SUB_WEALTH, ...SUB_LOCK, ...SUB_EINBLICK };
+const SUBMITS = { ...SUB_TAX, ...SUB_WEALTH, ...SUB_LOCK, ...SUB_EINBLICK, ...SUB_LESEN };
 document.addEventListener('click', e => {
   if (e.target === D()) return close();
   const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v, b);
@@ -376,6 +376,7 @@ $$('nav [data-tab]').forEach(b => { b.onclick = () => A.tab(b.dataset.tab); });
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.form?.id === 'lockF') { const c = lockMeta()?.code; if (c?.num && t.value.length === c.n) t.form.requestSubmit(); }
+  else if (lesenInput(t)) return;
   else if (t.id === 'search') { UI.q = t.value; $('#res').innerHTML = listHtml(); }
   else if (t.id === 'q') fromQuick();
   else if (t.form?.id === 'entry') {
@@ -402,6 +403,7 @@ document.addEventListener('change', async e => {
   if (LOCKED) return;
   if (e.target.id === 'stillStart') { const v = e.target.checked; S.settings.stillStart = v; save(); toast(v ? 'Ab jetzt sind die Beträge beim Öffnen verborgen' : 'Gespeichert'); }
   if (e.target.id === 'taxDone') { const v = e.target.checked, y = taxY(); UI.ty = y; change(v ? 'Als abgegeben markiert' : 'Wieder offen', () => { Y(y).done = v; }); }
+  if (e.target.id === 'scan') { const l = [...e.target.files]; e.target.value = ''; if (l.length) scanFiles(l); }
   if (e.target.id === 'pick') { const l = [...e.target.files]; e.target.value = ''; if (l.length) docsPicked(l); }
   if (e.target.id === 'file') {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -443,13 +445,13 @@ document.addEventListener('submit', e => {
       S.settings.balance = { amount: bal, date: T, ts: Date.now() };
       /* Wer mitten im Monat anfängt, hat schon Geld ausgegeben. Der Kontostand verrät, wie viel. */
       const s = summary(S, cur(), T), gone = s.free - (bal + s.incomeOpen - s.fixOpen);
-      if (inc && gone > 0) S.tx.push({ id: uid(), date: T, amount: -gone, note: 'Vor dem Start ausgegeben', cat: 'sonst', c: 1 });
+      if (inc && gone > 0) S.tx.push({ id: uid(), date: T, amount: -gone, note: START, cat: 'sonst', c: 1 });
     }
     startCheck(); save(); navigator.storage?.persist?.(); render(); scrollTo(0, 0);
   }
 });
 /* Das Ereignis kommt verzögert. Ist inzwischen das nächste Blatt offen, bleibt dessen Zustand. */
-D().addEventListener('close', () => { if (!D().open) { F = null; UI.ck = null; } });
+D().addEventListener('close', () => { if (!D().open) { F = null; UI.ck = null; SC = null; } });
 /* Beim Öffnen und beim Zurückkehren Zwischenstand merken und fällige Zahlungen eintragen. */
 let lastDay = today();
 function wake() { if (LOCKED) return; snap(); if (startCheck()) save(); if (S.settings.onboarded) { const n = postDue(S, today()); if (n) { save(); toast(n === 1 ? '1 fällige Zahlung eingetragen' : `${n} fällige Zahlungen eingetragen`); } if ((n || lastDay !== today()) && !D().open) render(); } lastDay = today(); }

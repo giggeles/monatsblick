@@ -1,4 +1,4 @@
-const test = require('node:test'), a = require('node:assert/strict'), C = require('./core.js'); require('./steuer.js'); require('./sonder.js'); require('./vermoegen.js'); const E = require('./einblick.js');
+const test = require('node:test'), a = require('node:assert/strict'), C = require('./core.js'); require('./steuer.js'); require('./sonder.js'); require('./vermoegen.js'); const E = require('./einblick.js'); require('./lohn.js');
 let n = 0; const tx = (date, amount, note, cat, x) => ({ id: 'e' + (++n), date, amount, note, cat, c: n, ...x });
 const st = o => Object.assign(C.freshState(), o);
 const rec = (id, name, amount, cat, day, next, x) => ({ id, name, amount, cat, freq: 'm1', day, next, ...x });

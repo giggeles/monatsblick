@@ -43,7 +43,7 @@ const norm = s => (s || '').toLowerCase().replace(/[^a-zäöüß0-9&.+ -]/g, ' '
 const DIALS = ['oliv', 'anthrazit', 'nachtblau'];
 function freshState() {
   return { v: 1, settings: { onboarded: false, demo: false, startDay: 1, balance: null, lastBackup: null, changes: 0, dial: 'oliv', roll: null },
-    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {}, backs: {}, check: null, sets: [], shift: {}, closed: {}, assets: [], tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
+    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {}, backs: {}, check: null, sets: [], shift: {}, closed: {}, pays: {}, assets: [], tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
 }
 
 /* ---- Eingabe verstehen ---- */
@@ -248,12 +248,12 @@ function checkBackup(o) {
   const amt = Number.isSafeInteger, str = x => typeof x === 'string', cat = c => Object.hasOwn(CATS, c), safeId = x => /^[a-z0-9]+$/i.test(x);
   const fail = () => { throw new Error('Die Datei ist keine gültige Sicherung.'); };
   if (!o || o.v !== 1 || !Array.isArray(o.tx) || !Array.isArray(o.rec) || !Array.isArray(o.goals) || !o.settings) fail();
-  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t) || (t.set != null && !safeId(t.set))) fail();
+  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t) || (t.set != null && !safeId(t.set)) || (t.slip != null && !/^20\d\d-\d\d$/.test(t.slip))) fail();
   for (const r of o.rec) if (!safeId(r.id) || !validIso(r.next) || !amt(r.amount) || !cat(r.cat) || !Object.hasOwn(FREQ, r.freq) || !str(r.name) || !(r.day >= 1 && r.day <= 31) || (r.end && !validIso(r.end)) || (r.until && !validIso(r.until))) fail();
   for (const g of o.goals) if (!safeId(g.id) || !str(g.name) || !amt(g.target) || !amt(g.start)) fail();
   for (const [c, b] of Object.entries(o.budgets || {})) if (!cat(c) || !amt(b)) fail();
   const f = freshState(), d = +o.settings.startDay;
-  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1, dial: DIALS.includes(o.settings.dial) ? o.settings.dial : 'oliv', roll: /^\d{4}-\d\d$/.test(o.settings.roll) ? o.settings.roll : null }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, backs: Object.fromEntries(Object.entries(o.backs || {}).filter(([, v]) => typeof v === 'boolean')), ...checkInsight(o), assets: checkAssets(o.assets, fail), tax: checkTax(o.tax, fail) };
+  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1, dial: DIALS.includes(o.settings.dial) ? o.settings.dial : 'oliv', roll: /^\d{4}-\d\d$/.test(o.settings.roll) ? o.settings.roll : null }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, backs: Object.fromEntries(Object.entries(o.backs || {}).filter(([, v]) => typeof v === 'boolean')), ...checkInsight(o), pays: checkPays(o.pays), assets: checkAssets(o.assets, fail), tax: checkTax(o.tax, fail) };
 }
 
 /* ---- Beispieldaten (erfunden), immer passend zum heutigen Datum ---- */

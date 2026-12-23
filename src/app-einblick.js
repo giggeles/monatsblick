@@ -46,7 +46,7 @@ function checkDay(d, rest) {
   UI.ck = d; const tx = S.tx.filter(t => t.date === d && !t.auto), us = usual(S, d, 6);
   F = null; sheet('Kurz-Check', `<h2>${dDay(d)}</h2><p class="sub">${rest ? `Danach ${rest === 1 ? 'noch ein offener Tag' : `noch ${rest} offene Tage`}` : 'Der letzte offene Tag'}</p>
   ${tx.length ? `<ul class="list">${tx.map(rowTx).join('')}</ul>` : ''}${us.length ? `<section class="kurz"><h3>${tx.length ? 'Auch noch?' : 'Wie immer?'}</h3><div class="chips wrap">${us.map(x => `<button data-a="ck-add" data-v="${esc(x.key)}">${esc(x.name)}<small>${eur(x.amount)}</small></button>`).join('')}</div></section>` : ''}
-  <button class="btn sec" data-a="ck-other">Etwas anderes eintragen</button><button class="btn" data-a="ck-next">${tx.length ? 'Tag ist fertig' : 'Nichts ausgegeben'}</button>${rest && !tx.length ? '<button class="link mitte" data-a="ck-rest">An keinem offenen Tag etwas ausgegeben</button>' : ''}`);
+  <button class="btn sec" data-a="ck-other">Etwas anderes eintragen</button><button class="btn" data-a="ck-next">${tx.length ? 'Tag ist fertig' : 'Nichts ausgegeben'}</button>${rest > 1 ? '<button class="link mitte" data-a="scan">Lieber den Kontoauszug einlesen</button>' : ''}${rest && !tx.length ? '<button class="link mitte" data-a="ck-rest">An keinem offenen Tag etwas ausgegeben</button>' : ''}`);
 }
 function checkBal() {
   const b = balanceNow(S, today()); UI.ck = 'bal';
