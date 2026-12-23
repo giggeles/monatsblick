@@ -22,12 +22,13 @@ const P = {
   eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', eyeoff: 'M4 9.500c2 3 4.700 4.500 8 4.500s6-1.500 8-4.500M12 14v3.500M7 13l-1.500 3M17 13l1.500 3',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6L6 18'
 };
-/* Fünf Materialtöne statt einer Farbe je Kategorie. Das Symbol unterscheidet innerhalb der Familie. Rot ist dem Faden vorbehalten. */
-const FAM = { oliv: '#5f7040', leder: '#98683f', patina: '#3f7d74', stein: '#6d7263', messing: '#a87e2e', rot: '#bd3a2a' };
-const COL = Object.fromEntries(Object.entries({ oliv: ['wohnen', 'gesund'], stein: ['abos', 'netz', 'vers', 'sonst'], leder: ['lebensmittel', 'essen', 'shopping'], patina: ['mobil', 'reisen', 'freizeit', 'bildung'], messing: ['gehalt', 'einnahme', 'sparen'] }).flatMap(([f, l]) => l.map(c => [c, FAM[f]])));
+/* Vier Töne statt einer Farbe je Kategorie. Das Symbol unterscheidet innerhalb der Familie. Rot ist Warnungen vorbehalten. */
+const FAM = { oliv: '#55692f', kupfer: '#b9683e', stahl: '#2f6496', stein: '#6d7263', messing: '#a87e2e', rot: '#b5301f' };
+const COL = Object.fromEntries(Object.entries({ oliv: ['wohnen', 'gesund'], stein: ['abos', 'netz', 'vers', 'sonst'], kupfer: ['lebensmittel', 'essen', 'shopping'], stahl: ['mobil', 'reisen', 'freizeit', 'bildung'], messing: ['gehalt', 'einnahme', 'sparen'] }).flatMap(([f, l]) => l.map(c => [c, FAM[f]])));
 const tile = (k, f) => `<span class="tile" style="--c:${f ? FAM[f] : COL[k]}">${ic(k)}</span>`;
-/* Kopf: Text links, Gegenstand rechts. data-s sagt, wo am Gegenstand der Faden beginnt (Anteil von Breite und Höhe). */
-const hero = (o, s, lab, num, rest, neg) => `<div class="hero"><div><p class="lab">${lab}</p><p class="big ${neg ? 'neg' : ''}" style="--n:${num.length}">${num}</p>${rest}</div><div data-s="${s}"${neg ? ' data-riss' : ''}>${o}</div></div>`;
+/* Dunkler Teil oben. hero: eine Zahl, darunter Erklärung und Skala. */
+const panel = html => `<div class="panel">${html}</div>`;
+const hero = (lab, num, rest = '', scale = '', neg) => `<div class="hero"><p class="lab">${lab}</p><p class="big ${neg ? 'neg' : ''}" style="--n:${num.length}">${num}</p>${rest}${scale}</div>`;
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
 
 LOCKED = !PREVIEW && !!lockMeta();
@@ -66,39 +67,13 @@ const cur = () => periodOf(today(), S.settings.startDay), ymNow = () => UI.ym ||
 
 /* ---- Ansichten ---- */
 function render() {
-  document.documentElement.classList.toggle('still', HIDE);
+  const root = document.documentElement; root.classList.toggle('still', HIDE); root.dataset.blatt = S.settings.dial;
   const on = !LOCKED && S.settings.onboarded; $('nav').hidden = !on;
-  $('main').innerHTML = on ? { home: vHome, list: vList, rec: vRec, stat: vStat, wealth: vWealth, tax: vTax }[UI.tab]() : LOCKED ? vLock() : vHello();
-  const top = { stat: 'home', rec: 'list' }[UI.tab] || UI.tab;
+  $('main').innerHTML = on ? { home: vHome, list: vList, cal: vCal, rec: vRec, stat: vStat, wealth: vWealth, tax: vTax }[UI.tab]() : LOCKED ? vLock() : vHello();
+  const top = { stat: 'home', rec: 'list', cal: 'list' }[UI.tab] || UI.tab;
   $$('nav [data-tab]').forEach(b => b.dataset.tab === top ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  if (UI.tab === 'stat' && on) drawLine();
-  if (UI.tab === 'wealth' && on) drawWealth();
-  sew();
+  if (on) drawAll(); if (on && UI.tab === 'home') sweep();
 }
-/* Der rote Faden: vom Gegenstand im Kopf durch die Öse jedes Etiketts bis zum Sparglas, sonst bis zur Nadel. */
-let sewn = false;
-function sew() {
-  const m = $('main'), tags = $$('section', m), from = $('[data-s]', m); $('#faden')?.remove();
-  if (!tags.length || !from) return;
-  const o = m.getBoundingClientRect(), box = e => { const b = e.getBoundingClientRect(); return { l: b.left - o.left, t: b.top - o.top, r: b.right - o.left, b: b.bottom - o.top, w: b.width, h: b.height }; };
-  const f = box(from), [sx, sy] = from.dataset.s.split(',').map(Number), out = [];
-  let x = f.l + f.w * sx, y = f.t + f.h * sy, left = true;
-  tags.forEach((t, i) => {
-    const b = box(t), hx = left ? b.l + 34 : b.r - 34, hy = b.t + 14, k = Math.max(26, (hy - y) * .8), c = [[x, y], [x, y + k], [hx, hy - k], [hx, hy]];
-    out.push(eye(hx, hy, 7));
-    if (!i && 'riss' in from.dataset) out.push(yarn(cut(c, 0, .4)), fray(c, .4, 1), fray(c, .6, -1), yarn(cut(c, .6, 1)));
-    else out.push(yarn(curve(c)));
-    x = hx; y = b.b + (t.classList.contains('bon') ? 6 : 1.5); left = !left;
-  });
-  if (!tags[tags.length - 1].classList.contains('save')) { const d = left ? -1 : 1, ex = x + d * 96, ey = y + 34; out.push(yarn(`M${x} ${y}C${x} ${y + 40} ${ex - d * 50} ${y - 6} ${ex} ${ey}`), oNeedle(ex, ey - 2)); }
-  m.insertAdjacentHTML('beforeend', `<svg id="faden" class="${sewn ? '' : 'neu'}" aria-hidden="true">${out.join('')}</svg>`); sewn = true;
-}
-const curve = c => `M${c[0]}C${c[1]} ${c[2]} ${c[3]}`;
-const at = (c, t) => { const l = (a, b) => a.map((v, i) => v + (b[i] - v) * t), [a, b, d] = [l(c[0], c[1]), l(c[1], c[2]), l(c[2], c[3])], e = l(a, b), f = l(b, d), g = l(e, f); return [[c[0], a, e, g], [g, f, d, c[3]]]; };
-const cut = (c, a, b) => curve(a ? at(c, a)[1] : at(c, b)[0]);
-/* Mehr verplant als eingenommen: Der Faden ist gerissen. */
-const fray = (c, t, d) => { const [x, y] = at(c, t)[0][3], q = c[3][0] < c[0][0] ? -d : d; return [-7, 0, 6].map(k => yarn(`M${x} ${y}q${q * 6} ${k * .3} ${q * 11} ${k}`, 1.3)).join(''); };
-new ResizeObserver(() => sew()).observe($('main'));
 const demoBar = () => S.settings.demo ? `<div class="demo"><span>Erfundene Beispieldaten</span><button class="link" data-a="clear-demo">Selbst starten</button></div>` : '';
 const monthHead = () => { const p = period(ymNow(), S.settings.startDay);
   return `${demoBar()}<header class="top"><div class="mon"><button class="ib" data-a="month" data-v="-1" aria-label="Monat zurück">${ic('l')}</button><div><h1>${mName(ymNow())}</h1></div><button class="ib" data-a="month" data-v="1" aria-label="Monat vor">${ic('r')}</button></div>${headBtns()}</header>${S.settings.startDay > 1 ? `<p class="sub">${dShort(p.from)} bis ${dShort(p.to)}</p>` : ''}`; };
@@ -106,23 +81,19 @@ const pageHead = t => `${demoBar()}<header class="top"><h1>${t}</h1>${headBtns()
 
 /* Zwei Ansichten teilen sich je einen Bereich unten. */
 const switcher = l => `<div class="seg two-up">${l.map(([k, t]) => `<button data-a="tab" data-v="${k}" aria-pressed="${UI.tab === k}">${t}</button>`).join('')}</div>`;
-const MONTHSEG = () => switcher([['home', 'Übersicht'], ['stat', 'Auswertung']]), LISTSEG = () => switcher([['list', 'Buchungen'], ['rec', 'Verträge']]);
+const MONTHSEG = () => switcher([['home', 'Übersicht'], ['stat', 'Auswertung']]), LISTSEG = () => switcher([['list', 'Buchungen'], ['cal', 'Kalender'], ['rec', 'Verträge']]);
 function vHome() {
-  const T = today(), s = summary(S, ymNow(), T), inc = s.income + s.incomeOpen, sv = s.saved + s.savedOpen, bal = balanceNow(S, T);
-  const none = !S.tx.length && !S.rec.length;
-  const perDay = s.current && s.free > 0 ? `Das sind ${eur0(Math.floor(s.free / s.daysLeft / 100) * 100)} am Tag, ${s.daysLeft === 1 ? 'heute ist der letzte Tag' : `noch ${s.daysLeft} Tage`}.` : '';
-  const label = s.daysLeft === 0 ? (s.free < 0 ? 'Mehr ausgegeben als eingenommen' : 'Übrig geblieben') : s.free < 0 ? 'Mehr verplant als eingenommen' : 'Noch frei';
+  const T = today(), s = summary(S, ymNow(), T), inc = s.income + s.incomeOpen, sv = s.saved + s.savedOpen, none = !S.tx.length && !S.rec.length;
   const parts = [['fix', s.fix], ['open', s.fixOpen], ['spent', s.spent], ['saved', sv], ['free', s.free]].filter(p => p[1] > 0);
   const leg = [['fix', 'Fixkosten bezahlt', s.fix, 'fix'], ['open', 'Fixkosten kommen noch', s.fixOpen, 'rec'], ['spent', 'Sonst ausgegeben', s.spent, 'spent'], ['saved', 'Gespart', sv, 'saved']].filter(l => l[2]);
-  const up = s.open.filter(o => s.current ? o.date >= T : true).slice(0, 4), hs = s.current ? homeHints() : [];
-  return `${monthHead()}${MONTHSEG()}
-  ${hero(oPurse(inc ? s.free / inc : 0), '.5,.88', `${s.free > 0 ? '<i></i>' : ''}${label}`, eur(Math.abs(s.free)), `<p>${none ? 'Mit diesen Schritten rechnet die App los.' : !inc && s.current ? 'Für diesen Monat fehlt noch ein Einkommen.' : perDay}</p>
-  ${bal !== null && s.current ? `<p class="sub">Kontostand heute ${eur(bal)}</p>` : ''}`, s.free < 0)}
-  ${parts.length ? `<section class="bon"><div class="band" aria-hidden="true">${parts.map(([k, v]) => `<i class="s-${k}" style="flex:${v} 1 0"></i>`).join('')}</div>
-  <ul class="leg"><li><button data-a="drill" data-v="income"><span>Einnahmen${s.incomeOpen ? ` (${eur0(s.incomeOpen)} kommen noch)` : ''}</span><b>${eur(inc)}</b></button></li>${leg.map(([c, t, v, g]) => `<li><button data-a="drill" data-v="${g}"><i class="s-${c}"></i><span>${t}</span><b>${eur(v)}</b></button></li>`).join('')}</ul></section>` : ''}
+  const up = s.open.filter(o => s.current ? o.date >= T : true).slice(0, 4), hs = s.current ? homeHints() : [], intro = s.current && !none ? dialIntro() : '';
+  return `${panel(monthHead() + MONTHSEG() + homeDial(none))}
+  ${s.current && !none ? todoRows() : ''}
   ${none ? `<section><ul class="list">${[['gehalt', 'Gehalt eintragen', 'Kommt danach jeden Monat von selbst', 'new-rec', 'Gehalt|gehalt'], ['wohnen', 'Miete und Verträge anlegen', 'Werden am Fälligkeitstag eingetragen', 'tab', 'rec'], ['sparen', 'Kontostand eintragen', 'Für die Vorschau der nächsten Wochen', 'balance', ''], ['lebensmittel', 'Erste Ausgabe eintragen', 'Zum Beispiel „12,50 Rewe gestern“', 'add', '']].map(([k, t, d, a, v]) => `<li><button class="row" data-a="${a}" data-v="${v}">${tile(k)}<span class="m"><b>${t}</b><small>${d}</small></span>${ic('r')}</button></li>`).join('')}</ul></section>` : !inc && s.current ? `<button class="btn" data-a="new-rec" data-v="Gehalt|gehalt">Gehalt eintragen</button>` : ''}
-  ${hs.length ? `<section><div class="hd"><h2>Hinweise</h2></div>${hs.slice(0, 3).join('')}</section>` : ''}
-  ${up.length ? `<section><div class="hd"><h2>Kommt noch</h2><button class="link" data-a="tab" data-v="rec">Alle Verträge</button></div><ul class="list knots">${up.map(({ date, r }) => `<li><button class="row" data-a="edit-rec" data-v="${r.id}"><span class="m"><b>${esc(r.name)}</b><small>${dShort(date)}</small></span>${signed(r.amount)}</button></li>`).join('')}</ul></section>` : ''}
+  ${parts.length ? `<section><div class="hd"><h2>Wohin das Geld geht</h2></div><div class="band" aria-hidden="true">${parts.map(([k, v]) => `<i class="s-${k}" style="flex:${v} 1 0"></i>`).join('')}</div><span class="strich" aria-hidden="true"></span>
+  <ul class="leg"><li><button data-a="drill" data-v="income"><span>Einnahmen${s.incomeOpen ? ` (${eur0(s.incomeOpen)} kommen noch)` : ''}</span><b>${eur(inc)}</b></button></li>${leg.map(([c, t, v, g]) => `<li><button data-a="drill" data-v="${g}"><i class="s-${c}"></i><span>${t}</span><b>${eur(v)}</b></button></li>`).join('')}<li><button data-a="tab" data-v="cal"><i class="s-free"></i><span>${s.free < 0 ? 'Zu viel verplant' : s.current ? 'Noch frei' : 'Übrig'}</span><b class="${s.free < 0 ? 'neg' : ''}">${eur(Math.abs(s.free))}</b></button></li></ul></section>` : ''}
+  ${hs.length || intro ? `<section><div class="hd"><h2>Hinweise</h2></div>${intro}${hs.slice(0, 3).join('')}</section>` : ''}
+  ${up.length ? `<section><div class="hd"><h2>Kommt noch</h2><button class="link" data-a="tab" data-v="cal">Kalender</button></div><ul class="list">${up.map(({ date, r }) => `<li><button class="row" data-a="edit-rec" data-v="${r.id}">${dw(date)}<span class="m"><b>${esc(r.name)}</b><small>${CATS[r.cat]}</small></span>${signed(r.amount)}</button></li>`).join('')}</ul></section>` : ''}
   ${s.current ? claimBlock() : ''}${none ? '' : budgetBlock(s)}${none ? '' : goalBlock()}`;
 }
 function homeHints() {
@@ -131,7 +102,7 @@ function homeHints() {
     if (x.type === 'minus') return h(x.id, tile('gehalt', 'rot'), `Am <b>${dShort(x.date)}</b> rutscht dein Konto voraussichtlich auf <b>${eur(x.b)}</b>.`, '');
     if (x.type === 'frist') return h(x.id, tile('home', 'rot'), `<b>${esc(x.r.name)}</b> kannst du nur noch bis <b>${dShort(x.date)}</b> kündigen.`, `<button class="do" data-a="edit-rec" data-v="${x.r.id}">Vertrag ansehen</button>`);
     if (x.type === 'abo') return h(x.id, tile('rec', 'messing'), `<b>${esc(x.d.name)}</b> kommt ${FREQ[x.d.freq]} mit ${eur(Math.abs(x.d.amount))}. Künftig automatisch eintragen?`, `<button class="do" data-a="take-abo" data-v="${esc(x.d.key)}">Ja, automatisch</button>`);
-    if (x.type === 'over') return h(x.id, tile('stat', 'rot'), `Budget für <b>${CATS[x.cat]}</b> um <b>${eur(x.by)}</b> überschritten.`, '');
+    if (x.type === 'over') return h(x.id, tile('stat', 'rot'), `Budget für <b>${CATS[x.cat]}</b> um <b>${eur(x.by)}</b> überschritten.`, Object.keys(S.budgets).length > 1 ? '<button class="do" data-a="shift">Umschichten</button>' : '');
     return h(x.id, tile('stat', 'rot'), `Bei <b>${CATS[x.cat]}</b> landest du bis Monatsende bei etwa <b>${eur0(x.proj)}</b>. Dein Budget ist ${eur0(x.budget)}.`, '');
   });
   l.push(...bonusHints(h));
@@ -143,14 +114,14 @@ function homeHints() {
   return l;
 }
 function budgetBlock(s) {
-  const b = Object.entries(S.budgets);
-  if (!b.length) return s.current ? `<section><div class="hd"><h2>Budgets</h2></div><button class="btn sec" data-a="budgets">Budgets festlegen</button></section>` : '';
-  return `<section><div class="hd"><h2>Budgets</h2><button class="link" data-a="budgets">Ändern</button></div>${b.map(([c, v]) => { const u = Math.max(0, s.cats[c] || 0), o = u > v;
-    return `<button class="bud" data-a="cat" data-v="${c}"><div class="l"><b>${CATS[c]}</b><span class="${o ? 'neg' : ''}">${o ? `${eur0(u - v)} drüber` : `${eur0(v - u)} übrig`}</span></div><div class="spool"><i style="--c:${COL[c]};--p:${o ? 0 : ((v - u) / v).toFixed(3)}"></i></div><small class="sub">${eur0(u)} von ${eur0(v)}</small></button>`; }).join('')}</section>`;
+  const l = budgetsOf(S, ymNow(), today());
+  if (!l.length) return s.current ? `<section><div class="hd"><h2>Budgets</h2></div><button class="btn sec" data-a="budgets">Budgets festlegen</button></section>` : '';
+  return `<section><div class="hd"><h2>Budgets</h2><div class="pair">${l.length > 1 && s.current ? '<button class="link" data-a="shift">Umschichten</button>' : ''}<button class="link" data-a="budgets">Ändern</button></div></div>${l.map(b => { const o = b.left < 0;
+    return `<button class="bud" data-a="cat" data-v="${b.c}"><div class="l"><b>${CATS[b.c]}</b><span class="${o ? 'neg' : ''}">${o ? `${eur0(-b.left)} drüber` : `${eur0(b.left)} übrig`}</span></div><div class="bar"><i style="--c:${o ? 'var(--bad)' : COL[b.c]};width:${b.total ? Math.min(100, b.used / b.total * 100).toFixed(1) : 100}%"></i>${s.current ? `<u style="left:${(b.time * 100).toFixed(1)}%"></u>` : ''}</div><small class="sub">${eur0(b.used)} von ${eur0(b.total)}${b.carry ? `, ${eur0(Math.abs(b.carry))} ${b.carry > 0 ? 'mitgenommen' : 'abgezogen'}` : ''}${b.shift ? `, ${eur0(Math.abs(b.shift))} umgeschichtet` : ''}</small></button>`; }).join('')}${s.current ? '<p class="sub">Der Strich steht auf heute.</p>' : ''}</section>`;
 }
 function goalBlock() {
-  return `<section class="save"><div class="hd"><h2>Sparziele</h2>${S.goals.length ? '<button class="link" data-a="goal">Neues Ziel</button>' : ''}</div>${S.goals.length ? S.goals.map(g => { const i = goalInfo(S, g, today());
-    return `<button class="glas" data-a="goal" data-v="${g.id}">${oJar(i.saved / g.target)}<span><b>${esc(g.name)}</b><span class="z">${eur0(i.saved)}</span> von ${eur0(g.target)}<br><small class="sub">${i.saved >= g.target ? 'Geschafft' : i.done ? `${eur0(i.rate)} ${FREQ[i.rec.freq]}, fertig im ${df({ month: 'long', year: 'numeric' })(i.done)}` : 'Keine feste Rate'}</small></span></button>`; }).join('') : `<div class="glas">${oJar(0)}<p>Leg ein Ziel an, dann füllt sich das Glas mit jeder Rate.</p></div><button class="btn sec" data-a="goal">Sparziel anlegen</button>`}</section>`;
+  return `<section><div class="hd"><h2>Sparziele</h2>${S.goals.length ? '<button class="link" data-a="goal">Neues Ziel</button>' : ''}</div>${S.goals.length ? S.goals.map(g => { const i = goalInfo(S, g, today());
+    return `<button class="glas" data-a="goal" data-v="${g.id}">${ring(i.saved / g.target)}<span><b>${esc(g.name)}</b><span class="z">${eur0(i.saved)}</span> von ${eur0(g.target)}<br><small class="sub">${i.saved >= g.target ? 'Geschafft' : i.done ? `${eur0(i.rate)} ${FREQ[i.rec.freq]}, fertig im ${df({ month: 'long', year: 'numeric' })(i.done)}` : 'Keine feste Rate'}</small></span></button>`; }).join('') : `<p class="sub">Leg ein Ziel an. Die App bucht die Rate und sagt dir, wann du es erreichst.</p><button class="btn sec" data-a="goal">Sparziel anlegen</button>`}</section>`;
 }
 const signed = a => `<span class="a ${a > 0 ? 'pos' : ''}">${a > 0 && !HIDE ? '+' : ''}${eur(a)}</span>`;
 const rowRec = (r, sub) => `<li><button class="row" data-a="edit-rec" data-v="${r.id}">${tile(r.cat)}<span class="m"><b>${esc(r.name)}</b><small>${sub}</small></span>${signed(r.amount)}</button></li>`;
@@ -168,9 +139,9 @@ function listHtml() {
   return `<p class="sub" style="margin-top:12px">${l.length} ${l.length === 1 ? 'Buchung' : 'Buchungen'}, zusammen ${eur(l.reduce((a, t) => a + t.amount, 0))}${q ? ', alle Monate' : ''}</p>` + Object.entries(days).map(([d, ts]) => `<p class="day"><span>${d === today() ? 'Heute' : d === addDays(today(), -1) ? 'Gestern' : q ? dLong(d) : dDay(d)}</span></p><ul class="list">${ts.map(rowTx).join('')}</ul>`).join('') + (l.length > 300 ? '<p class="empty">Nur die neuesten 300 werden gezeigt. Such genauer, um ältere zu finden.</p>' : '');
 }
 function vList() {
-  const s = summary(S, ymNow(), today());
-  return `${monthHead()}${LISTSEG()}${hero(oReceipt(), '.42,.86', 'Ausgegeben', eur(s.fix + s.spent), `<p class="sub">${s.tx.length} ${s.tx.length === 1 ? 'Buchung' : 'Buchungen'} in diesem Monat</p>`)}
-  <section class="bon"><input id="search" type="search" placeholder="Suchen in allen Monaten" aria-label="Suchen" value="${esc(UI.q)}">
+  const ym = ymNow(), T = today(), s = summary(S, ym, T), l = daysOf(S, ym, T);
+  return `${panel(`${monthHead()}${LISTSEG()}${hero('Ausgegeben', eur(s.fix + s.spent), `<p class="sub">${s.tx.length} ${s.tx.length === 1 ? 'Buchung' : 'Buchungen'} in diesem Monat</p>`, dayScale(l.map(d => ({ day: +d.date.slice(8), v: d.tx.reduce((a, t) => a - (isFree(t) ? t.amount : 0), 0) })), l.findIndex(d => d.date === T)))}`)}
+  <section><input id="search" type="search" placeholder="Suchen in allen Monaten" aria-label="Suchen" value="${esc(UI.q)}">
   ${UI.cat ? `<div class="chips"><button aria-pressed="true" data-a="cat" data-v="">${KINDS[UI.cat]?.[0] || CATS[UI.cat]} ✕</button></div>` : ''}<div id="res">${listHtml()}</div></section>`;
 }
 const TYP = ['Miete|wohnen', 'Strom|wohnen', 'Internet|netz', 'Handyvertrag|netz', 'Rundfunkbeitrag|wohnen', 'Haftpflicht|vers', 'Kfz-Versicherung|vers', 'Deutschlandticket|mobil', 'Netflix|abos', 'Spotify|abos', 'Fitnessstudio|gesund'];
@@ -179,20 +150,24 @@ function vRec() {
   const sum = l => l.reduce((a, r) => a + perMonth(r), 0), sub = r => { const c = cancelBy(r, T); return r.until ? `endet am ${dLong(r.until)}` : `${FREQ[r.freq]}, ${dShort(r.next)}${c && c.by >= T ? `<br>kündbar bis ${dShort(c.by)}` : ''}`; };
   const G = [['Einnahmen', act.filter(r => INCOME.includes(r.cat))], ['Fixkosten und Abos', act.filter(r => !INCOME.includes(r.cat) && r.cat !== 'sparen')], ['Sparen', act.filter(r => r.cat === 'sparen')]];
   const fix = -sum(G[1][1]), have = new Set(S.rec.map(r => r.name)), typ = TYP.filter(t => !have.has(t.split('|')[0]));
-  return `${pageHead('Verträge')}${LISTSEG()}${hero(oEnvelope(), '.832,.827', 'Fixkosten im Monat', eur(fix), `<p class="sub">${eur0(fix * 12)} im Jahr. Alles hier trägt die App am Fälligkeitstag selbst ein.</p>`)}
+  const pay = sum(G[0][1]);
+  return `${panel(`${pageHead('Verträge')}${LISTSEG()}${hero('Fixkosten im Monat', eur(fix), `<p class="sub">${eur0(fix * 12)} im Jahr${pay > 0 ? `, ${Math.round(fix / pay * 100)} Prozent deiner Einnahmen` : ''}</p>`, pay > 0 ? partScale(fix / pay, ' %') : '')}`)}
   ${G.filter(g => g[1].length).map(([t, l]) => `<section><div class="hd"><h2>${t}</h2><span class="sub">${eur(Math.abs(sum(l)))} im Monat</span></div><ul class="list">${l.sort((a, b) => Math.abs(perMonth(b)) - Math.abs(perMonth(a))).map(r => rowRec(r, sub(r))).join('')}</ul></section>`).join('')}
-  ${bonusBlock()}
+  ${aboBlock()}${bonusBlock()}
   <section><div class="hd"><h2>Hinzufügen</h2></div><div class="chips wrap">${S.rec.some(r => r.cat === 'gehalt') ? '' : '<button data-a="new-rec" data-v="Gehalt|gehalt">Gehalt</button>'}${typ.map(t => `<button data-a="new-rec" data-v="${t}">${t.split('|')[0]}</button>`).join('')}<button data-a="new-rec" data-v="|">Etwas anderes</button></div></section>
   ${old.length ? `<section><div class="hd"><h2>Beendet</h2></div><ul class="list">${old.map(r => rowRec(r, `beendet am ${dLong(r.until)}`)).join('')}</ul></section>` : ''}`;
 }
 function vStat() {
   const T = today(), c = cur(), ms = [5, 4, 3, 2, 1, 0].map(i => { const ym = shiftMonth(c, -i), s = summary(S, ym, T); return { ym, s, out: s.fix + s.spent }; }), sel = ms.find(m => m.ym === UI.stat) || ms[5];
   const max = Math.max(1, ...ms.map(m => Math.max(m.out, m.s.income))), av = averages(S, sel.ym, T), cats = Object.entries(sel.s.cats).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), top = cats[0]?.[1] || 1, f = forecast(S, T);
-  return `${pageHead('Auswertung')}${MONTHSEG()}${hero(oTape(), '.45,.86', `Ausgegeben im ${mName(sel.ym)}`, eur(sel.out), `<p class="sub">Eingenommen ${eur(sel.s.income)}<br>Gespart ${eur(sel.s.saved)}</p>`)}
+  return `${panel(`${pageHead('Auswertung')}${MONTHSEG()}${hero(`Ausgegeben im ${mName(sel.ym)}`, eur(sel.out), `<p class="sub">Eingenommen ${eur(sel.s.income)}, gespart ${eur(sel.s.saved)}</p>`)}`)}
   <section><div class="cols">${ms.map(m => `<button data-a="stat" data-v="${m.ym}" aria-pressed="${m === sel}" aria-label="${mName(m.ym)}: ausgegeben ${eur(m.out)}, eingenommen ${eur(m.s.income)}"><span class="p"><i style="height:${Math.max(0, m.out / max * 96)}%"></i>${m.s.income ? `<u style="bottom:${m.s.income / max * 96}%"></u>` : ''}</span><span>${df({ month: 'short' })(m.ym + '-15')}</span></button>`).join('')}</div>
   <div class="key"><span><i></i>Ausgaben</span><span><u></u>Einnahmen</span></div></section>
+  ${curveBlock(sel.ym)}${flowBlock(sel.ym)}
   <section><div class="hd"><h2>Wofür</h2></div>${cats.length ? cats.map(([k, v]) => { const a = av.cats[k] || 0, d = v - a; return `<button class="bud" data-a="cat" data-v="${k}" data-m="${sel.ym}"><div class="l"><b>${CATS[k]}</b><span>${eur(v)}</span></div><div class="bar"><i style="--c:${COL[k]};width:${v / top * 100}%"></i></div>${av.n ? `<small class="sub">${sel.ym === c ? (a > 500 ? `sonst etwa ${eur0(a)} im ganzen Monat` : 'sonst selten') : Math.abs(d) < 500 ? 'wie sonst' : `${eur0(Math.abs(d))} ${d > 0 ? 'mehr' : 'weniger'} als sonst`}</small>` : ''}</button>`; }).join('') : '<p class="empty">In diesem Monat gibt es noch keine Ausgaben.</p>'}</section>
-  <section><div class="hd"><h2>Kontostand, nächste 6 Wochen</h2></div>${f ? `<p id="lineTxt">Tiefster Stand: ${eur(f.low.b)} am ${dShort(f.low.date)}</p><svg class="line" id="line" role="img" aria-label="Vorschau des Kontostands, tiefster Stand ${eur(f.low.b)} am ${dLong(f.low.date)}"></svg><p class="sub">Gerechnet mit deinen Verträgen, ohne spontane Ausgaben.</p>` : '<p class="sub">Trag deinen Kontostand ein, dann siehst du, wie er sich entwickelt.</p><button class="btn sec" data-a="balance">Kontostand eintragen</button>'}</section>`;
+  ${shopBlock(sel.ym)}${setBlock()}
+  <section><div class="hd"><h2>Kontostand, nächste 6 Wochen</h2></div>${f ? `<p id="lineTxt">Tiefster Stand: ${eur(f.low.b)} am ${dShort(f.low.date)}</p><svg class="line" id="line" role="img" aria-label="Vorschau des Kontostands, tiefster Stand ${eur(f.low.b)} am ${dLong(f.low.date)}"></svg><p class="sub">Gerechnet mit deinen Verträgen, ohne spontane Ausgaben.</p>` : '<p class="sub">Trag deinen Kontostand ein, dann siehst du, wie er sich entwickelt.</p><button class="btn sec" data-a="balance">Kontostand eintragen</button>'}</section>
+  ${reportBlock()}`;
 }
 function drawLine() {
   const svg = $('#line'), f = svg && forecast(S, today()); if (!f) return;
@@ -202,7 +177,7 @@ function drawLine() {
   for (const p of f.pts) { path += prev ? `H${x(p.date)}V${y(p.b)}` : `M${x(p.date)} ${y(p.b)}`; prev = p; }
   path += `H${w - 4}`;
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  svg.innerHTML = `<path d="M0 ${y(0)}H${w}" stroke="var(--line)" stroke-width="1"/>${yarn(path)}${eye(x(f.low.date), y(f.low.b), 7)}<g id="cross" visibility="hidden"><path stroke="var(--ink)" d="M0 14V${h - 24}"/><circle r="5" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/></g><text x="4" y="${h - 6}">heute</text><text x="${w - 4}" y="${h - 6}" text-anchor="end">${dShort(f.end)}</text>`;
+  svg.innerHTML = `<path d="M0 ${y(0)}H${w}" stroke="var(--line)" stroke-width="1"/>${ln(path)}${dot(x(f.low.date), y(f.low.b))}<g id="cross" visibility="hidden"><path stroke="var(--ink)" d="M0 14V${h - 24}"/><circle r="5" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/></g><text x="4" y="${h - 6}">heute</text><text x="${w - 4}" y="${h - 6}" text-anchor="end">${dShort(f.end)}</text>`;
   svg.onpointermove = svg.onpointerdown = e => {
     const d = Math.max(0, Math.min(n, Math.round((e.clientX - svg.getBoundingClientRect().left - 4) / (w - 8) * n))), date = addDays(today(), d), p = f.pts.filter(p => p.date <= date).pop(), g = $('#cross');
     g.setAttribute('visibility', 'visible'); g.setAttribute('transform', `translate(${x(date)} 0)`); $('circle', g).setAttribute('cy', y(p.b));
@@ -212,8 +187,8 @@ function drawLine() {
 const isIOS = /iPhone|iPad/.test(navigator.userAgent), installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 function vHello() {
   /* Auf dem iPhone hat die App auf dem Home-Bildschirm einen anderen Speicher als Safari. Deshalb erst installieren, dann eintragen. */
-  if (isIOS && !installed && !UI.skip && !PREVIEW) return `<div class="hello"><div class="hero"><div><h1>Leg die App zuerst auf deinen Home-Bildschirm.</h1><p>Dann läuft sie im Vollbild und ohne Internet, und deine Daten bleiben erhalten.</p></div><div data-s=".5,.88">${oPurse(.5)}</div></div><section><ol><li>Tippe in Safari auf <b>Teilen</b>. Je nach iOS-Version steckt das hinter den drei Punkten.</li><li>Wähle <b>Zum Home-Bildschirm</b>.</li><li>Öffne die App über das neue Symbol und trag dort alles ein.</li></ol><p class="sub">Einträge aus Safari erscheinen später nicht in der App auf dem Home-Bildschirm.</p><button class="btn sec" data-a="skip">Nur im Browser ausprobieren</button></section></div>`;
-  return `<div class="hello"><div class="hero"><div><h1>Sieh sofort, was du noch ausgeben kannst.</h1><p>Trag ein, was du weißt. Den Rest kannst du später ergänzen. Alles bleibt auf diesem Gerät.</p></div><div data-s=".5,.88">${oPurse(.5)}</div></div>
+  if (isIOS && !installed && !UI.skip && !PREVIEW) return `<div class="hello">${panel(`${dialPlain()}<h1>Leg die App zuerst auf deinen Home-Bildschirm.</h1><p>Dann läuft sie im Vollbild und ohne Internet, und deine Daten bleiben erhalten.</p>`)}<section><ol><li>Tippe in Safari auf <b>Teilen</b>. Je nach iOS-Version steckt das hinter den drei Punkten.</li><li>Wähle <b>Zum Home-Bildschirm</b>.</li><li>Öffne die App über das neue Symbol und trag dort alles ein.</li></ol><p class="sub">Einträge aus Safari erscheinen später nicht in der App auf dem Home-Bildschirm.</p><button class="btn sec" data-a="skip">Nur im Browser ausprobieren</button></section></div>`;
+  return `<div class="hello">${panel(`${dialPlain()}<h1>Sieh sofort, was du noch ausgeben kannst.</h1><p>Trag ein, was du weißt. Den Rest kannst du später ergänzen. Alles bleibt auf diesem Gerät.</p>`)}
   <section><form id="helloF"><label><span>Kontostand heute</span><input name="bal" inputmode="decimal" placeholder="z. B. 1.240,50"></label>
   <div class="two"><label><span>Gehalt, netto</span><input name="inc" inputmode="decimal" placeholder="z. B. 2.100"></label><label><span>Kommt am</span><select name="incDay">${dayOpts(1)}</select></label></div>
   <div class="two"><label><span>Miete</span><input name="rent" inputmode="decimal" placeholder="z. B. 650"></label><label><span>Geht ab am</span><select name="rentDay">${dayOpts(1)}</select></label></div>
@@ -233,7 +208,7 @@ function entry(o) {
   F = { mode: 'new', inc: false, note: '', amount: null, cat: '', date: today(), freq: '', touched: {}, ...o };
   const e = F.obj, rec = F.mode === 'rec', r = F.mode === 'tx' && e.rid && S.rec.find(x => x.id === e.rid);
   sheet({ new: 'Eintragen', extra: 'Nur für die Steuer', tx: 'Buchung', rec: e ? 'Vertrag' : 'Vertrag anlegen' }[F.mode], `<form id="entry" style="padding:0" novalidate>
-  ${F.mode === 'new' && !F.goal && !F.filled ? `<input id="q" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="12,50 Rewe gestern" aria-label="Betrag, Text und Datum in einer Zeile"><div class="chips" id="sug"></div>` : ''}
+  ${F.mode === 'new' && !F.goal && !F.filled ? `<input id="q" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="12,50 Rewe gestern" aria-label="Betrag, Text und Datum in einer Zeile"><div class="chips" id="sug"></div>${UI.ck ? '' : '<button type="button" class="link" data-a="lines">Mehrere Zeilen einfügen</button>'}` : ''}
   ${F.mode === 'extra' ? '<p class="sub">Zählt für die Steuer, aber nicht als Ausgabe in deinem Monat.</p>' : ''}${F.goal || F.mode === 'extra' ? '' : `<div class="seg"><button type="button" data-a="inc" data-v="" aria-pressed="${!F.inc}">Ausgabe</button><button type="button" data-a="inc" data-v="1" aria-pressed="${F.inc}">Einnahme</button></div>`}
   <div class="two"><label><span>Betrag in €</span><input class="amt" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${F.amount ? plain(F.amount) : ''}"></label>
   <label><span>${rec ? 'Nächste Zahlung' : 'Datum'}</span><input name="date" type="date" value="${F.date}"></label></div>
@@ -243,7 +218,7 @@ function entry(o) {
   ${rec ? `<div id="ext"><div class="two"><label><span>Laufzeit bis</span><input name="end" type="date" value="${e?.end || ''}"></label><label><span>Kündigungsfrist</span><select name="notice">${[0, 1, 2, 3, 6].map(m => `<option value="${m}" ${m === (e?.notice ?? 1) ? 'selected' : ''}>${m ? m + (m === 1 ? ' Monat' : ' Monate') : 'keine'}</option>`).join('')}</select></label></div>
   <label><span>Verlängert sich danach um</span><select name="renew">${[[0, 'gar nicht oder unbekannt'], [1, '1 Monat'], [12, '1 Jahr'], [24, '2 Jahre']].map(([v, t]) => `<option value="${v}" ${v === (e?.renew || 0) ? 'selected' : ''}>${t}</option>`).join('')}</select></label><p class="sub" style="margin-top:8px">Mit Laufzeit erinnert dich die App 45 Tage vor dem letzten Kündigungstag. Du siehst das beim Öffnen auf der Startseite.</p></div>` : ''}
   ${r ? `<label class="chk"><input type="checkbox" name="carry"><span style="margin:0;color:inherit;font-size:17px">Betrag auch für künftige Zahlungen</span></label><button type="button" class="link" data-a="edit-rec" data-v="${r.id}">Vertrag „${esc(r.name)}“ öffnen</button>` : ''}
-  ${bonusFields()}${F.goal ? '' : taxFields()}<div id="same"></div><p class="err" role="alert" hidden></p><button class="btn">Speichern</button>
+  ${setField()}${bonusFields()}${F.goal ? '' : taxFields()}<div id="same"></div><p class="err" role="alert" hidden></p><button class="btn">Speichern</button>
   ${rec && e ? (e.until ? `<button type="button" class="btn sec" data-a="resume">Vertrag fortsetzen</button>` : `<button type="button" class="btn sec" data-a="stop">Vertrag beenden</button>`) : ''}
   ${e ? `<button type="button" class="btn del" data-a="del">Löschen</button>` : ''}</form>`);
   if ($('#q')) { suggest(''); $('#q').focus(); }
@@ -259,7 +234,8 @@ function suggest(q) {
   const seen = {}, n = norm(q), T = today();
   for (const t of S.tx) if (!t.rid && t.note && !t.goal) { const k = norm(t.note), o = seen[k] ||= { n: 0, t }; if (daysBetween(t.date, T) < 120) o.n++; if (t.date >= o.t.date) o.t = t; }
   const l = Object.entries(seen).filter(([k]) => !n || (k.startsWith(n) && k !== n)).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
-  $('#sug').innerHTML = l.map(([, o]) => `<button type="button" data-a="sug" data-v="${o.t.id}">${esc(o.t.note)}</button>`).join('');
+  const us = q || UI.ck || F.date !== T ? [] : usual(S, T, 3), uk = new Set(us.map(x => x.key));
+  $('#sug').innerHTML = us.map(x => `<button type="button" data-a="usual" data-v="${esc(x.key)}" aria-label="${esc(x.name)} mit ${eur(x.amount)} sofort eintragen">${esc(x.name)}<small>${eur(x.amount)}</small></button>`).join('') + l.filter(([k]) => !uk.has(k)).map(([, o]) => `<button type="button" data-a="sug" data-v="${o.t.id}">${esc(o.t.note)}</button>`).join('');
 }
 function fromQuick() {
   const p = parseQuick($('#q').value, today()), f = $('#entry');
@@ -268,7 +244,7 @@ function fromQuick() {
   if (!F.touched.date) f.date.value = p.date || today();
   if (!F.touched.freq) f.freq.value = p.freq || '';
   if (!F.touched.cat) autoCat(p.plus);
-  taxSync();
+  taxSync(); setSync(f);
   suggest(p.amount ? '\u0000' : p.note);
 }
 function autoCat(plus) {
@@ -285,7 +261,7 @@ function submitEntry(f) {
   if (err) return showErr(f, err);
   const tx = goal ? { tax: null } : readTax(f), files = F.docs?.length ? [...F.docs] : null; if (tx.err) return showErr(f, tx.err);
   const bo = goal ? null : readBonus(f, a); if (bo?.err) return showErr(f, bo.err);
-  const extra = { ...(tx.tax ? { tax: tx.tax } : {}), ...(files ? { docs: files } : {}), ...(bo ? { bonus: bo.bonus } : {}) };
+  const extra = { ...(tx.tax ? { tax: tx.tax } : {}), ...(files ? { docs: files } : {}), ...(bo ? { bonus: bo.bonus } : {}), ...(f.set?.value ? { set: f.set.value } : {}) }, back0 = UI.ck;
   if (mode === 'extra') {
     const o = { id: e?.id || uid(), date, amount: TAX[tx.tax.k].inc ? a : -a, note: note || TAX[tx.tax.k].name, ...extra };
     close(); UI.ty = Math.max(firstTaxYear, Math.min(+today().slice(0, 4), +date.slice(0, 4)));
@@ -309,21 +285,21 @@ function submitEntry(f) {
       const t = S.tx.find(t => t.id === e.id), r = t.rid && S.rec.find(r => r.id === t.rid);
       if (f.carry?.checked && r) r.amount = amount;
       if (all) S.tx.forEach(x => { if (norm(x.note) === norm(e.note) && INCOME.includes(x.cat) === INCOME.includes(cat)) x.cat = cat; });
-      for (const k of ['tax', 'docs', 'bonus', 'back']) delete t[k]; Object.assign(t, { amount, date, note, cat }, extra);
+      for (const k of ['tax', 'docs', 'bonus', 'back', ...(f.set ? ['set'] : [])]) delete t[k]; Object.assign(t, { amount, date, note, cat }, extra);
       if (freq) { const id = uid(); t.rid = id; S.rec.push({ id, name: note || CATS[cat], amount, cat, freq, day, next: advance(date, freq, day) }); }
     } else if (freq) S.rec.push({ id: uid(), name: note || CATS[cat], amount, cat, freq, day, next: date });
     else S.tx.push({ id: uid(), date, amount, note, cat, c: Date.now(), ...(goal ? { goal } : {}), ...extra });
   });
   const auto = S.tx.length - n0;
   if (freq && mode !== 'tx') toast(auto > 1 ? `Gespeichert und ${auto} vergangene Zahlungen eingetragen` : 'Gespeichert, läuft ab jetzt automatisch', true);
-  close();
+  close(); backToCheck(back0);
 }
 const showErr = (f, t) => { const p = $('.err', f); p.textContent = t; p.hidden = false; p.scrollIntoView({ block: 'nearest' }); };
 
 function budgetSheet() {
   const av = averages(S, cur(), today()), any = Object.values(av.cats).some(v => v > 500);
   sheet('Budgets im Monat', `<form id="budF" style="padding:0"><p class="sub">Leer heißt: kein Budget.${any ? ' Grau steht dein Durchschnitt der letzten Monate.' : ''}</p>${any ? '<button type="button" class="btn sec" data-a="bud-fill">Durchschnitt übernehmen</button>' : ''}
-  ${EXPENSE.filter(c => c !== 'sparen').map(c => `<label class="two" style="align-items:center"><span style="margin:0;color:inherit;font-size:17px">${CATS[c]}</span><input class="amt" name="${c}" inputmode="decimal" autocomplete="off" value="${S.budgets[c] ? plain(S.budgets[c]).replace(',00', '') : ''}" ${av.cats[c] > 500 ? `data-avg="${Math.round(av.cats[c] / 1000) * 10}" placeholder="${shy(Math.round(av.cats[c] / 1000) * 1000)}"` : ''}></label>`).join('')}<p class="err" role="alert" hidden></p><button class="btn">Speichern</button></form>`);
+  ${EXPENSE.filter(c => c !== 'sparen').map(c => `<label class="two" style="align-items:center"><span style="margin:0;color:inherit;font-size:17px">${CATS[c]}</span><input class="amt" name="${c}" inputmode="decimal" autocomplete="off" value="${S.budgets[c] ? plain(S.budgets[c]).replace(',00', '') : ''}" ${av.cats[c] > 500 ? `data-avg="${Math.round(av.cats[c] / 1000) * 10}" placeholder="${shy(Math.round(av.cats[c] / 1000) * 1000)}"` : ''}></label>`).join('')}<label class="chk gap"><input type="checkbox" name="roll" ${S.settings.roll ? 'checked' : ''}><span class="t">Rest in den nächsten Monat mitnehmen</span></label><p class="sub">Was übrig bleibt, kommt dazu. Was zu viel war, wird abgezogen.${S.settings.roll ? ` Gezählt wird seit ${mName(S.settings.roll)}.` : ''}</p><p class="err" role="alert" hidden></p><button class="btn">Speichern</button></form>`);
 }
 function goalSheet(id) {
   const g = S.goals.find(g => g.id === id), i = g && goalInfo(S, g, today()); F = { goalId: id };
@@ -338,12 +314,12 @@ function settingsSheet() {
   const st = S.settings, b = balanceNow(S, today());
   sheet('Einstellungen', `<ul class="list"><li><button class="row" data-a="balance"><span class="m"><b>Kontostand</b><small>${b === null ? 'noch nicht eingetragen' : 'abgleichen, wenn er nicht mehr stimmt'}</small></span><span class="a">${b === null ? '' : eur(b)}</span></button></li></ul>
   <label><span>Mein Monat beginnt am</span><select id="startDay">${dayOpts(st.startDay, 28)}</select></label><p class="sub" style="margin-top:6px">Nimm den Tag, an dem dein Gehalt kommt. „Noch frei“ reicht dann genau bis zum nächsten Gehalt.</p>
-  ${hideSettings()}${lockSettings()}<section><h2>Sicherung</h2><p class="sub">Deine Daten und Belege liegen nur auf diesem Handy. Geht es verloren, hilft nur eine Sicherung. ${st.lastBackup ? `Letzte Sicherung: ${dLong(st.lastBackup)}.` : 'Bisher gibt es keine.'} Die Datei ist mit deinem Passwort verschlüsselt.</p>
+  ${lookSettings()}${remindSettings()}${hideSettings()}${lockSettings()}<section><h2>Sicherung</h2><p class="sub">Deine Daten und Belege liegen nur auf diesem Handy. Geht es verloren, hilft nur eine Sicherung. ${st.lastBackup ? `Letzte Sicherung: ${dLong(st.lastBackup)}.` : 'Bisher gibt es keine.'} Die Datei ist mit deinem Passwort verschlüsselt.</p>
   ${PREVIEW ? '<p class="sub">In dieser Vorschau lassen sich keine Dateien speichern.</p>' : '<button class="btn sec" data-a="export">Sicherung speichern</button>'}<button class="btn sec" data-a="import">Sicherung laden</button>${st.bk ? '<button class="btn sec" data-a="pass-change">Passwort ändern</button>' : ''}</section>
   ${PREVIEW ? '' : '<section><h2>Frühere Stände</h2><p class="sub">Etwas Falsches gelöscht? Die App hebt die letzten 14 Tage auf, an denen du sie benutzt hast.</p><button class="btn sec" data-a="snaps">Früheren Stand zurückholen</button></section><section><h2>Tabelle</h2><p class="sub">Alle Buchungen als CSV-Datei. Sie ist nicht verschlüsselt, jeder mit der Datei kann sie lesen.</p><button class="btn sec" data-a="csv">Tabelle speichern</button></section>'}
   <section><h2>Alles löschen</h2><p class="sub">Entfernt alle Einträge von diesem Gerät.</p><button class="btn del" data-a="wipe">Alle Daten löschen</button></section>`);
 }
-function balanceSheet() { const b = balanceNow(S, today()); sheet('Kontostand', `<form id="balF" style="padding:0"><p class="sub">Sieh in deiner Banking-App nach und trag den Stand von jetzt ein. Ab hier rechnet die App weiter.</p><label><span>Stand in €</span><input class="amt" name="b" inputmode="text" autocomplete="off" value="${b === null ? '' : (b < 0 ? '-' : '') + plain(b)}" placeholder="z. B. 1.240,50"></label><p class="err" role="alert" hidden></p><button class="btn">Speichern</button></form>`); }
+function balanceSheet() { const b = balanceNow(S, today()); sheet('Kontostand', `<form id="balF" style="padding:0"><p class="sub">Sieh in deiner Banking-App nach und trag den Stand von jetzt ein. Ab hier rechnet die App weiter.</p><label><span>Stand in €</span><input class="amt" name="b" inputmode="text" autocomplete="off" value="${b === null ? '' : (b < 0 ? '-' : '') + plain(b)}" placeholder="z. B. 1.240,50"></label>${b === null ? '' : '<label class="chk gap"><input type="checkbox" name="fix" checked><span class="t">Unterschied als „Nicht zugeordnet“ eintragen</span></label>'}<p class="err" role="alert" hidden></p><button class="btn">Speichern</button></form>`); }
 const parseSigned = s => { s = s.trim().replace('−', '-'); if (/^-?0([.,]0*)?$/.test(s)) return 0; const a = parseAmount(s); return a === null ? null : s[0] === '-' ? -a : a; };
 
 let READY = null;
@@ -371,7 +347,7 @@ const A = {
   'new-rec': v => { const [n, c] = v.split('|'); entry({ mode: 'rec', note: n, cat: c, inc: INCOME.includes(c), freq: 'm1', touched: c ? { cat: 1 } : {} }); (n ? $('#entry').amount : $('#entry').note).focus(); },
   inc: v => { F.touched.inc = 1; setInc(!!v); },
   sug: v => { const t = S.tx.find(t => t.id === v); $('#q').value = t.note + ' '; F.touched = {}; fromQuick(); setInc(INCOME.includes(t.cat), t.cat); $('#entry').amount.placeholder = 'zuletzt ' + shy(t.amount); $('#entry').amount.focus(); },
-  del: () => { const { mode, obj } = F; close(); change('Gelöscht', () => { if (mode === 'rec') { S.rec = S.rec.filter(r => r.id !== obj.id); } else if (mode === 'extra') S.tax.extra = S.tax.extra.filter(t => t.id !== obj.id); else S.tx = S.tx.filter(t => t.id !== obj.id); }); },
+  del: () => { const { mode, obj } = F, back0 = UI.ck; close(); change('Gelöscht', () => { if (mode === 'rec') { S.rec = S.rec.filter(r => r.id !== obj.id); } else if (mode === 'extra') S.tax.extra = S.tax.extra.filter(t => t.id !== obj.id); else S.tx = S.tx.filter(t => t.id !== obj.id); }); backToCheck(back0); },
   stop: () => { const id = F.obj.id; close(); change('Vertrag beendet, ab morgen wird nichts mehr eingetragen', () => { S.rec.find(r => r.id === id).until = today(); }); },
   resume: () => { const id = F.obj.id; close(); change('Vertrag läuft weiter', () => { const r = S.rec.find(r => r.id === id); r.until = null; while (r.next <= today()) r.next = advance(r.next, r.freq, r.day); }); },
   undo: () => { if (!undo) return; S = JSON.parse(undo); undo = null; save(); $('#toast').hidden = true; render(); },
@@ -389,9 +365,9 @@ const A = {
   export: async () => { if (!S.settings.bk) return passSheet(); const t = today(), pics = {}, { bk, ...rest } = S.settings; for (const { id } of docRefs(S)) { try { const d = await docs.get(id); if (d) pics[id] = { type: d.type, d: await toB64(d.buf) }; } catch {} }
     if (await give(`finanzen-sicherung-${t}.json`, await packBackup(bk, JSON.stringify({ ...S, settings: { ...rest, lastBackup: t, changes: 0 }, docs: pics })), 'application/json')) { S.settings.lastBackup = t; S.settings.changes = 0; save(); close(); render(); toast('Sicherung erstellt'); } },
   csv: () => { const q = s => '"' + String(s).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"'; give(`finanzen-${today()}.csv`, '\ufeffDatum;Betrag;Text;Kategorie\r\n' + [...S.tx].sort((a, b) => a.date < b.date ? -1 : 1).map(t => [t.date.split('-').reverse().join('.'), (t.amount < 0 ? '-' : '') + plain(t.amount), q(t.note), q(CATS[t.cat])].join(';')).join('\r\n'), 'text/csv'); },
-  ...A_TAX, ...A_SONDER, ...A_WEALTH, ...A_LOCK
+  ...A_TAX, ...A_SONDER, ...A_WEALTH, ...A_LOCK, ...A_EINBLICK
 };
-const SUBMITS = { ...SUB_TAX, ...SUB_WEALTH, ...SUB_LOCK };
+const SUBMITS = { ...SUB_TAX, ...SUB_WEALTH, ...SUB_LOCK, ...SUB_EINBLICK };
 document.addEventListener('click', e => {
   if (e.target === D()) return close();
   const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v, b);
@@ -407,6 +383,7 @@ document.addEventListener('input', e => {
     if (t.name === 'note' && !F.obj && F.mode !== 'extra') autoCat();
     if (t.name === 'cat' && F.mode === 'tx' && F.obj.note) { const n = S.tx.filter(x => x.id !== F.obj.id && norm(x.note) === norm(F.obj.note) && x.cat !== t.value).length; $('#same').innerHTML = n ? `<label class="chk"><input type="checkbox" name="all" checked><span style="margin:0;color:inherit;font-size:17px">Auch ${n === 1 ? 'die andere Buchung' : `die ${n} anderen Buchungen`} „${esc(F.obj.note)}“ ändern</span></label>` : ''; }
     if (t.name === 'cat') $('#catLab').textContent = 'Kategorie';
+    if (t.name === 'date') setSync(t.form);
     taxSync();
   }
   else if (t.form?.id === 'wayF') wayPreview();
@@ -435,10 +412,10 @@ document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, amt = k => f[k].value.trim() ? parseAmount(f[k].value) : 0;
   if (f.id === 'entry') return submitEntry(f);
   if (SUBMITS[f.id]) return SUBMITS[f.id](f);
-  if (f.id === 'balF') { const b = parseSigned(f.b.value); if (b === null) return showErr(f, 'Gib einen Betrag ein, zum Beispiel 1.240,50.'); close(); return change('Kontostand gespeichert', () => { S.settings.balance = { amount: b, date: today(), ts: Date.now() }; }); }
+  if (f.id === 'balF') { const b = parseSigned(f.b.value); if (b === null) return showErr(f, 'Gib einen Betrag ein, zum Beispiel 1.240,50.'); const fix = !!f.fix?.checked; close(); return change('Kontostand gespeichert', () => setBalance(b, fix)); }
   if (f.id === 'budF') {
     const o = {}; for (const c of EXPENSE) if (f[c]) { const a = amt(c); if (a === null) return showErr(f, `Der Betrag bei ${CATS[c]} ist keine Zahl.`); if (a) o[c] = a; }
-    close(); return change('Budgets gespeichert', () => { S.budgets = o; });
+    const roll = f.roll.checked; close(); return change('Budgets gespeichert', () => { S.budgets = o; S.settings.roll = roll ? S.settings.roll || cur() : null; });
   }
   if (f.id === 'goalF') {
     const name = f.elements.name.value.trim(), target = amt('target'), start = /^0+([.,]0*)?$/.test(f.start.value.trim()) ? 0 : amt('start'), rate = /^0+([.,]0*)?$/.test(f.rate.value.trim()) ? 0 : amt('rate'), day = +f.day.value, id = F.goalId;
@@ -468,20 +445,21 @@ document.addEventListener('submit', e => {
       const s = summary(S, cur(), T), gone = s.free - (bal + s.incomeOpen - s.fixOpen);
       if (inc && gone > 0) S.tx.push({ id: uid(), date: T, amount: -gone, note: 'Vor dem Start ausgegeben', cat: 'sonst', c: 1 });
     }
-    save(); navigator.storage?.persist?.(); render(); scrollTo(0, 0);
+    startCheck(); save(); navigator.storage?.persist?.(); render(); scrollTo(0, 0);
   }
 });
-D().addEventListener('close', () => { F = null; });
+/* Das Ereignis kommt verzögert. Ist inzwischen das nächste Blatt offen, bleibt dessen Zustand. */
+D().addEventListener('close', () => { if (!D().open) { F = null; UI.ck = null; } });
 /* Beim Öffnen und beim Zurückkehren Zwischenstand merken und fällige Zahlungen eintragen. */
 let lastDay = today();
-function wake() { if (LOCKED) return; snap(); if (S.settings.onboarded) { const n = postDue(S, today()); if (n) { save(); toast(n === 1 ? '1 fällige Zahlung eingetragen' : `${n} fällige Zahlungen eingetragen`); } if ((n || lastDay !== today()) && !D().open) render(); } lastDay = today(); }
+function wake() { if (LOCKED) return; snap(); if (startCheck()) save(); if (S.settings.onboarded) { const n = postDue(S, today()); if (n) { save(); toast(n === 1 ? '1 fällige Zahlung eingetragen' : `${n} fällige Zahlungen eingetragen`); } if ((n || lastDay !== today()) && !D().open) render(); } lastDay = today(); }
 /* Zweites Fenster auf demselben Gerät: Daten übernehmen. Wird dort die Sperre ein- oder ausgeschaltet, neu laden. */
 addEventListener('storage', async e => {
   if (e.key === LOCKKEY && !e.newValue !== !(DEK || LOCKED)) return location.reload();
   if (e.key !== KEY || LOCKED || !e.newValue || !DEK === isSealed(e.newValue)) return;
   try { S = readState(DEK ? await openText(DEK, e.newValue) : e.newValue, e.newValue); render(); } catch {}
 });
-addEventListener('resize', () => { if (UI.tab === 'stat') drawLine(); if (UI.tab === 'wealth') drawWealth(); });
+new ResizeObserver(() => { if (!LOCKED && S.settings.onboarded) drawAll(); }).observe($('main'));
 function begin() { hideStart(); wake(); render(); if (!PREVIEW) sweepDocs(); }
 if (LOCKED) { render(); if (!document.hidden) faceOpen(true); } else begin();
 if (!PREVIEW) {

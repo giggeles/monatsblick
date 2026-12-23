@@ -77,7 +77,7 @@ const faceFail = e => { const p = $('#faceErr'); if (p) { p.textContent = e.name
 /* ---- Ansichten ---- */
 function vLock() {
   const m = lockMeta(), c = m.code, inp = `<input name="code" type="password" ${c.num ? 'inputmode="numeric"' : ''} autocomplete="off" enterkeyhint="go" aria-label="Code">`;
-  return `<div class="hello lock"><div class="hero"><div><h1>Deine Tasche ist zu.</h1><p>Alles darin ist verschlüsselt.</p></div><div data-s=".73,.83">${oBag()}</div></div>
+  return `<div class="hello lock">${panel(`${dialPlain()}<h1>Gesperrt</h1><p>Deine Daten sind verschlüsselt.</p>`)}
   <section>${m.face ? `<button class="btn" data-a="face-open" style="margin-top:4px">Mit ${bio()} öffnen</button>` : ''}<form id="lockF" novalidate><label><span>Code</span>${inp}</label><p class="err" role="alert" hidden></p><button class="btn${m.face ? ' sec' : ''}">Öffnen</button></form><button class="link" data-a="lock-lost">Code vergessen?</button></section></div>`;
 }
 const codeIn = (n, t, num) => `<label><span>${t}</span><input class="code" name="${n}" type="password" ${num ? 'inputmode="numeric"' : ''} autocomplete="off"></label>`;

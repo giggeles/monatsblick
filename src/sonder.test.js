@@ -1,4 +1,4 @@
-const test = require('node:test'), a = require('node:assert/strict'), C = require('./core.js'), X = require('./steuer.js'), B = require('./sonder.js'); require('./vermoegen.js');
+const test = require('node:test'), a = require('node:assert/strict'), C = require('./core.js'), X = require('./steuer.js'), B = require('./sonder.js'); require('./vermoegen.js'); require('./einblick.js');
 let n = 0; const tx = (date, amount, note, x) => ({ id: 'b' + (++n), date, amount, note, cat: amount > 0 ? 'einnahme' : 'mobil', c: n, ...x });
 const st = (o, t) => { const s = Object.assign(C.freshState(), o); Object.assign(s.tax, t); return s; };
 const ticket = m => tx(m + '-01', -6300, 'Deutschlandticket');

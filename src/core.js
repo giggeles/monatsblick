@@ -39,9 +39,11 @@ const validIso = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && iso(toDate(s)) === s;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const norm = s => (s || '').toLowerCase().replace(/[^a-zäöüß0-9&.+ -]/g, ' ').replace(/\s+/g, ' ').trim();
 
+/* Farben des Zifferblatts. */
+const DIALS = ['oliv', 'anthrazit', 'nachtblau'];
 function freshState() {
-  return { v: 1, settings: { onboarded: false, demo: false, startDay: 1, balance: null, lastBackup: null, changes: 0 },
-    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {}, backs: {}, assets: [], tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
+  return { v: 1, settings: { onboarded: false, demo: false, startDay: 1, balance: null, lastBackup: null, changes: 0, dial: 'oliv', roll: null },
+    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {}, backs: {}, check: null, sets: [], shift: {}, closed: {}, assets: [], tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
 }
 
 /* ---- Eingabe verstehen ---- */
@@ -220,7 +222,7 @@ function hints(state, today) {
   if (low && f.pts[0].b >= 0 && !state.dismissed['minus:' + low.date]) out.unshift({ type: 'minus', id: 'minus:' + low.date, date: low.date, b: low.b });
   for (const d of detect(state)) out.push({ type: 'abo', id: 'abo:' + d.key, d });
   const len = daysBetween(s.from, s.to) + 1, gone = daysBetween(s.from, today) + 1;
-  for (const [c, b] of Object.entries(state.budgets)) {
+  for (const { c, total: b } of budgetsOf(state, ym, today)) {
     const v = s.cats[c] || 0, id = `budget:${c}:${ym}`;
     if (state.dismissed[id]) continue;
     if (v > b) out.push({ type: 'over', id, cat: c, by: v - b });
@@ -246,12 +248,12 @@ function checkBackup(o) {
   const amt = Number.isSafeInteger, str = x => typeof x === 'string', cat = c => Object.hasOwn(CATS, c), safeId = x => /^[a-z0-9]+$/i.test(x);
   const fail = () => { throw new Error('Die Datei ist keine gültige Sicherung.'); };
   if (!o || o.v !== 1 || !Array.isArray(o.tx) || !Array.isArray(o.rec) || !Array.isArray(o.goals) || !o.settings) fail();
-  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t)) fail();
+  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t) || (t.set != null && !safeId(t.set))) fail();
   for (const r of o.rec) if (!safeId(r.id) || !validIso(r.next) || !amt(r.amount) || !cat(r.cat) || !Object.hasOwn(FREQ, r.freq) || !str(r.name) || !(r.day >= 1 && r.day <= 31) || (r.end && !validIso(r.end)) || (r.until && !validIso(r.until))) fail();
   for (const g of o.goals) if (!safeId(g.id) || !str(g.name) || !amt(g.target) || !amt(g.start)) fail();
   for (const [c, b] of Object.entries(o.budgets || {})) if (!cat(c) || !amt(b)) fail();
   const f = freshState(), d = +o.settings.startDay;
-  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1 }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, backs: Object.fromEntries(Object.entries(o.backs || {}).filter(([, v]) => typeof v === 'boolean')), assets: checkAssets(o.assets, fail), tax: checkTax(o.tax, fail) };
+  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1, dial: DIALS.includes(o.settings.dial) ? o.settings.dial : 'oliv', roll: /^\d{4}-\d\d$/.test(o.settings.roll) ? o.settings.roll : null }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, backs: Object.fromEntries(Object.entries(o.backs || {}).filter(([, v]) => typeof v === 'boolean')), ...checkInsight(o), assets: checkAssets(o.assets, fail), tax: checkTax(o.tax, fail) };
 }
 
 /* ---- Beispieldaten (erfunden), immer passend zum heutigen Datum ---- */
@@ -286,6 +288,11 @@ function demoState(today) {
   rec('ETF-Sparplan', -100, 'sparen', 7);
   st.budgets = { lebensmittel: 32000, essen: 9000, shopping: 8000 };
   postDue(st, today, c);
+  /* Netflix wurde vor zwei Monaten teurer, der Kurz-Check hat zwei offene Tage, eine Reise ist als Sammlung angelegt. */
+  const nf = st.rec.find(r => r.name === 'Netflix'), nl = st.tx.filter(t => t.rid === nf.id).sort((a, b) => a.date < b.date ? -1 : 1); nl.slice(0, -2).forEach(t => { t.amount = -1299; });
+  const gap = [addDays(today, -3), addDays(today, -1)]; st.tx = st.tx.filter(t => t.auto || !gap.includes(t.date)); st.check = { done: addDays(today, -5), since: addDays(today, -33) };
+  const trip = { id: uid(), name: 'Wochenende in Leipzig', from: onDay(shiftMonth(ym, -2), 9), to: onDay(shiftMonth(ym, -2), 11), limit: 35000 }; st.sets.push(trip);
+  [['Bahn', 58.8, 'reisen', 9], ['Hotel', 164, 'reisen', 9], ['Restaurant', 41.5, 'essen', 10], ['Museum', 18, 'freizeit', 10], ['Bäcker', 7.4, 'essen', 11]].forEach(([n, e, k, d]) => st.tx.push({ id: uid(), date: onDay(shiftMonth(ym, -2), d), amount: -Math.round(e * 100), note: n, cat: k, c, set: trip.id }));
   st.settings.balance = { amount: 164230, date: today, ts: Date.now() };
   const back = m => addDays(`${shiftMonth(ym, -m)}-01`, -1), line = l => l.map((v, i) => ({ d: back(l.length - 1 - i), v: v * 100 })), feed = st.rec.find(r => r.name === 'ETF-Sparplan').id;
   st.assets = [
@@ -299,4 +306,4 @@ function demoState(today) {
   st.tax.years[y] = { ill: 4, pay: { month: true, n: 12, gross: 375000, lst: 45400, soli: 0, kist: 0, rv: null, kv: null, pv: null, av: null, extra: 0 }, cap: { gain: 6400, tax: 0, abroad: false } };
   return st;
 }
-if (typeof module !== 'undefined') module.exports = { pad, iso, toDate, daysBetween, norm, uid, onDay, CATS, INCOME, EXPENSE, FREQ, freshState, parseAmount, parseQuick, guessCat, advance, perMonth, postDue, upcoming, cancelBy, period, periodOf, summary, balanceNow, averages, detect, hints, forecast, goalInfo, checkBackup, demoState, shiftMonth, addDays, validIso };
+if (typeof module !== 'undefined') module.exports = { DIALS, pad, iso, toDate, daysBetween, norm, uid, onDay, CATS, INCOME, EXPENSE, FREQ, freshState, parseAmount, parseQuick, guessCat, advance, perMonth, postDue, upcoming, cancelBy, period, periodOf, summary, balanceNow, averages, detect, hints, forecast, goalInfo, checkBackup, demoState, shiftMonth, addDays, validIso };

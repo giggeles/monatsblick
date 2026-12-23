@@ -1,7 +1,7 @@
 # Monatsblick
 Finanz-App fürs Handy. Läuft ohne Server. Einträge liegen im localStorage, Belege und Zwischenstände in der IndexedDB des Geräts, mit eingeschalteter Sperre verschlüsselt. Die App baut keine Verbindung nach außen auf (CSP `connect-src 'none'`).
 
-- `src/core.js` Rechenlogik, Tests: `cd src && node --test core.test.js steuer.test.js sonder.test.js schutz.test.js`
+- `src/core.js` Rechenlogik, Tests: `cd src && node --test core.test.js steuer.test.js sonder.test.js schutz.test.js einblick.test.js`
 - `src/steuer.js` erkennt Absetzbares, zählt Arbeitstage und schätzt die Erstattung, `src/vermoegen.js` rechnet Vermögen und Verlauf
 - `src/sonder.js` Sonderzahlungen und offene Erstattungen, `src/app-sonder.js` die Oberfläche dazu und die verborgenen Beträge
 - `src/belege.js` Fotos, PDFs und ZIP, `src/app-steuer.js` und `src/app-vermoegen.js` die Oberfläche dazu
@@ -10,13 +10,30 @@ Finanz-App fürs Handy. Läuft ohne Server. Einträge liegen im localStorage, Be
 - `cd src && node build.js` baut `docs/` (App zum Veröffentlichen über https) und `vorschau/` (Beispieldaten)
 - Schrift: Hanken Grotesk, Lizenz in `src/font-LICENSE.txt`
 
-## Gestaltung: „Der rote Faden“
-Die App ist eine olivgrüne Segeltuchtasche (#364328). Jeder Bereich hat einen Gegenstand: Geldbeutel (Monat), Kassenbon (Buchungen), Umschlag mit Fadenverschluss (Verträge), Akte mit Fadenheftung (Steuer), Nähkästchen (Vermögen), Maßband (Auswertung), Garnrollen (Budgets), Einmachglas (Sparziele) und ein angenähter Knopf zum Eintragen.
+## Gestaltung: „Das Zifferblatt“
+Der Monat läuft wie auf einer Uhr, von Gehalt zu Gehalt. Das Blatt auf der Startseite ist das einzige gezeichnete Stück, alles andere besteht aus Linien, Skalen und Weißraum.
 
-- Der rote Faden läuft durch die Ösen aller Etiketten, `sew()` in `src/app.js` zeichnet ihn. Ist mehr verplant als eingenommen, reißt er.
-- Rot ist nur für den Faden und für Stellen da, die Aufmerksamkeit brauchen. Messing steht für Geld, das da ist.
-- Gegenstände: `src/objects.js`. Münzen im Geldbeutel, Garn auf den Rollen und Füllhöhe im Glas zeigen echte Werte.
-- Schrift für Zahlen und Überschriften: Barlow Semi Condensed, Lizenz in `src/font-barlow-LICENSE.txt`
+- Je Strich ein Tag, der Zeiger steht auf heute, vergangene Tage sind blasser. Der Messingbogen ist das freie Geld, das noch da ist. Liegt der Zeiger auf Messing, gibt man langsamer aus, als der Monat vergeht. Die Lücke dazwischen wird sonst rot.
+- Punkte am Rand sind Fixkosten, die noch kommen, Dreiecke Einnahmen. Ein Tipp auf das Blatt öffnet den Kalender.
+- Oliv (#364328) für Blatt und Knöpfe, Messing für Geld, das da ist, gebläuter Stahl für Sparen und Vergleiche, Rot nur für Warnungen. Die Diagrammfarben Oliv, Kupfer, Stahl und Messing sind auf Farbenblindheit geprüft und immer beschriftet.
+- Zeichnungen: `src/zifferblatt.js`. Schrift für Zahlen und Überschriften: Jost, Lizenz in `src/font-jost-LICENSE.txt`
+
+## Einblicke
+Rechenteil `src/einblick.js` (Tests: `einblick.test.js`), Oberfläche `src/app-einblick.js`. Ausgangspunkt waren die Bezahlfunktionen anderer Apps, die ohne Bank und Server gehen:
+
+| Funktion | Vorbild |
+|---|---|
+| Tempo: Plan und Ist am Blatt, Verlauf gegen den Schnitt der Monate davor | [Copilot](https://help.copilot.money/en/articles/6045480-dashboard-tab-overview) |
+| Budgets mit Übertrag (`settings.roll` = Startmonat) und Umschichten (`state.shift`) | [Finanzguru Plus](https://reisetopia.de/guides/finanzen/finanzguru/), [Copilot](https://help.copilot.money/en/articles/3790828-budget-rollovers) |
+| Sammlungen (`state.sets`, `tx.set`) für Reisen und Projekte | [Finanzguru Plus](https://www.diefinanzarena.de/blog/finanzguru-anleitung) |
+| Geldfluss, Zahlungskalender, Berichte zum Wischen, Zukunftsrechner | [Monarch](https://www.monarch.com/features/tracking) |
+| Abo-Check mit Preisänderungen, Notgroschen in Monaten | Finanzguru |
+
+- Kurz-Check: geht Tage ohne Eintrag durch und fragt einmal in der Woche nach dem Kontostand. `state.check.done` ist der letzte geklärte Tag. Ein Unterschied wird als „Nicht zugeordnet“ gebucht.
+- Monatsabschluss: endet mit der Entscheidung, was mit dem Rest passiert. `state.closed` merkt sich angesehene Berichte. Wochenweise Entscheidungen halten länger als Mitteilungen ([Übersicht](https://www.financialaha.com/articles/why-budgeting-apps-fail-after-3-months/)).
+- Zukunft: feste Rendite auf Depot, Krypto und Altersvorsorge, Rest nur Einzahlungen. Keine Prognose, keine Empfehlung.
+- Mehrere eintragen: eine Buchung je Zeile. Passt zu einer Kurzbefehle-Automation, die Zahlungen mit Apple Pay in eine Notiz schreibt ([Auslöser](https://walletpalapp.github.io/apple-pay-expense-tracker-shortcuts.html), [bekannte Aussetzer](https://developer.apple.com/forums/thread/765516)). Nicht auf einem echten iPhone getestet.
+- Mitteilungen und Widgets gehen ohne Server nicht.
 
 ## Schutz
 - Ein zufälliger Schlüssel (AES-GCM, 256 Bit) verschlüsselt Einträge, Belege und Zwischenstände. Der Code gibt ihn über PBKDF2-SHA-256 mit 600.000 Runden frei ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)), Face ID über einen Passkey mit PRF ([ab iOS 18](https://www.corbado.com/blog/passkeys-prf-webauthn)). Code und Passwörter werden nie gespeichert.
