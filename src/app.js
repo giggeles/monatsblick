@@ -17,9 +17,10 @@ const P = {
   home: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', rec: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5', stat: 'M5 20V11M12 20V4M19 20v-6', plus: 'M12 5v14M5 12h14',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6L6 18'
 };
-/* Eine feste Farbe je Kategorie, damit man sie überall wiedererkennt. */
-const COL = { wohnen: '#8c5a3c', lebensmittel: '#5c8a4a', essen: '#c4673a', mobil: '#4a7391', shopping: '#b0527a', freizeit: '#c08a2d', gesund: '#c0504d', abos: '#7a5a8c', vers: '#5a6b7a', netz: '#3f8a86', bildung: '#94733a', reisen: '#4b8fa8', sonst: '#8a6f79', sparen: '#5f9a78', gehalt: '#2d6e4c', einnahme: '#6f8f3e' };
-const tile = k => `<span class="tile" style="--c:${COL[k]}">${ic(k)}</span>`;
+/* Fünf Farbfamilien rund um Bordeaux und Tanne statt einer Farbe je Kategorie. Das Symbol unterscheidet innerhalb der Familie. */
+const FAM = { bordeaux: '#96344f', pflaume: '#7b5377', kupfer: '#bd6e4c', petrol: '#3f7f86', tanne: '#2f7a60' };
+const COL = Object.fromEntries(Object.entries({ bordeaux: ['wohnen', 'gesund'], pflaume: ['abos', 'netz', 'vers', 'sonst'], kupfer: ['lebensmittel', 'essen', 'shopping'], petrol: ['mobil', 'reisen', 'freizeit', 'bildung'], tanne: ['gehalt', 'einnahme', 'sparen'] }).flatMap(([f, l]) => l.map(c => [c, FAM[f]])));
+const tile = (k, f) => `<span class="tile" style="--c:${f ? FAM[f] : COL[k]}">${ic(k)}</span>`;
 /* Rosette wie im Banknotendruck. Zackenzahl und Form hängen am Monat. */
 const rosCache = {};
 function rosette(ym) {
@@ -85,27 +86,27 @@ function vHome() {
   const up = s.open.filter(o => s.current ? o.date >= T : true).slice(0, 4), hs = s.current ? homeHints() : [];
   return `${head(ymNow(), `${monthHead()}
   <div class="hero"><p class="lab">${s.free > 0 ? '<i></i>' : ''}${label}</p><p class="big ${s.free < 0 ? 'neg' : ''}">${eur(Math.abs(s.free))}</p>
-  <p>${none ? 'Trag deine erste Ausgabe ein oder leg unter „Verträge“ Gehalt und Fixkosten an.' : !inc && s.current ? 'Für diesen Monat fehlt noch ein Einkommen.' : perDay}</p>
+  <p>${none ? 'Mit diesen Schritten rechnet die App los.' : !inc && s.current ? 'Für diesen Monat fehlt noch ein Einkommen.' : perDay}</p>
   ${bal !== null && s.current ? `<p class="sub">Kontostand heute ${eur(bal)}</p>` : ''}</div>
   ${parts.length ? `<div class="band" aria-hidden="true">${parts.map(([k, v]) => `<i class="s-${k}" style="flex:${v} 1 0"></i>`).join('')}</div>` : ''}`)}
   ${parts.length ? `<ul class="leg card lift">${leg.map(([c, t, v, g]) => `<li><button data-a="drill" data-v="${g}"><i class="s-${c}"></i><span>${t}</span><b>${eur(v)}</b></button></li>`).join('')}
   <li><button data-a="drill" data-v="income"><i></i><span>Einnahmen${s.incomeOpen ? ` (${eur0(s.incomeOpen)} kommen noch)` : ''}</span><b>${eur(inc)}</b></button></li></ul>` : ''}
-  ${!inc && s.current ? `<button class="btn" data-a="new-rec" data-v="Gehalt|gehalt">Gehalt eintragen</button>` : ''}
+  ${none ? `<section class="lift"><ul class="list">${[['gehalt', 'Gehalt eintragen', 'Kommt danach jeden Monat von selbst', 'new-rec', 'Gehalt|gehalt'], ['wohnen', 'Miete und Verträge anlegen', 'Werden am Fälligkeitstag eingetragen', 'tab', 'rec'], ['sparen', 'Kontostand eintragen', 'Für die Vorschau der nächsten Wochen', 'balance', ''], ['lebensmittel', 'Erste Ausgabe eintragen', 'Zum Beispiel „12,50 Rewe gestern“', 'add', '']].map(([k, t, d, a, v]) => `<li><button class="row" data-a="${a}" data-v="${v}">${tile(k)}<span class="m"><b>${t}</b><small>${d}</small></span>${ic('r')}</button></li>`).join('')}</ul></section>` : !inc && s.current ? `<button class="btn" data-a="new-rec" data-v="Gehalt|gehalt">Gehalt eintragen</button>` : ''}
   ${hs.length ? `<section class="plain"><div class="hd"><h2>Hinweise</h2></div>${hs.slice(0, 3).join('')}</section>` : ''}
   ${up.length ? `<section><div class="hd"><h2>Kommt noch</h2><button class="link" data-a="tab" data-v="rec">Alle Verträge</button></div><ul class="list">${up.map(({ date, r }) => rowRec(r, dShort(date))).join('')}</ul></section>` : ''}
   ${none ? '' : budgetBlock(s)}${none ? '' : goalBlock()}`;
 }
 function homeHints() {
-  const h = (id, txt, btns) => `<div class="hint"><p>${txt}</p><div>${btns}<button class="link" data-a="dismiss" data-v="${esc(id)}">${btns ? 'Nein, ausblenden' : 'Verstanden'}</button></div></div>`;
+  const h = (id, t, txt, btns) => `<div class="hint"><div class="m">${t}<p>${txt}</p></div><div class="acts">${btns}<button class="link" data-a="dismiss" data-v="${esc(id)}">${btns ? 'Ausblenden' : 'Verstanden'}</button></div></div>`;
   const l = hints(S, today()).map(x => {
-    if (x.type === 'minus') return h(x.id, `Am <b>${dShort(x.date)}</b> rutscht dein Konto voraussichtlich auf <b>${eur(x.b)}</b>.`, '');
-    if (x.type === 'frist') return h(x.id, `<b>${esc(x.r.name)}</b> kannst du nur noch bis <b>${dLong(x.date)}</b> kündigen.`, `<button class="link" data-a="edit-rec" data-v="${x.r.id}">Vertrag ansehen</button>`);
-    if (x.type === 'abo') return h(x.id, `<b>${esc(x.d.name)}</b> kommt ${FREQ[x.d.freq]} mit ${eur(Math.abs(x.d.amount))}. Künftig automatisch eintragen?`, `<button class="link" data-a="take-abo" data-v="${esc(x.d.key)}">Ja, automatisch</button>`);
-    if (x.type === 'over') return h(x.id, `Budget für <b>${CATS[x.cat]}</b> um <b>${eur(x.by)}</b> überschritten.`, '');
-    return h(x.id, `Bei <b>${CATS[x.cat]}</b> landest du bis Monatsende bei etwa <b>${eur0(x.proj)}</b>. Dein Budget ist ${eur0(x.budget)}.`, '');
+    if (x.type === 'minus') return h(x.id, tile('gehalt', 'kupfer'), `Am <b>${dShort(x.date)}</b> rutscht dein Konto voraussichtlich auf <b>${eur(x.b)}</b>.`, '');
+    if (x.type === 'frist') return h(x.id, tile('home', 'kupfer'), `<b>${esc(x.r.name)}</b> kannst du nur noch bis <b>${dShort(x.date)}</b> kündigen.`, `<button class="do" data-a="edit-rec" data-v="${x.r.id}">Vertrag ansehen</button>`);
+    if (x.type === 'abo') return h(x.id, tile('rec', 'tanne'), `<b>${esc(x.d.name)}</b> kommt ${FREQ[x.d.freq]} mit ${eur(Math.abs(x.d.amount))}. Künftig automatisch eintragen?`, `<button class="do" data-a="take-abo" data-v="${esc(x.d.key)}">Ja, automatisch</button>`);
+    if (x.type === 'over') return h(x.id, tile('stat', 'kupfer'), `Budget für <b>${CATS[x.cat]}</b> um <b>${eur(x.by)}</b> überschritten.`, '');
+    return h(x.id, tile('stat', 'kupfer'), `Bei <b>${CATS[x.cat]}</b> landest du bis Monatsende bei etwa <b>${eur0(x.proj)}</b>. Dein Budget ist ${eur0(x.budget)}.`, '');
   });
   const st = S.settings;
-  if (!st.demo && !PREVIEW && st.changes >= 15 && (!st.lastBackup || daysBetween(st.lastBackup, today()) >= 14)) l.unshift(`<div class="hint"><p>Deine Daten liegen nur auf diesem Handy. Sichere sie jetzt einmal.</p><div><button class="link" data-a="export">Sicherung speichern</button></div></div>`);
+  if (!st.demo && !PREVIEW && st.changes >= 15 && (!st.lastBackup || daysBetween(st.lastBackup, today()) >= 14)) l.unshift(`<div class="hint"><div class="m">${tile('sparen', 'tanne')}<p>Deine Daten liegen nur auf diesem Gerät. Sichere sie jetzt einmal.</p></div><div class="acts"><button class="do" data-a="export">Sicherung speichern</button></div></div>`);
   return l;
 }
 function budgetBlock(s) {
@@ -115,7 +116,7 @@ function budgetBlock(s) {
     return `<button class="bud" data-a="cat" data-v="${c}"><div class="l"><b>${CATS[c]}</b><span class="${o ? 'neg' : ''}">${o ? `${eur0(u - v)} drüber` : `${eur0(v - u)} übrig`}</span></div><div class="bar ${o ? 'over' : ''}"><i style="${o ? '' : `--c:${COL[c]};`}width:${Math.min(100, u / v * 100)}%"></i></div><small class="sub">${eur0(u)} von ${eur0(v)}</small></button>`; }).join('')}</section>`;
 }
 function goalBlock() {
-  return `<section><div class="hd"><h2>Sparziele</h2>${S.goals.length ? '<button class="link" data-a="goal">Neues Ziel</button>' : ''}</div>${S.goals.length ? S.goals.map(g => { const i = goalInfo(S, g, today());
+  return `<section class="save">${rosette(shiftMonth(ymNow(), 6))}<div class="hd"><h2>Sparziele</h2>${S.goals.length ? '<button class="link" data-a="goal">Neues Ziel</button>' : ''}</div>${S.goals.length ? S.goals.map(g => { const i = goalInfo(S, g, today());
     return `<button class="bud" data-a="goal" data-v="${g.id}"><div class="l"><b>${esc(g.name)}</b><span>${eur0(i.saved)} von ${eur0(g.target)}</span></div><div class="bar goal"><i style="width:${Math.max(0, Math.min(100, i.saved / g.target * 100))}%"></i></div><small class="sub">${i.saved >= g.target ? 'Geschafft' : i.done ? `${eur0(i.rate)} ${FREQ[i.rec.freq]}, fertig im ${df({ month: 'long', year: 'numeric' })(i.done)}` : 'Keine feste Rate'}</small></button>`; }).join('') : '<button class="btn sec" data-a="goal">Sparziel anlegen</button>'}</section>`;
 }
 const signed = a => `<span class="a ${a > 0 ? 'pos' : ''}">${a > 0 ? '+' : ''}${eur(a)}</span>`;
@@ -165,7 +166,7 @@ function drawLine() {
   for (const p of f.pts) { path += prev ? `H${x(p.date)}V${y(p.b)}` : `M${x(p.date)} ${y(p.b)}`; prev = p; }
   path += `H${w - 4}`;
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  svg.innerHTML = `<path d="M0 ${y(0)}H${w}" stroke="var(--line)" stroke-width="1"/><path d="${path}" fill="none" stroke="var(--link)" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(f.low.date)}" cy="${y(f.low.b)}" r="5" fill="var(--link)" stroke="var(--card)" stroke-width="2"/><g id="cross" visibility="hidden"><path stroke="var(--ink)" d="M0 14V${h - 24}"/><circle r="5" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/></g><text x="4" y="${h - 6}">heute</text><text x="${w - 4}" y="${h - 6}" text-anchor="end">${dShort(f.end)}</text>`;
+  svg.innerHTML = `<path d="M0 ${y(0)}H${w}" stroke="var(--line)" stroke-width="1"/><path d="${path}" fill="none" stroke="var(--fir0)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(f.low.date)}" cy="${y(f.low.b)}" r="5" fill="var(--fir0)" stroke="var(--card)" stroke-width="2"/><g id="cross" visibility="hidden"><path stroke="var(--ink)" d="M0 14V${h - 24}"/><circle r="5" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/></g><text x="4" y="${h - 6}">heute</text><text x="${w - 4}" y="${h - 6}" text-anchor="end">${dShort(f.end)}</text>`;
   svg.onpointermove = svg.onpointerdown = e => {
     const d = Math.max(0, Math.min(n, Math.round((e.clientX - svg.getBoundingClientRect().left - 4) / (w - 8) * n))), date = addDays(today(), d), p = f.pts.filter(p => p.date <= date).pop(), g = $('#cross');
     g.setAttribute('visibility', 'visible'); g.setAttribute('transform', `translate(${x(date)} 0)`); $('circle', g).setAttribute('cy', y(p.b));
