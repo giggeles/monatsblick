@@ -399,4 +399,4 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) wake
 addEventListener('storage', e => { if (e.key === KEY) { S = load(); render(); } });
 addEventListener('resize', () => { if (UI.tab === 'stat') drawLine(); });
 wake(); render();
-if (!PREVIEW && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+if (!PREVIEW && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});

@@ -1,5 +1,17 @@
-/* Hält die App offline bereit. Gespeichert wird nur die App selbst, keine Finanzdaten. */
+/* Hält die App offline bereit. Gespeichert wird nur die App selbst, keine Finanzdaten.
+   Beim Öffnen zählt immer die neueste Version aus dem Netz. Ohne Netz oder nach 3 Sekunden kommt die gespeicherte. */
 const CACHE = 'monatsblick-{{HASH}}', FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+/* cache: 'reload' umgeht den Browser-Cache, sonst landet nach einem Update die alte Datei im neuen Speicher. */
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('monatsblick-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', e => { if (e.request.method === 'GET') e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request))); });
+const saved = r => caches.match(r, { ignoreSearch: true });
+async function page(e) {
+  const net = fetch(e.request.url, { cache: 'no-cache' }).then(async r => { if (r.ok) await (await caches.open(CACHE)).put('./', r.clone()); return r; });
+  e.waitUntil(net.catch(() => {}));
+  const r = await Promise.race([net.catch(() => null), new Promise(ok => setTimeout(ok, 3000, null))]);
+  return r?.ok ? r : (await saved('./')) || net;
+}
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(e.request.mode === 'navigate' ? page(e) : saved(e.request).then(r => r || fetch(e.request)));
+});
