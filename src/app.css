@@ -61,7 +61,7 @@ main section{position:relative;background:var(--card);color:var(--ink);border-ra
 /* Aufgenähter Flicken */
 .tile{width:42px;height:42px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff;background:repeating-linear-gradient(0deg,#ffffff12 0 1px,#0000 1px 3px),linear-gradient(160deg,#ffffff24,#0000 60%),var(--c,#6d7263);outline:1.5px dashed #ffffff80;outline-offset:-5px;box-shadow:0 2px 5px -2px #10160a99}
 .tile svg.i{width:20px;height:20px;stroke-width:2}
-.row .m{flex:1}.row .m b{display:block;font-weight:650;overflow-wrap:anywhere}.row .m small{color:var(--mute);font-size:15px;display:block}
+.row .m{flex:1}.row .m b{display:block;font-weight:650;overflow-wrap:anywhere;hyphens:auto}.row .m small{color:var(--mute);font-size:15px;display:block}
 .row .a{font-weight:650;white-space:nowrap;text-align:right}
 .day{font-weight:650;font-size:15px;color:var(--mute);margin:10px 0 0;padding-top:14px;border-top:1.5px dashed var(--line)}
 /* Was noch kommt, hängt als Knoten am Faden */
@@ -81,6 +81,23 @@ main section{position:relative;background:var(--card);color:var(--ink);border-ra
 /* Aufgenähter Stoffstreifen */
 .bar{height:14px;border-radius:3px;background:var(--soft);overflow:hidden;margin:7px 0 4px}
 .bar i{display:block;height:100%;border-radius:0 3px 3px 0;background:repeating-linear-gradient(90deg,#ffffff99 0 5px,#0000 5px 9px) 0 50%/100% 1.5px no-repeat,var(--c)}
+/* Pauschbetrag als Messingmarke auf dem Stoffstreifen */
+.bar.flat{position:relative;overflow:visible}.bar.flat u{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;border-radius:2px;background:linear-gradient(#f3d892,#b98a35);box-shadow:0 1px 2px #10160a66}
+.mix{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 6px;font-size:15px;color:var(--mute)}.mix span{display:flex;align-items:center;gap:7px}.mix i{width:13px;height:13px;border-radius:3px}
+.row .a small{display:block;font-size:14px;font-weight:500}
+.note{margin:14px 4px 0;color:var(--auf2);font-size:15px}
+.calc{margin:16px 0 0;padding:12px 14px;border-radius:9px;background:var(--soft);font-size:16px}.calc b{font-weight:700}
+.calcl{list-style:none;margin:8px 0 0;padding:0}.calcl li{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:42px;border-top:1.5px dashed var(--line)}.calcl li:first-child{border:0}.calcl li>span:first-child{flex:1}.calcl .sumrow{font-weight:700;border-top:2px solid var(--ink)}
+details{margin-top:16px;border-top:1.5px dashed var(--line)}summary{min-height:48px;display:flex;align-items:center;font-weight:650;color:var(--link);cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:'';width:8px;height:8px;margin:-4px 4px 0 auto;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(225deg);margin-top:4px}details>label:first-of-type,details>.two:first-of-type label{margin-top:4px}
+fieldset{border:0;margin:14px 0 0;padding:0}legend{font-size:15px;color:var(--mute);padding:0;margin-bottom:4px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.days label{margin:0;position:relative}.days input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.days span{display:grid;place-items:center;height:46px;margin:0;border-radius:9px;background:var(--soft);font-size:16px}.days input:checked+span{background:var(--btn);color:#f8faf0;font-weight:650}.days input:focus-visible+span{outline:3px solid var(--messing);outline-offset:2px}
+.f{padding:0}.gap{margin-top:12px}.chk .t{margin:0;color:inherit;font-size:17px}.mid{align-items:center}.mid .t{margin:0;color:inherit;font-size:17px;overflow-wrap:anywhere}.mid small{display:block;color:var(--mute);font-size:14px}
+.thumbs{display:flex;flex-wrap:wrap;gap:12px;list-style:none;margin:12px 0 4px;padding:0}.thumbs li{text-align:center}.thumb{display:grid;place-items:center;width:92px;height:92px;border-radius:9px;overflow:hidden;background:var(--soft)}.thumb img{width:100%;height:100%;object-fit:cover}
+.pair{display:flex;align-items:center;gap:12px}.els h2{margin-bottom:4px}.ib:disabled{opacity:.3}
+.seg.two-up{background:#0000002e;margin:4px 0 0}.seg.two-up button{color:var(--auf2)}.seg.two-up button[aria-pressed=true]{background:#ffffff24;color:#fff;box-shadow:none}
+.save .chips button{background:#ffffff1a}
+#view{max-width:min(96vw,900px);max-height:94dvh;margin:auto;border-radius:12px;background:#12180b;color:#fff}#view img{display:block;width:100%}#view .ib{position:sticky;top:8px;margin:8px 8px -52px auto;background:#12180bcc;z-index:1}
+[hidden]{display:none!important}
 /* Sparziele: Gläser in der dunklen Innentasche */
 main section.save{background:repeating-linear-gradient(0deg,#ffffff0a 0 1px,#0000 1px 3px),#20281a;color:var(--auf)}
 .save .link{color:#e3c27c}.save .sub{color:var(--auf2)}

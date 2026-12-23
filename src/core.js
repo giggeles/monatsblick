@@ -41,7 +41,7 @@ const norm = s => (s || '').toLowerCase().replace(/[^a-zäöüß0-9&.+ -]/g, ' '
 
 function freshState() {
   return { v: 1, settings: { onboarded: false, demo: false, startDay: 1, balance: null, lastBackup: null, changes: 0 },
-    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {} };
+    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {}, assets: [], tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
 }
 
 /* ---- Eingabe verstehen ---- */
@@ -246,12 +246,12 @@ function checkBackup(o) {
   const amt = Number.isSafeInteger, str = x => typeof x === 'string', cat = c => Object.hasOwn(CATS, c), safeId = x => /^[a-z0-9]+$/i.test(x);
   const fail = () => { throw new Error('Die Datei ist keine gültige Sicherung.'); };
   if (!o || o.v !== 1 || !Array.isArray(o.tx) || !Array.isArray(o.rec) || !Array.isArray(o.goals) || !o.settings) fail();
-  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note)) fail();
+  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t)) fail();
   for (const r of o.rec) if (!safeId(r.id) || !validIso(r.next) || !amt(r.amount) || !cat(r.cat) || !Object.hasOwn(FREQ, r.freq) || !str(r.name) || !(r.day >= 1 && r.day <= 31) || (r.end && !validIso(r.end)) || (r.until && !validIso(r.until))) fail();
   for (const g of o.goals) if (!safeId(g.id) || !str(g.name) || !amt(g.target) || !amt(g.start)) fail();
   for (const [c, b] of Object.entries(o.budgets || {})) if (!cat(c) || !amt(b)) fail();
   const f = freshState(), d = +o.settings.startDay;
-  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1 }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {} };
+  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1 }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, assets: checkAssets(o.assets, fail), tax: checkTax(o.tax, fail) };
 }
 
 /* ---- Beispieldaten (erfunden), immer passend zum heutigen Datum ---- */
@@ -279,9 +279,23 @@ function demoState(today) {
       st.tx.push({ id: uid(), date: d, amount: -Math.round(eur * (0.7 + rnd() * 0.6) * 100), note, cat, c });
   });
   for (let i = 3; i >= 0; i--) { const d = onDay(shiftMonth(ym, -i), 8); if (d <= today) st.tx.push({ id: uid(), date: d, amount: -1099, note: 'Spotify', cat: 'abos', c }); }
+  const buy = (note, eur, cat, m, day, x) => { const d = onDay(shiftMonth(ym, -m), day); if (d <= today) st.tx.push({ id: uid(), date: d, amount: -Math.round(eur * 100), note, cat, c, ...x }); };
+  buy('Monitor', 239, 'shopping', 2, 9); buy('Fachbuch Statistik', 44.9, 'bildung', 3, 17); buy('Brille', 189, 'gesund', 4, 12); buy('Spende Rotes Kreuz', 60, 'sonst', 1, 11); buy('Schornsteinfeger', 74, 'wohnen', 2, 21);
+  st.tax.rules['fachbuch statistik'] = 'arbeitsmittel';
+  rec('ETF-Sparplan', -100, 'sparen', 7);
   st.budgets = { lebensmittel: 32000, essen: 9000, shopping: 8000 };
   postDue(st, today, c);
   st.settings.balance = { amount: 164230, date: today, ts: Date.now() };
+  const back = m => addDays(`${shiftMonth(ym, -m)}-01`, -1), line = l => l.map((v, i) => ({ d: back(l.length - 1 - i), v: v * 100 })), feed = st.rec.find(r => r.name === 'ETF-Sparplan').id;
+  st.assets = [
+    { id: uid(), name: 'Tagesgeld', kind: 'tag', vals: line([5200, 5210, 5220, 5231, 5242, 5253]) },
+    { id: uid(), name: 'Welt-ETF', kind: 'depot', feed, vals: line([7420, 7690, 7610, 7985, 8240, 8390]), paid: { d: back(5), v: 640000 } },
+    { id: uid(), name: 'Auto', kind: 'sach', vals: line([6800, 6720, 6640, 6560, 6480, 6400]) },
+    { id: uid(), name: 'Studienkredit', kind: 'schuld', vals: line([4300, 4200, 4100, 4000, 3900, 3800]) }];
+  const y = today.slice(0, 4);
+  st.tax.way = { km: 24, car: true, days: [1, 2, 3, 4, 5], ho: 1, off: 28, land: 'BW', from: '', until: '' };
+  st.tax.trips = [{ id: uid(), name: 'Schulung in Mannheim', date: `${y}-01-19`, n: 2, multi: true, km: 110, long: true, other: 8900, back: 0 }];
+  st.tax.years[y] = { ill: 4, pay: { month: true, n: 12, gross: 375000, lst: 45400, soli: 0, kist: 0, rv: null, kv: null, pv: null, av: null, extra: 0 }, cap: { gain: 6400, tax: 0, abroad: false } };
   return st;
 }
-if (typeof module !== 'undefined') module.exports = { CATS, INCOME, EXPENSE, FREQ, freshState, parseAmount, parseQuick, guessCat, advance, perMonth, postDue, upcoming, cancelBy, period, periodOf, summary, balanceNow, averages, detect, hints, forecast, goalInfo, checkBackup, demoState, shiftMonth, addDays, validIso };
+if (typeof module !== 'undefined') module.exports = { pad, iso, toDate, daysBetween, norm, uid, onDay, CATS, INCOME, EXPENSE, FREQ, freshState, parseAmount, parseQuick, guessCat, advance, perMonth, postDue, upcoming, cancelBy, period, periodOf, summary, balanceNow, averages, detect, hints, forecast, goalInfo, checkBackup, demoState, shiftMonth, addDays, validIso };
