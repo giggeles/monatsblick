@@ -1,7 +1,7 @@
 /* Oberfläche Vermögen. Die Werte berechnet vermoegen.js. */
 const LOOK = { giro: ['gehalt', '#5b6b40'], tag: ['sparen', '#3f7d74'], depot: ['stat', '#cf9f43'], krypto: ['cube', '#98683f'], rente: ['vers', '#8fa365'], bar: ['einnahme', '#b98a35'], immo: ['wohnen', '#6d7263'], sach: ['mobil', '#b0713f'], leih: ['rec', '#858b74'], ziel: ['sparen', '#6fa095'], schuld: ['gehalt', '#6d7263'] };
 const ktile = k => `<span class="tile" style="--c:${LOOK[k][1]}">${ic(LOOK[k][0])}</span>`;
-const plus = v => `${v > 0 ? '+' : ''}${eur0(v)}`;
+const plus = v => `${v > 0 && !HIDE ? '+' : ''}${eur0(v)}`;
 function vWealth() {
   const T = today(), l = wealthAt(S, T), sum = total(l), mon = addDays(`${T.slice(0, 7)}-01`, -1), yr = `${+T.slice(0, 4) - 1}-12-31`, cm = wealthChange(S, mon, T), cy = wealthAt(S, yr).some(x => x.kind !== 'ziel') ? wealthChange(S, yr, T) : null, hist = wealthHistory(S, T, 24), good = l.filter(x => x.v >= 0 && x.kind !== 'schuld').sort((a, b) => b.v - a.v), debt = l.filter(x => !good.includes(x)), stale = staleAssets(S, T);
   const kinds = Object.entries(good.reduce((o, x) => (o[x.kind] = (o[x.kind] || 0) + x.v, o), {})).filter(k => k[1] > 0).sort((a, b) => b[1] - a[1]), pos = kinds.reduce((a, k) => a + k[1], 0), loose = S.rec.filter(r => r.cat === 'sparen' && !r.goal && !r.until && !S.assets.some(a => a.feed === r.id));
@@ -35,7 +35,7 @@ function assetSheet(id, kind, feed) {
 }
 function allSheet() {
   const T = today(), l = S.assets.filter(a => assetValue(S, a, T) !== null);
-  sheet('Werte aktualisieren', `<form id="allF" class="f"><p class="sub">Trag nur ein, was sich geändert hat. Bei Posten mit Stückzahl genügt der Kurs.</p>${l.map(a => { const v = Math.abs(assetValue(S, a, T)); return `<label class="two mid"><span class="t">${esc(a.name)}${a.qty ? `<small>${qtyText(a.qty)} Stück, Kurs</small>` : ''}</span><input name="v_${a.id}" inputmode="decimal" autocomplete="off" placeholder="${plain(a.qty ? Math.round(v / a.qty) : v)}"></label>`; }).join('')}${ERR}<button class="btn">Speichern</button></form>`);
+  sheet('Werte aktualisieren', `<form id="allF" class="f"><p class="sub">Trag nur ein, was sich geändert hat. Bei Posten mit Stückzahl genügt der Kurs.</p>${l.map(a => { const v = Math.abs(assetValue(S, a, T)); return `<label class="two mid"><span class="t">${esc(a.name)}${a.qty ? `<small>${qtyText(a.qty)} Stück, Kurs</small>` : ''}</span><input name="v_${a.id}" inputmode="decimal" autocomplete="off" placeholder="${shy(a.qty ? Math.round(v / a.qty) : v)}"></label>`; }).join('')}${ERR}<button class="btn">Speichern</button></form>`);
 }
 const setVal = (a, d, v) => { a.vals = [...a.vals.filter(x => x.d !== d), { d, v }].sort((x, y) => x.d < y.d ? -1 : 1); };
 const A_WEALTH = {

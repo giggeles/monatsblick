@@ -1,6 +1,6 @@
 /* Hält die App offline bereit. Gespeichert wird nur die App selbst, keine Finanzdaten.
    Beim Öffnen zählt immer die neueste Version aus dem Netz. Ohne Netz oder nach 3 Sekunden kommt die gespeicherte. */
-const CACHE = 'monatsblick-fc3e81c7d7', FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const CACHE = 'monatsblick-cc4335c027', FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 /* cache: 'reload' umgeht den Browser-Cache, sonst landet nach einem Update die alte Datei im neuen Speicher. */
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('monatsblick-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));

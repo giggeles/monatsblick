@@ -1,4 +1,4 @@
-const test = require('node:test'), a = require('node:assert/strict'), C = require('./core.js'), X = require('./steuer.js'), V = require('./vermoegen.js');
+const test = require('node:test'), a = require('node:assert/strict'), C = require('./core.js'), X = require('./steuer.js'), V = require('./vermoegen.js'); require('./sonder.js');
 const tx = (date, amount, note, x) => ({ id: 'a' + Math.random().toString(36).slice(2), date, amount, note, cat: 'sonst', c: 5, ...x });
 const st = (o, t) => { const s = Object.assign(C.freshState(), o); Object.assign(s.tax, t); return s; };
 const P = X.taxParams(2026), P5 = X.taxParams(2025);

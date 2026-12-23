@@ -28,7 +28,7 @@ async function lockOff() {
 }
 async function lock() {
   if (!DEK || LOCKED) return;
-  const f = $('#entry'), key = DEK, d = f && F && ['new', 'extra'].includes(F.mode) ? JSON.stringify({ ...F, note: f.note.value, amount: parseAmount(f.amount.value), date: f.date.value, cat: f.cat?.value || '', freq: f.freq?.value || '', taxk: f.taxk?.value, q: $('#q')?.value || '' }) : null;
+  const f = $('#entry'), key = DEK, d = f && F && ['new', 'extra'].includes(F.mode) ? JSON.stringify({ ...F, note: f.note.value, amount: parseAmount(f.amount.value), date: f.date.value, cat: f.cat?.value || '', freq: f.freq?.value || '', taxk: f.taxk?.value, backv: f.back?.checked, bon: $('#bonD') && bonusDraft(f), q: $('#q')?.value || '' }) : null;
   LOCKED = true; await WRITING; DRAFT = d && await sealText(key, d);
   DEK = null; NEXT = null; S = freshState(); undo = null; READY = null; DOCCB = null; ASK = null; PASS = null; UI = { tab: 'home', ym: null, q: '', cat: '', stat: null };
   for (const x of $$('dialog')) if (x.open) x.close(); D().innerHTML = ''; $('#view img').removeAttribute('src'); F = null; $('#toast').hidden = true; $('#toast').innerHTML = ''; render(); scrollTo(0, 0);
@@ -36,9 +36,9 @@ async function lock() {
 async function unlock(key) {
   const raw = localStorage.getItem(KEY); let text = raw; if (raw && isSealed(raw)) try { text = await openText(key, raw); } catch {}
   if (lockMeta().fails) patchMeta({ fails: 0, until: 0 });
-  DEK = key; LOCKED = false; TOUCHED = Date.now(); if (D().open) close(); S = readState(text, raw); if (raw && !isSealed(raw)) save();
+  DEK = key; LOCKED = false; TOUCHED = Date.now(); if (D().open) close(); S = readState(text, raw); hideStart(); if (raw && !isSealed(raw)) save();
   begin(); convert(true, key).catch(() => {});
-  if (DRAFT) { try { const o = JSON.parse(await openText(key, DRAFT)), pics = o.docs; entry(o); const f = $('#entry'); if (o.q && $('#q')) $('#q').value = o.q; F.touched = o.touched; F.docs = pics || []; if (o.taxk) f.taxk.value = o.taxk; taxSync(); drawDocs(); } catch {} DRAFT = null; }
+  if (DRAFT) { try { const o = JSON.parse(await openText(key, DRAFT)), pics = o.docs; entry(o); const f = $('#entry'); if (o.q && $('#q')) $('#q').value = o.q; F.touched = o.touched; F.docs = pics || []; if (o.taxk) f.taxk.value = o.taxk; if (f.back) f.back.checked = o.backv; taxSync(); drawDocs(); } catch {} DRAFT = null; }
 }
 /* Prüft den Code und merkt sich Fehlversuche, auch über einen Neustart hinweg. */
 async function tryCode(f, code) {
@@ -137,6 +137,7 @@ async function back() {
   const away = HID ? Date.now() - HID : 0, m = DEK && lockMeta(); HID = 0; TOUCHED = Date.now();
   /* Kamera, Dateiauswahl und Teilen-Menü zählen nicht als Verlassen, solange sie nicht länger als zehn Minuten offen sind. */
   if (m && away > (Date.now() < HOLD ? 6e5 : m.after * 6e4)) await lock();
+  if (away && Date.now() >= HOLD) hideAgain();
   HOLD = 0; cover(false); if (!LOCKED) wake(); else if (away) faceOpen(true);
 }
 document.addEventListener('visibilitychange', () => document.hidden ? leave() : back());

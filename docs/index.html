@@ -176,6 +176,10 @@ input::placeholder{color:var(--mute);opacity:.85}
 @media(max-width:350px){nav button{font-size:10.5px}nav>div{padding:0 2px}}
 @media(min-width:561px){dialog{margin:auto;border-radius:18px}}
 @media(prefers-reduced-motion:reduce){dialog[open],#faden.neu{animation:none}}
+/* Verborgene Beträge: Text wird schon in der App ersetzt, hier geht es um Eingabefelder und Fotos. */
+.hbtn{display:flex;margin-right:-4px}.pair .link{white-space:nowrap;flex:none}
+.still .amt:not(:focus):not(:placeholder-shown){-webkit-text-security:disc}.still .thumb img,.still #view img{filter:blur(9px)}
+@media(max-width:374px){.mon .ib{width:34px}.mon h1{font-size:22px}.hbtn .ib{width:40px}}
 </style>
 </head>
 <body>
@@ -246,7 +250,7 @@ const norm = s => (s || '').toLowerCase().replace(/[^a-zäöüß0-9&.+ -]/g, ' '
 
 function freshState() {
   return { v: 1, settings: { onboarded: false, demo: false, startDay: 1, balance: null, lastBackup: null, changes: 0 },
-    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {}, assets: [], tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
+    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {}, backs: {}, assets: [], tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
 }
 
 /* ---- Eingabe verstehen ---- */
@@ -395,7 +399,7 @@ function averages(state, ym, today) {
 /* ---- Abos erkennen ---- */
 function detect(state) {
   const groups = {};
-  for (const t of state.tx) if (!t.rid && t.note && !t.goal) (groups[norm(t.note) + (t.amount < 0 ? '-' : '+')] ||= []).push(t);
+  for (const t of state.tx) if (!t.rid && t.note && !t.goal && !t.bonus) (groups[norm(t.note) + (t.amount < 0 ? '-' : '+')] ||= []).push(t);
   const known = new Set(state.rec.map(r => norm(r.name)));
   const out = [];
   for (const [k, list] of Object.entries(groups)) {
@@ -451,12 +455,12 @@ function checkBackup(o) {
   const amt = Number.isSafeInteger, str = x => typeof x === 'string', cat = c => Object.hasOwn(CATS, c), safeId = x => /^[a-z0-9]+$/i.test(x);
   const fail = () => { throw new Error('Die Datei ist keine gültige Sicherung.'); };
   if (!o || o.v !== 1 || !Array.isArray(o.tx) || !Array.isArray(o.rec) || !Array.isArray(o.goals) || !o.settings) fail();
-  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t)) fail();
+  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t)) fail();
   for (const r of o.rec) if (!safeId(r.id) || !validIso(r.next) || !amt(r.amount) || !cat(r.cat) || !Object.hasOwn(FREQ, r.freq) || !str(r.name) || !(r.day >= 1 && r.day <= 31) || (r.end && !validIso(r.end)) || (r.until && !validIso(r.until))) fail();
   for (const g of o.goals) if (!safeId(g.id) || !str(g.name) || !amt(g.target) || !amt(g.start)) fail();
   for (const [c, b] of Object.entries(o.budgets || {})) if (!cat(c) || !amt(b)) fail();
   const f = freshState(), d = +o.settings.startDay;
-  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1 }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, assets: checkAssets(o.assets, fail), tax: checkTax(o.tax, fail) };
+  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1 }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, backs: Object.fromEntries(Object.entries(o.backs || {}).filter(([, v]) => typeof v === 'boolean')), assets: checkAssets(o.assets, fail), tax: checkTax(o.tax, fail) };
 }
 
 /* ---- Beispieldaten (erfunden), immer passend zum heutigen Datum ---- */
@@ -486,7 +490,8 @@ function demoState(today) {
   for (let i = 3; i >= 0; i--) { const d = onDay(shiftMonth(ym, -i), 8); if (d <= today) st.tx.push({ id: uid(), date: d, amount: -1099, note: 'Spotify', cat: 'abos', c }); }
   const buy = (note, eur, cat, m, day, x) => { const d = onDay(shiftMonth(ym, -m), day); if (d <= today) st.tx.push({ id: uid(), date: d, amount: -Math.round(eur * 100), note, cat, c, ...x }); };
   buy('Monitor', 239, 'shopping', 2, 9); buy('Fachbuch Statistik', 44.9, 'bildung', 3, 17); buy('Brille', 189, 'gesund', 4, 12); buy('Spende Rotes Kreuz', 60, 'sonst', 1, 11); buy('Schornsteinfeger', 74, 'wohnen', 2, 21);
-  st.tax.rules['fachbuch statistik'] = 'arbeitsmittel';
+  const nov = shiftMonth(ym, -1); st.tx.push({ id: uid(), date: onDay(nov, 27), amount: 78000, note: 'Weihnachtsgeld', cat: 'gehalt', c, bonus: { k: 'weihnacht', tax: 'lohn', memo: 'ein halbes Monatsgehalt laut Tarif' } });
+  st.tax.rules['fachbuch statistik'] = 'arbeitsmittel'; st.backs.deutschlandticket = true;
   rec('ETF-Sparplan', -100, 'sparen', 7);
   st.budgets = { lebensmittel: 32000, essen: 9000, shopping: 8000 };
   postDue(st, today, c);
@@ -575,7 +580,7 @@ function taxOf(state, t) {
 function taxAsk(state, year) {
   const out = {};
   for (const t of state.tx) {
-    if (t.date.slice(0, 4) !== String(year) || t.tax || Object.hasOwn(state.tax.rules, norm(t.note))) continue;
+    if (t.date.slice(0, 4) !== String(year) || t.tax || t.bonus || (t.amount < 0 && isBack(state, t)) || Object.hasOwn(state.tax.rules, norm(t.note))) continue;
     const g = guessTax(t.note, t.amount); if (!g || g.sure) continue;
     const o = out[norm(t.note)] ||= { key: norm(t.note), note: t.note, k: g.k, n: 0, sum: 0 }; o.n++; o.sum += Math.abs(t.amount);
   }
@@ -644,6 +649,8 @@ function taxItems(state, year) {
   for (const t of [...state.tx, ...state.tax.extra]) {
     if (t.date.slice(0, 4) > String(year)) continue;
     const x = taxOf(state, t); if (!x) continue;
+    /* Wer das Geld zurückbekommt, hat keine Kosten. Tickets kürzt die App stattdessen beim Arbeitsweg. */
+    if (t.amount < 0 && x.k !== 'oepnv' && isBack(state, t)) continue;
     const v = itemValue(t, x, year), same = t.date.slice(0, 4) === String(year);
     if (v || same) (out[x.k] ||= []).push({ t, x, v, open: x.k === 'handwerk' && x.labor == null });
   }
@@ -652,9 +659,11 @@ function taxItems(state, year) {
 /* Lohn aus der Lohnsteuerbescheinigung oder, bis sie da ist, aus einer Monatsabrechnung hochgerechnet. */
 function wages(state, year, p) {
   const l = state.tax.years[year]?.pay; if (!l) return null;
-  const f = l.month ? l.n : 1, g = k => Math.round((l[k] || 0) * f), gross = g('gross') + (l.month ? l.extra || 0 : 0), months = l.n || 12;
-  const est = (k, bbg) => l[k] == null ? Math.round(Math.min(gross, bbg * months) * p.sv[k]) : g(k);
-  return { gross, lst: g('lst'), soli: g('soli'), kist: g('kist'), rv: est('rv', p.bbg[0]), av: est('av', p.bbg[0]), kv: est('kv', p.bbg[1]), pv: est('pv', p.bbg[1]), way: g('way'), subst: g('subst'), final: !l.month, guessed: ['rv', 'av', 'kv', 'pv'].some(k => l[k] == null) };
+  const f = l.month ? l.n : 1, g = k => Math.round((l[k] || 0) * f), months = l.n || 12, bon = bonusYear(state, year);
+  /* Sonderzahlungen kommen aus den Buchungen, eine von Hand eingetragene Summe geht vor. In der Jahresbescheinigung stecken sie schon drin. */
+  const extra = l.month ? l.extra || bon.gross : 0, base = g('gross'), gross = base + extra, cut = extra ? bonusCut(base, extra, p, l.kist, state.tax.way?.land) : { lst: 0, soli: 0, kist: 0 };
+  const est = (k, bbg) => l[k] == null ? Math.round(Math.min(gross, bbg * months) * p.sv[k]) : g(k) + Math.round(Math.max(0, Math.min(gross, bbg * months) - Math.min(base, bbg * months)) * p.sv[k]);
+  return { gross, extra, lst: g('lst') + cut.lst, soli: g('soli') + cut.soli, kist: g('kist') + cut.kist, rv: est('rv', p.bbg[0]), av: est('av', p.bbg[0]), kv: est('kv', p.bbg[1]), pv: est('pv', p.bbg[1]), way: l.way != null && !l.month ? l.way : bon.way, subst: g('subst'), final: !l.month, guessed: ['rv', 'av', 'kv', 'pv'].some(k => l[k] == null) };
 }
 function taxYear(state, year) {
   const p = taxParams(year), items = taxItems(state, year), Y = state.tax.years[year] || {}, sum = {}, r = { p, items, sum };
@@ -664,7 +673,8 @@ function taxYear(state, year) {
   const pay = r.pay = wages(state, year, p), w = state.tax.way, d = r.days = workDays(state, year);
   /* Arbeitsweg: Pauschale oder Tickets, was höher ist. */
   const flat = d && w.km ? Math.min(wayCost(w.km, d.office, p), w.car ? Infinity : FLAT.notCar) : 0, tick = sum.oepnv || 0;
-  r.way = { flat, tick, useTick: tick > flat, val: Math.max(0, Math.max(flat, tick) - (pay?.way || 0)) };
+  const back = pay ? pay.way : bonusYear(state, year).way;
+  r.way = { flat, tick, back, useTick: tick > flat, val: Math.max(0, Math.max(flat, tick) - back) };
   r.ho = d ? Math.min(d.ho, FLAT.hoDays) * FLAT.ho : 0;
   r.trips = state.tax.trips.filter(t => t.date.slice(0, 4) === String(year)).map(t => ({ t, ...tripCost(t) }));
   r.tripSum = r.trips.reduce((a, t) => a + t.sum, 0);
@@ -716,6 +726,110 @@ function checkTax(o, fail) {
 }
 const checkTxTax = t => (!t.tax || ((t.tax.k === '' || Object.hasOwn(TAX, t.tax.k)) && [t.tax.share, t.tax.labor, t.tax.years].every(v => v == null || (Number.isSafeInteger(v) && v >= 0)))) && (!t.docs || (Array.isArray(t.docs) && t.docs.every(d => /^[a-z0-9]+$/i.test(d.id) && typeof d.name === 'string')));
 if (typeof module !== 'undefined') { module.exports = { TAXYEARS, TAX, TAXQ, FLAT, LAENDER, taxParams, guessTax, taxOf, taxAsk, easter, holidays, workDays, wayCost, tripCost, incomeTax, soliOf, ownShare, taxItems, taxYear, checkTax, checkTxTax }; Object.assign(globalThis, module.exports); }
+/* Sonderzahlungen vom Arbeitgeber und offene Erstattungen. Ohne Oberfläche.
+   Eine Sonderzahlung ist eine normale Einnahme mit dem Zusatz bonus: { k, tax, gross, from, to, memo, refs }.
+   tax: lohn = normal versteuert, weg = steuerfrei oder pauschal und mindert den Arbeitsweg, frei = ohne Folgen für die Steuer.
+   refs: Kennungen der Ausgaben, die damit erstattet sind. */
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./steuer.js'));
+const BONUS = {
+  weihnacht: { name: 'Weihnachtsgeld', tax: 'lohn', gap: 12, words: ['weihnachtsgeld', 'weihnachtsgratifikation', 'jahressonderzahlung', '13. gehalt', '13. monatsgehalt', 'dreizehntes gehalt'], hint: 'Wird voll versteuert, deshalb kommt weniger an als bei deinem normalen Gehalt. In der Steuererklärung gleicht sich das oft aus.' },
+  urlaub: { name: 'Urlaubsgeld', tax: 'lohn', gap: 12, words: ['urlaubsgeld'], hint: 'Wird wie Gehalt versteuert.' },
+  praemie: { name: 'Bonus oder Prämie', tax: 'lohn', words: ['bonus', 'bonuszahlung', 'prämie', 'jahresprämie', 'leistungsprämie', 'erfolgsprämie', 'tantieme', 'gewinnbeteiligung', 'erfolgsbeteiligung', 'provision'], hint: 'Wird wie Gehalt versteuert.' },
+  nach: { name: 'Lohn-Nachzahlung', tax: 'lohn', words: ['gehaltsnachzahlung', 'lohnnachzahlung', 'tarifnachzahlung'], hint: 'Zählt in dem Jahr, in dem sie ankommt.' },
+  fahrt: { name: 'Fahrtkostenzuschuss', tax: 'weg', words: ['fahrtkostenzuschuss', 'fahrkostenzuschuss', 'fahrtkostenerstattung', 'fahrgeld', 'fahrtgeld'], hint: 'Meist versteuert der Arbeitgeber ihn pauschal. Dann sinkt dafür deine Entfernungspauschale.' },
+  ticket: { name: 'Ticket-Erstattung', tax: 'weg', back: true, words: ['deutschlandticket', 'deutschland-ticket', 'd-ticket', 'jobticket', 'monatskarte', 'ticketerstattung', 'ticket-erstattung', 'ticket erstattung', 'erstattung ticket', 'ticketzuschuss', 'zuschuss ticket'], hint: 'Der Zuschuss zum Deutschlandticket ist meist steuerfrei. Dafür sinkt deine Entfernungspauschale.' },
+  auslage: { name: 'Auslagen erstattet', tax: 'frei', back: true, words: ['auslagen', 'reisekosten', 'reisekostenerstattung', 'spesen'], hint: 'Kein Lohn. Zählt nicht für die Steuer.' },
+  sonst: { name: 'Andere Sonderzahlung', tax: 'lohn', words: ['sonderzahlung', 'einmalzahlung'], hint: 'Wird wie Gehalt versteuert.' }
+};
+const BTAX = { weg: 'steuerfrei oder pauschal versteuert', lohn: 'normal versteuert', frei: 'pauschal mit 25 Prozent versteuert' };
+/* Lange Wörter auch als Wortteil, kurze nur allein, damit „Versicherungsprämie“ kein Bonus wird. */
+function guessBonus(note) {
+  const n = ' ' + norm(note) + ' '; let best = null, len = 0;
+  for (const [k, b] of Object.entries(BONUS)) for (const w of b.words) if (w.length > len && (n.includes(' ' + w + ' ') || (w.length >= 11 && n.includes(w)))) { best = k; len = w.length; }
+  return best;
+}
+/* Klingt der Text von allein nach Geld vom Arbeitgeber? „Deutschlandticket“ ist meist die Ausgabe, erst „Erstattung Deutschlandticket“ die Einnahme. */
+function bonusIncome(note) {
+  const k = guessBonus(note); if (!k) return null;
+  return !BONUS[k].back || /erstatt|zuschuss|zurück|rückzahl/.test(norm(note)) ? k : null;
+}
+const bonusCat = k => BONUS[k].tax === 'lohn' ? 'gehalt' : 'einnahme';
+
+/* ---- Offene Erstattungen ---- */
+const isTicket = note => /deutschland-?ticket|(^| )d-ticket|jobticket|monatskarte/.test(norm(note));
+/* back an der Buchung geht vor, sonst gilt die gemerkte Antwort für diesen Namen. */
+const isBack = (state, t) => t.back ?? state.backs[norm(t.note)] ?? false;
+function claims(state, today) {
+  const done = new Set(state.tx.flatMap(t => t.bonus?.refs || [])), g = {};
+  for (const t of state.tx) if (t.amount < 0 && t.date <= today && !done.has(t.id) && isBack(state, t)) { const k = norm(t.note), o = g[k] ||= { key: k, name: t.note, k: isTicket(t.note) || taxOf(state, t)?.k === 'oepnv' ? 'ticket' : 'auslage', items: [], sum: 0 }; o.items.push(t); o.sum -= t.amount; }
+  return Object.values(g).map(o => {
+    o.items.sort((a, b) => a.date < b.date ? -1 : 1); o.from = o.items[0].date.slice(0, 7); o.to = o.items.at(-1).date.slice(0, 7);
+    /* Erstattet der Arbeitgeber nur einen Teil, gilt der Anteil vom letzten Mal. */
+    const last = state.tx.filter(t => t.bonus?.refs?.length && t.bonus.refs.some(id => norm(state.tx.find(x => x.id === id)?.note) === o.key)).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+    const paid = last ? -last.bonus.refs.reduce((a, id) => a + (state.tx.find(x => x.id === id)?.amount || 0), 0) : 0, share = paid ? last.amount / paid : 1;
+    o.expect = share < .98 ? Math.round(o.sum * share) : o.sum;
+    /* So lange hat es beim letzten Mal gedauert, vom ältesten bezahlten Monat bis zum Geld. */
+    const first = last && state.tx.filter(t => last.bonus.refs.includes(t.id)).map(t => t.date).sort()[0], now = today.slice(0, 7);
+    o.next = first ? shiftMonth(o.from, monthGap(first, last.date)) : null; o.late = o.next ? monthGap(o.next, now) > 0 : monthGap(o.from, now) >= 8;
+    return o;
+  }).sort((a, b) => b.sum - a.sum);
+}
+/* Welche Zahlungen deckt der Betrag? Passt er genau auf die ältesten, sind es diese, sonst alle offenen. */
+function claimFit(c, amount) {
+  let s = 0; for (let i = 0; i < c.items.length; i++) { s -= c.items[i].amount; if (s === amount) return c.items.slice(0, i + 1); }
+  return c.items;
+}
+/* Ausgaben, die zu einer Erstattung dieser Art passen. Tickets zählen auch ohne vorherige Antwort. */
+function claimPool(state, k, today, key) {
+  const backs = { ...state.backs }; if (k === 'ticket') for (const t of state.tx) if (t.amount < 0 && isTicket(t.note)) backs[norm(t.note)] ??= true;
+  return { items: claims({ ...state, backs }, today).filter(c => key ? c.key === key : c.k === k).flatMap(c => c.items).sort((a, b) => a.date < b.date ? -1 : 1) };
+}
+/* Tickets, bei denen noch offen ist, ob der Arbeitgeber sie erstattet. */
+const backAsk = state => [...new Map([...state.rec.filter(r => !r.until && r.amount < 0).map(r => r.name), ...state.tx.filter(t => t.amount < 0 && t.back == null).map(t => t.note)].filter(isTicket).map(n => [norm(n), n]))].filter(([k]) => !Object.hasOwn(state.backs, k)).map(([key, name]) => ({ key, name }));
+const claimIn = (c, from, to) => c.items.filter(t => (!from || t.date.slice(0, 7) >= from) && (!to || t.date.slice(0, 7) <= to));
+
+/* ---- Was erfahrungsgemäß wiederkommt ---- */
+const monthGap = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + +b.slice(5, 7) - +a.slice(5, 7);
+function bonusNext(state, today) {
+  const by = {}, now = today.slice(0, 7);
+  for (const t of state.tx) if (t.bonus && !BONUS[t.bonus.k].back && t.date <= today) (by[t.bonus.k] ||= []).push(t);
+  return Object.entries(by).map(([k, l]) => {
+    l.sort((a, b) => a.date < b.date ? 1 : -1); const [a, b] = l, gap = b && monthGap(b.date, a.date) > 0 ? monthGap(b.date, a.date) : BONUS[k].gap;
+    if (!gap || gap > 13) return null;
+    return { k, name: a.note || BONUS[k].name, ym: shiftMonth(a.date.slice(0, 7), gap), amount: a.amount, last: a.date };
+  }).filter(x => x && monthGap(now, x.ym) >= -2).sort((a, b) => a.ym < b.ym ? -1 : 1);
+}
+
+/* ---- Steuer ---- */
+/* Lohnsteuer eines Jahres nach Tarif, nur mit Pauschbeträgen und Vorsorge. Zwei Aufrufe ergeben die Steuer auf eine Einmalzahlung. */
+function yearDeduct(gross, p, kist, land) {
+  const [b0, b1] = p.bbg.map(b => b * 12), rv = Math.min(gross, b0) * p.sv.rv, av = Math.min(gross, b0) * p.sv.av, kv = Math.min(gross, b1) * p.sv.kv, pv = Math.min(gross, b1) * p.sv.pv;
+  const lst = incomeTax(Math.max(0, gross - FLAT.wk - FLAT.sa - rv - kv * .96 - pv) / 100, p) * 100, soli = soliOf(lst, p);
+  return { lst, soli, kist: kist ? Math.floor(lst * (['BW', 'BY'].includes(land) ? .08 : .09)) : 0, sv: Math.round(rv + av + kv + pv) };
+}
+function bonusCut(base, extra, p, kist, land) { const a = yearDeduct(base, p, kist, land), b = yearDeduct(base + extra, p, kist, land), o = {}; for (const k in a) o[k] = b[k] - a[k]; return { ...o, net: extra - o.lst - o.soli - o.kist - o.sv }; }
+const payBase = l => l?.month && l.gross ? Math.round(l.gross * (l.n || 12)) : 0;
+/* Brutto aus dem, was auf dem Konto ankam. Geht nur mit eingetragenem Lohn. */
+function bonusGross(state, year, net, before = 0) {
+  const l = state.tax.years[year]?.pay, base = payBase(l) + before; if (!payBase(l)) return null;
+  const p = taxParams(year), f = g => bonusCut(base, g, p, l.kist, state.tax.way?.land).net; let lo = net, hi = net * 4;
+  for (let i = 0; i < 40 && hi - lo > 1; i++) { const m = Math.round((lo + hi) / 2); if (f(m) < net) lo = m; else hi = m; }
+  return hi;
+}
+/* Alle Sonderzahlungen eines Steuerjahres. Es zählt das Jahr, in dem das Geld ankommt. */
+function bonusYear(state, year) {
+  const r = { list: [], gross: 0, way: 0, est: false, open: false };
+  for (const t of state.tx.filter(t => t.bonus && t.date.slice(0, 4) === String(year)).sort((a, b) => a.date < b.date ? -1 : 1)) {
+    const x = { t, gross: null, est: false };
+    if (t.bonus.tax === 'lohn') { x.gross = t.bonus.gross || bonusGross(state, year, t.amount, r.gross); x.est = !t.bonus.gross; if (x.gross) r.gross += x.gross; else r.open = true; if (x.est && x.gross) r.est = true; }
+    if (t.bonus.tax === 'weg') r.way += t.amount;
+    r.list.push(x);
+  }
+  return r;
+}
+
+const checkTxBonus = t => { const b = t.bonus, ym = v => v == null || /^\d{4}-\d\d$/.test(v); return (t.back == null || typeof t.back === 'boolean') && (!b || (Object.hasOwn(BONUS, b.k) && Object.hasOwn(BTAX, b.tax) && t.amount > 0 && (b.gross == null || (Number.isSafeInteger(b.gross) && b.gross > 0)) && ym(b.from) && ym(b.to) && (b.memo == null || typeof b.memo === 'string') && (b.refs == null || (Array.isArray(b.refs) && b.refs.every(x => /^[a-z0-9]+$/i.test(x)))))); };
+if (typeof module !== 'undefined') { module.exports = { BONUS, BTAX, guessBonus, bonusIncome, bonusCat, isTicket, isBack, backAsk, claims, claimFit, claimPool, claimIn, monthGap, bonusNext, bonusCut, bonusGross, bonusYear, checkTxBonus, payBase }; Object.assign(globalThis, module.exports); }
 /* Vermögen: alle Werte zu jedem Datum. Ohne Oberfläche. Schulden werden als positiver Betrag gespeichert und abgezogen. */
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'));
 const KIND = { giro: 'Girokonto', tag: 'Tagesgeld und Festgeld', depot: 'Depot und Fonds', krypto: 'Krypto', rente: 'Altersvorsorge', bar: 'Bargeld', immo: 'Immobilie', sach: 'Auto und Sachwerte', leih: 'Verliehenes Geld', ziel: 'Sparziele', schuld: 'Schulden' };
@@ -943,13 +1057,13 @@ function vTax() {
   const T = today(), y = taxY(), r = taxYear(S, y), ask = taxAsk(S, y), rec = S.tax.years[y] || {}, pay = r.pay, d = r.days, back = r.refund, sum = r.sum;
   const wk = r.wk + r.union, rows = Object.keys(TAX).filter(k => r.items[k]), house = r.house + r.party, cap = rec.cap;
   const have = new Set((rec.docs || []).map(x => x.name)), max = Math.max(wk, FLAT.wk) * 1.08;
-  return `${demoBar()}<header class="top"><div class="mon"><button class="ib" data-a="tax-year" data-v="-1" aria-label="Jahr zurück" ${y <= firstTaxYear ? 'disabled' : ''}>${ic('l')}</button><h1>Steuer ${y}</h1><button class="ib" data-a="tax-year" data-v="1" aria-label="Jahr vor" ${y >= +T.slice(0, 4) ? 'disabled' : ''}>${ic('r')}</button></div><button class="ib" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></header>
+  return `${demoBar()}<header class="top"><div class="mon"><button class="ib" data-a="tax-year" data-v="-1" aria-label="Jahr zurück" ${y <= firstTaxYear ? 'disabled' : ''}>${ic('l')}</button><h1>Steuer ${y}</h1><button class="ib" data-a="tax-year" data-v="1" aria-label="Jahr vor" ${y >= +T.slice(0, 4) ? 'disabled' : ''}>${ic('r')}</button></div>${headBtns()}</header>
   ${hero(oFile(), '.2,.84', pay ? (back >= 0 ? '<i></i>Erstattung, geschätzt' : 'Nachzahlung, geschätzt') : 'Für den Beruf absetzbar', pay ? eur0(Math.abs(back)) : eur0(wk), `<p class="sub">${rec.done ? 'Erklärung abgegeben.' : pay ? `${deadline(r, T)}.` : 'Trag deinen Lohn ein, dann schätzt die App deine Erstattung.'}</p>`)}
   ${r.p.prov ? `<p class="note">Für ${y} rechnet die App noch mit den Werten von ${lastTaxYear}.</p>` : ''}
   ${ask.length ? `<section><div class="hd"><h2>Kurz klären</h2><span class="sub">${ask.length} offen</span></div>${ask.slice(0, 3).map(q => `<div class="hint"><div class="m">${tile('tax', 'messing')}<p><b>${esc(q.note)}</b>, ${q.n === 1 ? '' : `${q.n} Buchungen, `}${eur0(q.sum)}. ${TAXQ[q.k]}</p></div><div class="acts"><button class="do" data-a="tax-yes" data-v="${esc(q.key)}" data-k="${q.k}">Ja</button><button class="do" data-a="tax-yes" data-v="${esc(q.key)}" data-k="">Nein</button></div></div>`).join('')}<p class="sub">Die App merkt sich die Antwort für künftige Buchungen.</p></section>` : ''}
   <section><div class="hd"><h2>Deine Angaben</h2></div><ul class="list">
-  ${infoRow('gehalt', '', 'Lohn', pay ? (pay.final ? 'aus der Lohnsteuerbescheinigung' : 'hochgerechnet aus einer Monatsabrechnung') : 'fehlt noch', pay ? eur0(pay.gross) : '', 'tax-pay')}
-  ${infoRow('mobil', '', 'Arbeitsweg und Homeoffice', d ? `${d.office} Fahrten, ${d.ho} Tage Homeoffice` : 'einmal eintragen, die Tage zählt die App', d ? eur0(r.way.val + r.ho) : '', 'tax-way')}
+  ${infoRow('gehalt', '', 'Lohn', pay ? (pay.final ? 'aus der Lohnsteuerbescheinigung' : pay.extra ? 'hochgerechnet, mit Sonderzahlungen' : 'hochgerechnet aus einer Monatsabrechnung') : 'fehlt noch', pay ? eur0(pay.gross) : '', 'tax-pay')}
+  ${infoRow('mobil', '', 'Arbeitsweg und Homeoffice', d ? `${d.office} Fahrten, ${d.ho} Tage Homeoffice${r.way.back ? `, ${eur0(r.way.back)} erstattet` : ''}` : 'einmal eintragen, die Tage zählt die App', d ? eur0(r.way.val + r.ho) : '', 'tax-way')}
   ${infoRow('reisen', '', 'Auswärts gearbeitet oder gelernt', r.trips.length ? `${r.trips.length} ${r.trips.length === 1 ? 'Eintrag' : 'Einträge'}` : 'Dienstreise, Hochschule, Schulung', r.trips.length ? eur0(r.tripSum) : '', 'tax-trips')}
   ${infoRow('stat', 'stein', 'Zinsen und Depot', cap ? (r.capOwn ? 'Günstigerprüfung lohnt sich' : cap.gain <= FLAT.saver ? 'unter 1.000 €, steuerfrei' : 'Erträge im Jahr') : 'aus der Steuerbescheinigung der Bank', cap ? eur0(cap.gain) : '', 'tax-cap')}</ul></section>
   <section><div class="hd"><h2>Absetzbar</h2></div>
@@ -966,17 +1080,17 @@ function vTax() {
 const TAXLOOK = { arbeitsmittel: ['work', 'leder'], fortbildung: ['bildung', 'patina'], oepnv: ['mobil', 'patina'], reise: ['reisen', 'patina'], telefon: ['netz', 'stein'], verband: ['people', 'oliv'], bewerbung: ['tax', 'leder'], umzug: ['wohnen', 'leder'], zweit: ['wohnen', 'oliv'], konto: ['gehalt', 'stein'], steuerhilfe: ['tax', 'stein'], wkrest: ['sonst', 'stein'], spende: ['gesund', 'leder'], partei: ['people', 'stein'], basisrente: ['vers', 'messing'], vorsorge: ['vers', 'stein'], riester: ['vers', 'messing'], krankheit: ['gesund', 'oliv'], haushalt: ['wohnen', 'patina'], handwerk: ['work', 'oliv'], kapital: ['stat', 'messing'], uebung: ['people', 'messing'] };
 
 /* ---- Eingabeblätter ---- */
-const moneyIn = (n, t, v, ph = '0,00') => `<label><span>${t}</span><input name="${n}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${v ? plain(v) : ''}"></label>`;
+const moneyIn = (n, t, v, ph = '0,00') => `<label><span>${t}</span><input class="amt" name="${n}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${v ? plain(v) : ''}"></label>`;
 const numIn = (n, t, v, ph = '0') => `<label><span>${t}</span><input name="${n}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${v ?? ''}"></label>`;
 const ERR = '<p class="err" role="alert" hidden></p>', readNum = s => { s = s.trim().replace(',', '.'); return s === '' ? null : /^\d+(\.\d+)?$/.test(s) ? +s : NaN; }, readAmt = s => s.trim() === '' ? null : /^0+([.,]0*)?$/.test(s.trim()) ? 0 : parseAmount(s) ?? NaN;
 
 function paySheet(month) {
-  const y = taxY(), l = S.tax.years[y]?.pay || {}, p = taxParams(y), m = month ?? (l.gross ? !!l.month : y >= +today().slice(0, 4)), z = (n, t) => m ? t : `${t} (Zeile ${n})`, v = k => !!l.month === m ? l[k] : null, val = k => v(k) || null;
+  const y = taxY(), l = S.tax.years[y]?.pay || {}, bon = bonusYear(S, y).gross, m = month ?? (l.gross ? !!l.month : y >= +today().slice(0, 4)), z = (n, t) => m ? t : `${t} (Zeile ${n})`, v = k => !!l.month === m ? l[k] : null, val = k => v(k) || null;
   F = { payMonth: m };
   sheet(`Lohn ${y}`, `<form id="payF" class="f"><div class="seg"><button type="button" data-a="tax-paymode" data-v="1" aria-pressed="${m}">Monatsabrechnung</button><button type="button" data-a="tax-paymode" data-v="" aria-pressed="${!m}">Ganzes Jahr</button></div>
   <p class="sub gap">${m ? 'Nimm eine normale Gehaltsabrechnung. Die App rechnet sie aufs Jahr hoch.' : 'Die Lohnsteuerbescheinigung bekommst du bis Ende Februar vom Arbeitgeber. Hattest du mehrere, trag die Summen ein.'}</p>
   ${moneyIn('gross', z('3', 'Brutto in €'), val('gross'))}<div class="two">${moneyIn('lst', z('4', 'Lohnsteuer'), val('lst'))}${moneyIn('kist', z('6', 'Kirchensteuer'), val('kist'), 'keine')}</div>
-  ${m ? `<div class="two">${numIn('n', 'Monate im Jahr', v('n') ?? 12)}${moneyIn('extra', 'Sonderzahlungen, brutto', val('extra'), 'keine')}</div>` : ''}
+  ${m ? `<div class="two">${numIn('n', 'Monate im Jahr', v('n') ?? 12)}${moneyIn('extra', 'Sonderzahlungen, brutto', val('extra'), bon ? `erfasst ${shy(Math.round(bon / 100) * 100)}` : 'keine')}</div><p class="sub gap">Was du unter „Sonderzahlungen“ einträgst, zählt die App hier von selbst mit.</p>` : ''}
   <details ${!m || ['rv', 'kv', 'pv', 'av', 'soli'].some(k => v(k) != null && v(k)) ? 'open' : ''}><summary>Sozialabgaben${m ? ', sonst schätzt die App sie' : ''}</summary>
   <div class="two">${moneyIn('rv', z('23a', 'Rente'), val('rv'), 'geschätzt')}${moneyIn('kv', z('25', 'Krankenkasse'), val('kv'), 'geschätzt')}</div><div class="two">${moneyIn('pv', z('26', 'Pflege'), val('pv'), 'geschätzt')}${moneyIn('av', z('27', 'Arbeitslosigkeit'), val('av'), 'geschätzt')}</div>${moneyIn('soli', z('5', 'Solidaritätszuschlag'), val('soli'), 'keiner')}</details>
   ${m ? '' : `<details ${v('way') || v('subst') ? 'open' : ''}><summary>Seltener: Zuschüsse und Ersatzleistungen</summary>${moneyIn('way', 'Zuschuss zum Arbeitsweg (Zeile 17 und 18)', val('way'), 'keiner')}${moneyIn('subst', 'Kurzarbeitergeld, Elterngeld, Krankengeld (Zeile 15)', val('subst'), 'keine')}</details>`}
@@ -1030,7 +1144,7 @@ function tripPreview() { const { t, err } = readTrip($('#tripF')); const c = err
 function capSheet() {
   const y = taxY(), c = S.tax.years[y]?.cap || {}, book = taxYear(S, y).sum.kapital;
   sheet(`Zinsen und Depot ${y}`, `<form id="capF" class="f"><p class="sub">Die Zahlen stehen in der Steuerbescheinigung deiner Bank oder deines Brokers. Bei mehreren trag die Summe ein.</p>
-  ${moneyIn('gain', 'Kapitalerträge in €', c.gain, book ? plain(book) : '0,00')}${moneyIn('tax', 'Einbehaltene Kapitalertragsteuer und Soli', c.tax, 'keine')}
+  ${moneyIn('gain', 'Kapitalerträge in €', c.gain, book ? shy(book) : '0,00')}${moneyIn('tax', 'Einbehaltene Kapitalertragsteuer und Soli', c.tax, 'keine')}
   <label class="chk"><input type="checkbox" name="abroad" ${c.abroad ? 'checked' : ''}><span class="t">Ein Teil kommt aus dem Ausland, ohne Steuerabzug</span></label>
   <p class="sub gap">Bis 1.000 € im Jahr sind Erträge steuerfrei. Darüber prüft die App, ob dein eigener Steuersatz unter 25 Prozent liegt. Dann lohnt sich die Günstigerprüfung.</p>${ERR}<button class="btn">Speichern</button></form>`);
 }
@@ -1042,16 +1156,17 @@ function calcSheet() {
   const y = taxY(), r = taxYear(S, y), p = r.pay, L = (t, v, b) => `<li class="${b ? 'sumrow' : ''}"><span>${t}</span><span>${v}</span></li>`, m = v => '−' + eur0(v);
   sheet(`So rechnet die App`, `<ul class="calcl">${L('Brutto', eur0(p.gross))}${L('Werbungskosten' + (r.wkPlus ? '' : ', Pauschbetrag'), m(r.wkUsed))}${L('Rentenversicherung', m(r.pension))}${L('Kranken- und Pflegeversicherung', m(r.care))}${L('Sonderausgaben, Spenden, Kirchensteuer', m(r.special))}${r.burden ? L('Krankheitskosten über der Grenze', m(r.burden)) : ''}${L('Zu versteuern', eur0(r.zve), 1)}
   ${L('Einkommensteuer laut Tarif', eur0(r.tariff))}${r.house ? L('Handwerker und Haushalt', m(r.house)) : ''}${r.party ? L('Partei', m(r.party)) : ''}${r.soli ? L('Solidaritätszuschlag', eur0(r.soli)) : ''}${r.kist ? L('Kirchensteuer', eur0(r.kist)) : ''}${L('Schon einbehalten', m(p.lst + p.soli + p.kist))}${r.cap ? L('Kapitalertragsteuer', r.cap > 0 ? m(r.cap) : eur0(-r.cap)) : ''}${L(r.refund >= 0 ? 'Erstattung' : 'Nachzahlung', eur0(Math.abs(r.refund)), 1)}</ul>
-  <p class="sub gap">Jeder weitere absetzbare Euro${r.wkPlus > 0 ? '' : ' über dem Pauschbetrag'} spart dir etwa ${Math.round(r.marginal * 100)} Cent.${p.guessed ? ' Die Sozialabgaben sind geschätzt, trag für ein genaueres Ergebnis die Werte aus deiner Abrechnung ein.' : ''}${p.final ? '' : ' Der Lohn ist hochgerechnet.'}</p>`);
+  <p class="sub gap">Jeder weitere absetzbare Euro${r.wkPlus > 0 ? '' : ' über dem Pauschbetrag'} spart dir etwa ${Math.round(r.marginal * 100)} Cent.${p.guessed ? ' Die Sozialabgaben sind geschätzt, trag für ein genaueres Ergebnis die Werte aus deiner Abrechnung ein.' : ''}${p.final ? '' : ' Der Lohn ist hochgerechnet.'}${!p.final && bonusYear(S, y).est ? ' Das Brutto deiner Sonderzahlungen ist aus dem Auszahlungsbetrag geschätzt.' : ''}${r.way.back ? ` Beim Arbeitsweg sind ${eur0(r.way.back)} abgezogen, die dir der Arbeitgeber erstattet hat.` : ''}</p>`);
 }
 
 /* ---- Ausfüllhilfe und Steuermappe: gleiche Quelle, damit beide dasselbe sagen ---- */
 function elster(y) {
-  const r = taxYear(S, y), l = S.tax.years[y]?.pay, w = S.tax.way, d = r.days, s = r.sum, out = [], c = S.tax.years[y]?.cap, e = plain, put = (t, note, rows) => { rows = rows.filter(x => x && x[1] !== '' && x[1] != null); if (rows.length) out.push({ t, note, rows }); }, m = (n, v, line = '') => v ? [n, e(v), line] : null;
+  const r = taxYear(S, y), l = S.tax.years[y]?.pay, w = S.tax.way, d = r.days, s = r.sum, out = [], c = S.tax.years[y]?.cap, e = plain, put = (t, note, rows) => { rows = rows.filter(x => x && x[1] !== '' && x[1] != null); if (rows.length) out.push({ t, note, rows }); }, m = (n, v, line = '') => v ? [n, e(v), line, 1] : null, bon = bonusYear(S, y);
   if (l && r.pay.final) put('Lohn (Anlage N)', 'Mein ELSTER kann diese Werte mit dem Belegabruf selbst einsetzen. Vergleiche sie dann nur.', [m('Bruttoarbeitslohn', l.gross, 'Bescheinigung Zeile 3'), m('Lohnsteuer', l.lst, 'Bescheinigung Zeile 4'), m('Solidaritätszuschlag', l.soli, 'Bescheinigung Zeile 5'), m('Kirchensteuer', l.kist, 'Bescheinigung Zeile 6')]);
   else out.push({ t: 'Lohn (Anlage N)', note: `Trag unter „Lohn“ deine Lohnsteuerbescheinigung ein.${`${y + 1}-03-01` > today() ? ' Sie kommt bis Ende Februar.' : ''}`, rows: [] });
+  put('Sonderzahlungen', 'Nur zum Vergleich: Im Bruttoarbeitslohn der Bescheinigung ist das schon enthalten, trag es nicht noch einmal ein.', bon.list.filter(x => x.t.bonus.tax === 'lohn').map(x => m(`${esc(x.t.note || BONUS[x.t.bonus.k].name)}, ${dShort(x.t.date)}`, x.gross || x.t.amount, x.gross ? (x.est ? 'Brutto, geschätzt' : 'Brutto') : 'ausgezahlt')));
   const z = y === 2025;
-  if (w && d) { put('Arbeitsweg (Anlage N)', '', [['Arbeitstage je Woche', String(w.days.length)], ['Urlaubs- und Krankheitstage', String(d.off + d.ill)], ['Tage mit Fahrt zur Arbeit', String(d.office), z ? 'Zeile 27 bis 50' : ''], w.km ? ['Einfache Entfernung in km', String(Math.floor(w.km))] : null, [w.car ? 'Davon mit eigenem Auto in km' : 'Davon Bahn, Rad, zu Fuß in km', String(Math.floor(w.km))], r.way.useTick ? m('Kosten für Bus und Bahn', s.oepnv) : null]);
+  if (w && d) { put('Arbeitsweg (Anlage N)', '', [['Arbeitstage je Woche', String(w.days.length)], ['Urlaubs- und Krankheitstage', String(d.off + d.ill)], ['Tage mit Fahrt zur Arbeit', String(d.office), z ? 'Zeile 27 bis 50' : ''], w.km ? ['Einfache Entfernung in km', String(Math.floor(w.km))] : null, [w.car ? 'Davon mit eigenem Auto in km' : 'Davon Bahn, Rad, zu Fuß in km', String(Math.floor(w.km))], r.way.useTick ? m('Kosten für Bus und Bahn', s.oepnv) : null, m('Vom Arbeitgeber erstattet', r.way.back, 'Bescheinigung Zeile 17 und 18')]);
     put('Homeoffice (Anlage N)', 'Tage ohne Fahrt zur Arbeit.', [d.ho ? ['Tage im Homeoffice', String(Math.min(d.ho, FLAT.hoDays)), z ? 'Zeile 58 oder 59' : ''] : null]); }
   const tr = k => r.trips.reduce((a, t) => a + t[k], 0);
   put('Werbungskosten (Anlage N)', '', [...['verband', 'arbeitsmittel', 'fortbildung', 'telefon', 'bewerbung', 'umzug', 'steuerhilfe', 'wkrest'].map(k => m(TAX[k].name, s[k], lineOf(k, y))), m('Kontoführung', r.konto + (s.konto || 0), lineOf('konto', y))]);
@@ -1068,17 +1183,17 @@ function elster(y) {
 }
 function elsterSheet() {
   const y = taxY(), { out } = elster(y);
-  sheet(`ELSTER ${y}`, `<p class="sub">Tippe auf einen Wert, um ihn zu kopieren.${y > 2025 ? '' : ' Die Zeilen gelten für die Formulare 2025.'}</p>${out.map(g => `<section class="els"><h2>${g.t}</h2>${g.note ? `<p class="sub">${g.note}</p>` : ''}<ul class="list">${g.rows.map(([n, v, l]) => `<li><button class="row" data-a="copy" data-v="${esc(v)}"><span class="m"><b>${n}</b>${l ? `<small>${l}</small>` : ''}</span><span class="a">${esc(v)}</span></button></li>`).join('')}</ul></section>`).join('')}`);
+  sheet(`ELSTER ${y}`, `<p class="sub">Tippe auf einen Wert, um ihn zu kopieren.${y > 2025 ? '' : ' Die Zeilen gelten für die Formulare 2025.'}</p>${out.map(g => `<section class="els"><h2>${g.t}</h2>${g.note ? `<p class="sub">${g.note}</p>` : ''}<ul class="list">${g.rows.map(([n, v, l, money]) => `<li><button class="row" data-a="copy" data-v="${esc(v)}"><span class="m"><b>${n}</b>${l ? `<small>${l}</small>` : ''}</span><span class="a">${HIDE && money ? '•••' : esc(v)}</span></button></li>`).join('')}</ul></section>`).join('')}`);
 }
 async function taxZip() {
   if (PREVIEW) return toast(PREVNOTE);
-  const y = taxY(), { r, out } = elster(y), items = Object.entries(r.items).flatMap(([k, l]) => l.map(i => ({ k, ...i }))).sort((a, b) => a.k === b.k ? (a.t.date < b.t.date ? -1 : 1) : a.k < b.k ? -1 : 1), files = [], used = {};
+  const y = taxY(), { r, out } = real(() => elster(y)), items = Object.entries(r.items).flatMap(([k, l]) => l.map(i => ({ k, ...i }))).sort((a, b) => a.k === b.k ? (a.t.date < b.t.date ? -1 : 1) : a.k < b.k ? -1 : 1), files = [], used = {};
   const ext = t => t === 'application/pdf' ? 'pdf' : t === 'image/png' ? 'png' : 'jpg', safe = s => s.normalize('NFC').replace(/[^\wäöüÄÖÜß -]/g, '').trim().slice(0, 40) || 'Beleg', dd = d => d.split('-').reverse().join('.'); let n = 0, miss = 0;
   const add = async (ref, name) => { let d; try { d = await docs.get(ref.id); } catch {} if (!d) { miss++; return ''; } const f = `Belege/${String(++n).padStart(3, '0')} ${safe(name)}.${ext(d.type)}`; files.push([f, d.buf]); return f; };
   for (const i of items) { used[i.t.id] ||= (await Promise.all((i.t.docs || []).map(d => add(d, `${i.t.date} ${i.t.note}`)))).filter(Boolean); i.files = used[i.t.id]; }
   const own = []; for (const d of S.tax.years[y]?.docs || []) own.push([d.name, await add(d, d.name)]);
   const tab = (h, rows) => `<table><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`, link = f => `<a href="${encodeURI(f)}">${esc(f.slice(7))}</a>`;
-  const html = `<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Steuermappe ${y}</title><style>body{font:16px/1.45 system-ui,sans-serif;color:#20281a;max-width:820px;margin:32px auto;padding:0 18px}h1{color:#364328}h2{margin:34px 0 6px;font-size:20px}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid #d5dac6;vertical-align:top}td:nth-child(2),th:nth-child(2){font-variant-numeric:tabular-nums}p{color:#555f45}</style><h1>Steuermappe ${y}</h1><p>Erstellt am ${dLong(today())} mit Monatsblick. Beträge in Euro. ${r.pay ? `Geschätzte ${r.refund >= 0 ? 'Erstattung' : 'Nachzahlung'}: ${eur0(Math.abs(r.refund))}.` : ''} Schätzung, keine Steuerberatung.</p>${out.map(g => `<h2>${g.t}</h2>${g.note ? `<p>${g.note}</p>` : ''}${g.rows.length ? tab(['Feld', 'Wert', 'Fundstelle'], g.rows.map(x => [x[0], esc(x[1]), x[2] || ''])) : ''}`).join('')}${r.trips.length ? `<h2>Auswärts im Einzelnen</h2>${tab(['Wofür', 'Ab', 'Tage', 'km einfach', 'Fahrt', 'Verpflegung', 'Kosten', 'Erstattet'], r.trips.map(x => [esc(x.t.name), dd(x.t.date), x.t.n, String(x.t.km).replace('.', ','), plain(x.drive), plain(x.meal), plain(x.other), plain(x.back)]))}` : ''}${items.length ? `<h2>Buchungen im Einzelnen</h2>${tab(['Datum', 'Zählt mit', 'Wofür', 'Bereich', 'Bezahlt', 'Beleg'], items.map(i => [dd(i.t.date), plain(i.v), esc(i.t.note), TAX[i.k].name, plain(i.t.amount), i.files.map(link).join('<br>')]))}` : ''}${own.length ? `<h2>Unterlagen</h2>${tab(['Name', 'Datei'], own.map(([a, f]) => [esc(a), f ? link(f) : 'fehlt']))}` : ''}</html>`;
+  const html = real(() => `<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Steuermappe ${y}</title><style>body{font:16px/1.45 system-ui,sans-serif;color:#20281a;max-width:820px;margin:32px auto;padding:0 18px}h1{color:#364328}h2{margin:34px 0 6px;font-size:20px}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid #d5dac6;vertical-align:top}td:nth-child(2),th:nth-child(2){font-variant-numeric:tabular-nums}p{color:#555f45}</style><h1>Steuermappe ${y}</h1><p>Erstellt am ${dLong(today())} mit Monatsblick. Beträge in Euro. ${r.pay ? `Geschätzte ${r.refund >= 0 ? 'Erstattung' : 'Nachzahlung'}: ${eur0(Math.abs(r.refund))}.` : ''} Schätzung, keine Steuerberatung.</p>${out.map(g => `<h2>${g.t}</h2>${g.note ? `<p>${g.note}</p>` : ''}${g.rows.length ? tab(['Feld', 'Wert', 'Fundstelle'], g.rows.map(x => [x[0], esc(x[1]), x[2] || ''])) : ''}`).join('')}${r.trips.length ? `<h2>Auswärts im Einzelnen</h2>${tab(['Wofür', 'Ab', 'Tage', 'km einfach', 'Fahrt', 'Verpflegung', 'Kosten', 'Erstattet'], r.trips.map(x => [esc(x.t.name), dd(x.t.date), x.t.n, String(x.t.km).replace('.', ','), plain(x.drive), plain(x.meal), plain(x.other), plain(x.back)]))}` : ''}${items.length ? `<h2>Buchungen im Einzelnen</h2>${tab(['Datum', 'Zählt mit', 'Wofür', 'Bereich', 'Bezahlt', 'Beleg'], items.map(i => [dd(i.t.date), plain(i.v), esc(i.t.note), TAX[i.k].name, plain(i.t.amount), i.files.map(link).join('<br>')]))}` : ''}${own.length ? `<h2>Unterlagen</h2>${tab(['Name', 'Datei'], own.map(([a, f]) => [esc(a), f ? link(f) : 'fehlt']))}` : ''}</html>`);
   const q = s => '"' + String(s).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"';
   files.unshift([`Steuermappe ${y}.html`, html], ['Buchungen.csv', '\ufeffDatum;Bereich;Text;Bezahlt;Zählt mit;Beleg\r\n' + items.map(i => [dd(i.t.date), q(TAX[i.k].name), q(i.t.note), plain(i.t.amount), plain(i.v), q(i.files.join(', '))].join(';')).join('\r\n')]);
   if (await give(`steuermappe-${y}.zip`, zip(files), 'application/zip')) toast(miss ? `Steuermappe erstellt, ${miss} ${miss === 1 ? 'Beleg fehlt' : 'Belege fehlen'} auf diesem Gerät` : 'Steuermappe erstellt');
@@ -1091,18 +1206,21 @@ function taxFields() {
   return `<details id="taxD" ${F.tax ? 'open' : ''}><summary><span id="taxSum">Steuer und Beleg</span></summary>
   <label><span>Für die Steuer</span><select name="taxk" data-sel="${sel}"></select></label><p class="sub" id="taxHint"></p>
   <div id="taxX"><div class="two" id="taxShare">${numIn('share', 'Beruflicher Anteil in %', t?.share ?? '', '100')}<label id="taxYears"><span>Verteilen auf</span><select name="years">${[[1, 'gar nicht, Computer'], [3, '3 Jahre'], [5, '5 Jahre'], [7, '7 Jahre'], [8, '8 Jahre'], [10, '10 Jahre'], [13, '13 Jahre, Möbel']].map(([v, n]) => `<option value="${v}" ${v === (t?.years || 1) ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div><div id="taxLabor">${moneyIn('labor', 'Davon Arbeitskosten in €', t?.labor)}</div></div>
+  ${F.mode === 'extra' ? '' : `<label class="chk" id="backL"><input type="checkbox" name="back" ${e && e.amount < 0 && (saved ? isBack(S, e) : S.backs[norm(e.name)]) ? 'checked' : ''}><span class="t">Bekomme ich vom Arbeitgeber erstattet</span></label>`}
   ${F.mode === 'rec' ? '' : '<div id="docs"></div><button type="button" class="btn sec" data-a="doc-add">Beleg fotografieren oder wählen</button>'}</details>`;
 }
 /* Zeigt nur die Felder, die zur gewählten Art passen. */
 function taxSync() {
-  const f = $('#entry'), s = f?.taxk; if (!s) return;
+  bonusSync(); const f = $('#entry'), s = f?.taxk; if (!s) return;
   const inc = F.inc, cur = s.value || s.dataset.sel, note = f.note.value, amount = parseAmount(f.amount.value) || 0, probe = { date: f.date.value || today(), note, amount: inc ? 1 : -1 }, hit = taxOf(S, probe), g = hit || guessTax(note, inc ? 1 : -1);
   const extra = F.mode === 'extra', autoT = extra ? (g ? `${TAX[g.k].name}, erkannt` : 'bitte wählen') : hit ? `${TAX[hit.k].name}, automatisch` : g && !Object.hasOwn(S.tax.rules, norm(note)) ? 'App fragt später nach' : 'nicht relevant';
   s.innerHTML = `<option value="auto">${autoT}</option>${extra ? '' : '<option value="nein">Nicht absetzbar</option>'}${Object.entries(TAX).filter(([, t]) => extra || !!t.inc === !!inc).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('')}`;
   s.value = cur; if (s.selectedIndex < 0) s.value = 'auto'; delete s.dataset.sel;
   const k = s.value === 'auto' ? (extra ? g?.k : hit?.k) : s.value === 'nein' ? null : s.value, own = (extra || s.value !== 'auto') && k && F.mode !== 'rec';
-  $('#taxSum').textContent = k ? `Steuer: ${TAX[k].name}` : F.docs?.length ? (F.docs.length === 1 ? '1 Beleg gespeichert' : `${F.docs.length} Belege gespeichert`) : 'Steuer und Beleg';
-  $('#taxHint').textContent = k ? TAX[k].hint + (k === 'arbeitsmittel' && amount > FLAT.gwg ? ' Über 952 € wird der Preis auf mehrere Jahre verteilt, außer bei Computern und Zubehör.' : '') : g && s.value === 'auto' && !extra ? `Könnte ${TAX[g.k].name} sein.` : '';
+  if (f.back) { $('#backL').hidden = inc; if (F.mode === 'new' && !F.touched.back) f.back.checked = S.backs[norm(note)] ?? false; }
+  const back = !inc && !!f.back?.checked;
+  $('#taxSum').textContent = back ? 'Wird erstattet' : k ? `Steuer: ${TAX[k].name}` : F.docs?.length ? (F.docs.length === 1 ? '1 Beleg gespeichert' : `${F.docs.length} Belege gespeichert`) : inc || extra ? 'Steuer und Beleg' : 'Steuer, Beleg, Erstattung';
+  $('#taxHint').textContent = back && k ? (k === 'oepnv' ? 'Die Erstattung zieht die App beim Arbeitsweg ab, sobald sie da ist.' : 'Zählt nicht für die Steuer, weil du das Geld zurückbekommst.') : k ? TAX[k].hint + (k === 'arbeitsmittel' && amount > FLAT.gwg ? ' Über 952 € wird der Preis auf mehrere Jahre verteilt, außer bei Computern und Zubehör.' : '') : g && s.value === 'auto' && !extra ? `Könnte ${TAX[g.k].name} sein.` : '';
   $('#taxShare').hidden = !own || !['wk', 'other'].includes(TAX[k].grp); $('#taxYears').hidden = k !== 'arbeitsmittel' || amount <= FLAT.gwg; $('#taxLabor').hidden = !own || !['handwerk', 'haushalt'].includes(k);
 }
 function readTax(f) {
@@ -1148,7 +1266,7 @@ const A_TAX = {
   'tax-tripdel': () => { const id = F.trip; close(); change('Gelöscht', () => { S.tax.trips = S.tax.trips.filter(t => t.id !== id); }); },
   'tax-cap': capSheet, 'tax-cat': catSheet, 'tax-calc': calcSheet, 'tax-elster': elsterSheet, 'tax-zip': taxZip, 'tax-add': () => { const y = taxY(); entry({ mode: 'extra', tax: true, date: y === +today().slice(0, 4) ? today() : `${y}-12-31` }); $('#entry').note.focus(); },
   'edit-extra': v => { const t = S.tax.extra.find(t => t.id === v); entry({ mode: 'extra', tax: true, obj: { ...t }, note: t.note, amount: t.amount, date: t.date }); }, 'tax-go': () => { UI.ty = null; A.tab('tax'); },
-  copy: async v => { try { await navigator.clipboard.writeText(v); toast(`${v} kopiert`); } catch { toast('Kopieren geht hier nicht.'); } },
+  copy: async v => { try { await navigator.clipboard.writeText(v); toast(HIDE ? 'Kopiert' : `${v} kopiert`); } catch { toast('Kopieren geht hier nicht.'); } },
   'doc-add': () => pickDocs(l => { if (!F) return; F.docs.push(...l); drawDocs(); taxSync(); }), 'doc-view': viewDoc, 'doc-del': v => { F.docs = F.docs.filter(d => d.id !== v); drawDocs(); taxSync(); },
   'doc-year': v => { const y = taxY(), have = (S.tax.years[y]?.docs || []).filter(d => d.name === v); if (v && have.length) return docYearSheet(v); pickDocs(l => change('Unterlage gespeichert', () => { const o = Y(y); (o.docs ||= []).push(...l.map(d => ({ id: d.id, name: v || d.name }))); })); },
   'doc-more': v => pickDocs(l => { close(); change('Unterlage gespeichert', () => { Y(taxY()).docs.push(...l.map(d => ({ id: d.id, name: v }))); }); }),
@@ -1175,10 +1293,121 @@ function taxHints() {
   if (y < +T.slice(0, 4) && T.slice(5) >= '03-01' && !rec.done && (rec.pay || S.tax.way) && !S.dismissed['erkl:' + y]) out.push(h('erkl:' + y, 'tax', `Deine Steuererklärung <b>${y}</b> ist noch offen${r.pflicht && T <= r.pflicht ? `. Mit Abgabepflicht gilt der ${dLong(r.pflicht)}` : ''}.`, 'Steuer öffnen', 'tax-go'));
   return out;
 }
+/* Oberfläche Sonderzahlungen, offene Erstattungen und verborgene Beträge. Die Regeln stehen in sonder.js. */
+const mShort = ym => { const s = df({ month: 'short' })(ym + '-15'); return ym.slice(0, 4) === today().slice(0, 4) ? s : `${s} ${ym.slice(0, 4)}`; };
+const span = (a, b) => !a && !b ? '' : !b || a === b ? mName(a || b) : !a ? `bis ${mName(b)}` : a.slice(0, 4) === b.slice(0, 4) ? `${df({ month: 'long' })(a + '-15')} bis ${mName(b)}` : `${mName(a)} bis ${mName(b)}`;
+const nPay = n => n === 1 ? '1 Zahlung' : `${n} Zahlungen`;
+
+/* ---- Beträge verbergen: ein Sichtschutz, keine Sperre ---- */
+const eyeBtn = () => `<button class="ib" data-a="hide" aria-pressed="${HIDE}" aria-label="${HIDE ? 'Beträge zeigen' : 'Beträge verbergen'}">${ic(HIDE ? 'eyeoff' : 'eye')}</button>`;
+const headBtns = () => `<div class="hbtn">${eyeBtn()}<button class="ib" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></div>`;
+const hideStart = () => { HIDE = !!(S.settings.still || S.settings.stillStart); };
+/* Dateien enthalten immer die echten Beträge. */
+const real = fn => { const h = HIDE; HIDE = false; try { return fn(); } finally { HIDE = h; } };
+/* Zurück in der App: wieder verbergen. Offene Eingaben bleiben, reine Anzeigen schließen sich, weil ihre Beträge schon dastehen. */
+function hideAgain() { if (HIDE || !S.settings.stillStart || !S.settings.onboarded) return; HIDE = true; save(); if (D().open && !$('form', D())) close(); render(); }
+const hideSettings = () => `<section><h2>Beträge verbergen</h2><p class="sub">Mit dem Auge oben rechts machst du alle Beträge unkenntlich, zum Beispiel unterwegs oder wenn du die App jemandem zeigst. Das ist ein Sichtschutz, keine Sperre: Ein Tipp zeigt sie wieder.</p><label class="chk"><input type="checkbox" id="stillStart" ${S.settings.stillStart ? 'checked' : ''}><span class="t">Beim Öffnen immer verbergen</span></label></section>`;
+
+/* ---- Felder im Blatt „Eintragen“ ---- */
+const monthOpts = v => { const l = Array.from({ length: 26 }, (_, i) => shiftMonth(cur(), 1 - i)); if (v && !l.includes(v)) l.push(v); return `<option value="">offen</option>${l.map(m => `<option value="${m}" ${m === v ? 'selected' : ''}>${df({ month: 'long', year: 'numeric' })(m + '-15')}</option>`).join('')}`; };
+const salaryOf = () => S.rec.find(r => r.cat === 'gehalt' && r.freq === 'm1' && !r.until);
+function bonusFields() {
+  if (!['new', 'tx'].includes(F.mode) || F.goal) return '';
+  const b = F.bon || F.obj?.bonus, pay = F.mode === 'new' && salaryOf();
+  return `<details id="bonD" hidden><summary><span id="bonSum">Sonderzahlung vom Arbeitgeber</span></summary>
+  <label><span>Art</span><select name="bonk" data-sel="${b ? b.k : F.kind || (F.obj ? 'nein' : 'auto')}"></select></label><p class="sub" id="bonHint" style="margin-top:6px"></p>
+  <div id="bonX"><div class="two"><label><span>Für die Zeit ab</span><select name="bfrom">${monthOpts(b?.from)}</select></label><label><span>bis</span><select name="bto">${monthOpts(b?.to)}</select></label></div><p class="calc" id="bonOut"></p>
+  <label id="bonTax"><span>Versteuert</span><select name="btax">${Object.entries(BTAX).map(([k, t]) => `<option value="${k}" ${k === b?.tax ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+  <div id="bonG">${moneyIn('bgross', 'Brutto laut Abrechnung in €, freiwillig', b?.gross)}</div>
+  ${pay ? `<label class="chk" id="bonPay"><input type="checkbox" name="bpay"><span class="t">Darin steckt auch mein normales Gehalt (${eur(pay.amount)})</span></label>` : ''}
+  <label><span>Notiz</span><input name="memo" maxlength="200" autocomplete="off" value="${esc(b?.memo)}" placeholder="z. B. halbes Monatsgehalt laut Tarif"></label></div></details>`;
+}
+/* Erstattete Zahlungen zu dieser Art. Beim Ändern zählen die eigenen wieder als offen. */
+const bonusPool = k => claimPool({ ...S, tx: S.tx.filter(t => t.id !== F.obj?.id) }, k, today(), F.claim);
+function bonusPick(f, k) {
+  if (!BONUS[k].back) return [];
+  const old = F.obj?.bonus; if (old?.k === k && old.refs && !F.touched.bfrom && !F.touched.bto) return S.tx.filter(t => old.refs.includes(t.id));
+  return claimIn(bonusPool(k), f.bfrom.value, f.bto.value);
+}
+const bonusNet = f => { const a = parseAmount(f.amount.value) || 0, r = f.bpay?.checked && !$('#bonPay').hidden ? salaryOf()?.amount || 0 : 0; return a - r; };
+function bonusSync() {
+  const d = $('#bonD'), f = $('#entry'); if (!d) return;
+  d.hidden = !F.inc || !!f.freq?.value; F.bk = null; if (d.hidden) return;
+  const s = f.bonk, cur = s.value || s.dataset.sel, g = guessBonus(f.note.value), T = f.date.value || today();
+  s.innerHTML = `<option value="auto">${g ? `${BONUS[g].name}, erkannt` : 'keine Sonderzahlung'}</option>${g ? '<option value="nein">keine Sonderzahlung</option>' : ''}${Object.entries(BONUS).map(([k, b]) => `<option value="${k}">${b.name}</option>`).join('')}`;
+  s.value = cur; if (s.selectedIndex < 0) s.value = 'auto'; delete s.dataset.sel;
+  const k = F.bk = s.value === 'auto' ? g : s.value === 'nein' ? null : s.value;
+  $('#bonSum').textContent = k ? BONUS[k].name : 'Sonderzahlung vom Arbeitgeber'; $('#bonX').hidden = !k; $('#bonHint').textContent = k ? BONUS[k].hint : '';
+  if (!k) return;
+  if (!F.bonOpen) { F.bonOpen = 1; d.open = true; }
+  if (F.bonK !== k) { if (F.bonK || !(F.bon || F.obj?.bonus)) f.btax.value = BONUS[k].tax; F.bonK = k; if (!F.touched.cat) f.cat.value = bonusCat(k); }
+  const way = BONUS[k].tax === 'weg', tax = way ? f.btax.value : BONUS[k].tax, a = parseAmount(f.amount.value) || 0, y = T.slice(0, 4);
+  $('#bonTax').hidden = !way; $('#bonG').hidden = tax !== 'lohn'; if (way && tax !== 'weg') $('#bonHint').textContent = tax === 'lohn' ? 'Zählt wie Gehalt und steckt im Brutto deiner Abrechnung.' : 'Hat keine Folgen für deine Steuererklärung.';
+  if ($('#bonPay')) $('#bonPay').hidden = tax !== 'lohn' || a <= salaryOf().amount;
+  if (tax === 'lohn') { const net = bonusNet(f), est = net > 0 ? bonusGross(S, y, net, bonusYear({ ...S, tx: S.tx.filter(t => t.id !== F.obj?.id && t.date <= T) }, y).gross) : null; f.bgross.placeholder = est ? `geschätzt ${shy(Math.round(est / 100) * 100)}` : 'sonst schätzt die App es'; }
+  /* Der Zeitraum folgt dem Betrag, bis man ihn selbst ändert. */
+  if (BONUS[k].back && !F.touched.bfrom && !F.touched.bto && !F.obj?.bonus?.refs && !F.bon) { const p = bonusPool(k), l = p.items.length ? claimFit(p, a) : []; f.bfrom.value = l[0]?.date.slice(0, 7) || ''; f.bto.value = l.at(-1)?.date.slice(0, 7) || ''; }
+  const l = bonusPick(f, k), sum = -l.reduce((x, t) => x + t.amount, 0), out = $('#bonOut'); out.hidden = !l.length;
+  out.innerHTML = l.length ? `Deckt ${nPay(l.length)}, zusammen <b>${eur(sum)}</b>.${a && a !== sum ? ` Du bekommst ${eur(Math.abs(sum - a))} ${a < sum ? 'weniger' : 'mehr'}.` : ''}` : '';
+}
+/* Zusatz für die Buchung oder null. amount ist der Teil ohne das normale Gehalt. */
+function readBonus(f, amount) {
+  const k = $('#bonD') && !$('#bonD').hidden ? F.bk : null; if (!k) return null;
+  const tax = BONUS[k].tax === 'weg' ? f.btax.value : BONUS[k].tax, net = bonusNet(f), gross = tax === 'lohn' ? readAmt(f.bgross.value) : null, memo = f.memo.value.trim(); let from = f.bfrom.value, to = f.bto.value; if (from && to && from > to) [from, to] = [to, from];
+  if (Number.isNaN(gross)) return { err: 'Prüfe das Brutto, zum Beispiel 1.500.' }; if (gross && gross < net) return { err: 'Das Brutto kann nicht kleiner sein als der Betrag auf deinem Konto.' };
+  const refs = bonusPick(f, k).map(t => t.id);
+  return { amount: net, cut: amount - net, bonus: { k, tax, ...(gross ? { gross } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}), ...(memo ? { memo } : {}), ...(refs.length ? { refs } : {}) } };
+}
+/* Was beim Sperren mitten in der Eingabe erhalten bleibt. */
+const bonusDraft = f => F.bk ? { k: F.bk, tax: f.btax.value, gross: parseAmount(f.bgross.value), from: f.bfrom.value, to: f.bto.value, memo: f.memo.value } : null;
+/* Wer eine Erstattung einträgt, bekommt diese Ausgabe offenbar erstattet. Die App merkt sich das. */
+const learnBack = b => { for (const id of b?.refs || []) { const n = norm(S.tx.find(t => t.id === id)?.note); if (isTicket(n)) S.backs[n] ??= true; } };
+
+/* ---- Startseite ---- */
+function claimBlock() {
+  const l = claims(S, today()); if (!l.length) return '';
+  return `<section><div class="hd"><h2>Bekommst du noch</h2><span class="sub">${eur(l.reduce((a, c) => a + c.expect, 0))}</span></div><ul class="list">${l.map(c => `<li><button class="row" data-a="claim" data-v="${esc(c.key)}">${tile(c.k === 'ticket' ? 'mobil' : 'einnahme')}<span class="m"><b>${esc(c.name)}</b><small>${nPay(c.items.length)}${c.items.length > 1 ? ` seit ${mName(c.from)}` : ` vom ${dShort(c.items[0].date)}`}${c.next && !c.late ? `, kommt etwa im ${mName(c.next)}` : ''}</small></span>${signed(c.expect)}</button></li>`).join('')}</ul></section>`;
+}
+function claimSheet(key) {
+  const c = claims(S, today()).find(c => c.key === key); if (!c) return close();
+  F = { claimKey: key };
+  sheet(esc(c.name), `<p class="sub">${nPay(c.items.length)}, zusammen ${eur(c.sum)}.${c.expect !== c.sum ? ` Beim letzten Mal kam nur ein Teil, deshalb rechnet die App mit ${eur(c.expect)}.` : ''}${c.next ? ` Nach dem Abstand vom letzten Mal kommt das Geld etwa im ${mName(c.next)}.` : ''} In „Noch frei“ zählt es erst, wenn es da ist.</p><button class="btn" data-a="claim-in">Ist angekommen</button>
+  <section><div class="hd"><h2>Offene Zahlungen</h2></div><ul class="list">${c.items.map(t => `<li class="pair"><button class="row" data-a="edit-tx" data-v="${t.id}"><span class="m"><b>${dLong(t.date)}</b></span><span class="a">${eur(-t.amount)}</span></button><button class="link" data-a="claim-drop" data-v="${t.id}" aria-label="Zahlung vom ${dLong(t.date)} wird nicht erstattet">Zählt nicht</button></li>`).join('')}</ul></section>
+  <button class="btn sec" data-a="back-set" data-v="${esc(key)}">Wird nicht mehr erstattet</button>`);
+}
+function bonusHints(h) {
+  const T = today(), now = T.slice(0, 7), l = [];
+  for (const { key, name } of backAsk(S).slice(0, 1)) l.push(`<div class="hint"><div class="m">${tile('mobil', 'messing')}<p>Bekommst du <b>${esc(name)}</b> vom Arbeitgeber erstattet? Dann zählt die App mit, wie viel noch offen ist.</p></div><div class="acts"><button class="do" data-a="back-set" data-v="${esc(key)}" data-k="1">Ja</button><button class="do" data-a="back-set" data-v="${esc(key)}">Nein</button></div></div>`);
+  for (const c of claims(S, T)) { const id = `offen:${c.key}:${now}`; if (c.late && !S.dismissed[id]) l.push(h(id, tile('mobil', 'rot'), `Die Erstattung für <b>${esc(c.name)}</b> ist überfällig. Offen sind <b>${eur(c.expect)}</b> seit ${mName(c.from)}.`, `<button class="do" data-a="claim" data-v="${esc(c.key)}">Ansehen</button>`)); }
+  for (const x of bonusNext(S, T)) { const id = `bonus:${x.k}:${x.ym}`; if (x.ym <= now && (x.ym < now || T.slice(8) >= x.last.slice(8)) && !S.dismissed[id]) l.push(h(id, tile('gehalt', 'messing'), `<b>${esc(x.name)}</b> war im ${mName(x.ym)} zu erwarten. Ist das Geld da?`, `<button class="do" data-a="bonus-new" data-v="${x.k}">Eintragen</button>`)); }
+  const t = S.tx.filter(t => t.bonus?.tax === 'lohn' && t.amount >= 10000 && t.date <= T && daysBetween(t.date, T) <= 10 && !S.dismissed['spar:' + t.id]).pop();
+  if (t) l.push(h('spar:' + t.id, tile('sparen', 'oliv'), `<b>${esc(t.note || BONUS[t.bonus.k].name)}</b> ist da: ${eur(t.amount)}. Willst du einen Teil zurücklegen?`, S.goals.length ? S.goals.slice(0, 2).map(g => `<button class="do" data-a="bonus-save" data-v="${g.id}">${esc(g.name)}</button>`).join('') : '<button class="do" data-a="goal">Sparziel anlegen</button>'));
+  return l;
+}
+
+/* ---- Verträge: alle Sonderzahlungen mit Zeitraum und Notiz ---- */
+function bonusBlock() {
+  const T = today(), y = T.slice(0, 4), l = S.tx.filter(t => t.bonus && t.date <= T).sort((a, b) => a.date < b.date ? 1 : -1), next = bonusNext(S, T).filter(x => x.ym >= T.slice(0, 7) && monthGap(T, x.ym) <= 6), sum = l.filter(t => t.date.slice(0, 4) === y).reduce((a, t) => a + t.amount, 0);
+  const row = t => `<li><button class="row" data-a="edit-tx" data-v="${t.id}">${tile(BONUS[t.bonus.k].tax === 'weg' ? 'mobil' : 'gehalt')}<span class="m"><b>${esc(t.note || BONUS[t.bonus.k].name)}</b><small>${[dShort(t.date) + (t.date.slice(0, 4) === y ? '' : ` ${t.date.slice(0, 4)}`), span(t.bonus.from, t.bonus.to) && `für ${span(t.bonus.from, t.bonus.to)}`].filter(Boolean).join(', ')}${t.bonus.memo ? `<br>${esc(t.bonus.memo)}` : ''}</small></span>${signed(t.amount)}</button></li>`;
+  return `<section><div class="hd"><h2>Sonderzahlungen</h2>${sum ? `<span class="sub">${eur(sum)} in ${y}</span>` : ''}</div>${l.length || next.length ? `<ul class="list">${next.map(x => `<li><button class="row" data-a="bonus-new" data-v="${x.k}">${tile('gehalt', 'stein')}<span class="m"><b>${esc(x.name)}</b><small>erwartet im ${mName(x.ym)}, zählt noch nicht mit</small></span><span class="a sub">etwa ${eur0(x.amount)}</span></button></li>`).join('')}${l.slice(0, 12).map(row).join('')}</ul>` : '<p class="sub">Weihnachtsgeld, Bonus, Fahrtkosten oder Erstattungen. Die App merkt sich, wofür das Geld war, und rechnet es in der Steuer mit.</p>'}
+  <div class="chips wrap">${Object.entries(BONUS).map(([k, b]) => `<button data-a="bonus-new" data-v="${k}">${b.name}</button>`).join('')}</div></section>`;
+}
+const backNote = t => !(t.amount < 0 && isBack(S, t)) ? '' : S.tx.some(x => x.bonus?.refs?.includes(t.id)) ? ', erstattet' : ', wird erstattet';
+const newBonus = (k, o) => entry({ inc: true, cat: bonusCat(k), note: k === 'sonst' ? '' : BONUS[k].name, kind: k, filled: true, touched: { inc: 1 }, ...o });
+
+const A_SONDER = {
+  hide: () => { HIDE = !HIDE; save(); render(); },
+  claim: claimSheet,
+  'claim-in': () => { const c = claims(S, today()).find(c => c.key === F.claimKey); newBonus(c.k, { note: `Erstattung ${c.name}`, amount: c.expect, claim: c.key }); },
+  'claim-drop': v => { const key = F.claimKey; change('Zählt nicht mehr mit', () => { S.tx.find(t => t.id === v).back = false; }); claimSheet(key); },
+  'back-set': (v, b) => { const yes = !!b.dataset.k; if (D().open) close(); change(yes ? 'Die App zählt ab jetzt mit' : 'Gemerkt', () => { S.backs[v] = yes; if (!yes) for (const t of S.tx) if (norm(t.note) === v && t.back) delete t.back; }); },
+  'bonus-new': v => { newBonus(v); $('#entry').amount.focus(); },
+  'bonus-save': v => { const g = S.goals.find(g => g.id === v); entry({ goal: g.id, note: g.name }); $('#entry').amount.focus(); }
+};
 /* Oberfläche Vermögen. Die Werte berechnet vermoegen.js. */
 const LOOK = { giro: ['gehalt', '#5b6b40'], tag: ['sparen', '#3f7d74'], depot: ['stat', '#cf9f43'], krypto: ['cube', '#98683f'], rente: ['vers', '#8fa365'], bar: ['einnahme', '#b98a35'], immo: ['wohnen', '#6d7263'], sach: ['mobil', '#b0713f'], leih: ['rec', '#858b74'], ziel: ['sparen', '#6fa095'], schuld: ['gehalt', '#6d7263'] };
 const ktile = k => `<span class="tile" style="--c:${LOOK[k][1]}">${ic(LOOK[k][0])}</span>`;
-const plus = v => `${v > 0 ? '+' : ''}${eur0(v)}`;
+const plus = v => `${v > 0 && !HIDE ? '+' : ''}${eur0(v)}`;
 function vWealth() {
   const T = today(), l = wealthAt(S, T), sum = total(l), mon = addDays(`${T.slice(0, 7)}-01`, -1), yr = `${+T.slice(0, 4) - 1}-12-31`, cm = wealthChange(S, mon, T), cy = wealthAt(S, yr).some(x => x.kind !== 'ziel') ? wealthChange(S, yr, T) : null, hist = wealthHistory(S, T, 24), good = l.filter(x => x.v >= 0 && x.kind !== 'schuld').sort((a, b) => b.v - a.v), debt = l.filter(x => !good.includes(x)), stale = staleAssets(S, T);
   const kinds = Object.entries(good.reduce((o, x) => (o[x.kind] = (o[x.kind] || 0) + x.v, o), {})).filter(k => k[1] > 0).sort((a, b) => b[1] - a[1]), pos = kinds.reduce((a, k) => a + k[1], 0), loose = S.rec.filter(r => r.cat === 'sparen' && !r.goal && !r.until && !S.assets.some(a => a.feed === r.id));
@@ -1212,7 +1441,7 @@ function assetSheet(id, kind, feed) {
 }
 function allSheet() {
   const T = today(), l = S.assets.filter(a => assetValue(S, a, T) !== null);
-  sheet('Werte aktualisieren', `<form id="allF" class="f"><p class="sub">Trag nur ein, was sich geändert hat. Bei Posten mit Stückzahl genügt der Kurs.</p>${l.map(a => { const v = Math.abs(assetValue(S, a, T)); return `<label class="two mid"><span class="t">${esc(a.name)}${a.qty ? `<small>${qtyText(a.qty)} Stück, Kurs</small>` : ''}</span><input name="v_${a.id}" inputmode="decimal" autocomplete="off" placeholder="${plain(a.qty ? Math.round(v / a.qty) : v)}"></label>`; }).join('')}${ERR}<button class="btn">Speichern</button></form>`);
+  sheet('Werte aktualisieren', `<form id="allF" class="f"><p class="sub">Trag nur ein, was sich geändert hat. Bei Posten mit Stückzahl genügt der Kurs.</p>${l.map(a => { const v = Math.abs(assetValue(S, a, T)); return `<label class="two mid"><span class="t">${esc(a.name)}${a.qty ? `<small>${qtyText(a.qty)} Stück, Kurs</small>` : ''}</span><input name="v_${a.id}" inputmode="decimal" autocomplete="off" placeholder="${shy(a.qty ? Math.round(v / a.qty) : v)}"></label>`; }).join('')}${ERR}<button class="btn">Speichern</button></form>`);
 }
 const setVal = (a, d, v) => { a.vals = [...a.vals.filter(x => x.d !== d), { d, v }].sort((x, y) => x.d < y.d ? -1 : 1); };
 const A_WEALTH = {
@@ -1271,7 +1500,7 @@ async function lockOff() {
 }
 async function lock() {
   if (!DEK || LOCKED) return;
-  const f = $('#entry'), key = DEK, d = f && F && ['new', 'extra'].includes(F.mode) ? JSON.stringify({ ...F, note: f.note.value, amount: parseAmount(f.amount.value), date: f.date.value, cat: f.cat?.value || '', freq: f.freq?.value || '', taxk: f.taxk?.value, q: $('#q')?.value || '' }) : null;
+  const f = $('#entry'), key = DEK, d = f && F && ['new', 'extra'].includes(F.mode) ? JSON.stringify({ ...F, note: f.note.value, amount: parseAmount(f.amount.value), date: f.date.value, cat: f.cat?.value || '', freq: f.freq?.value || '', taxk: f.taxk?.value, backv: f.back?.checked, bon: $('#bonD') && bonusDraft(f), q: $('#q')?.value || '' }) : null;
   LOCKED = true; await WRITING; DRAFT = d && await sealText(key, d);
   DEK = null; NEXT = null; S = freshState(); undo = null; READY = null; DOCCB = null; ASK = null; PASS = null; UI = { tab: 'home', ym: null, q: '', cat: '', stat: null };
   for (const x of $$('dialog')) if (x.open) x.close(); D().innerHTML = ''; $('#view img').removeAttribute('src'); F = null; $('#toast').hidden = true; $('#toast').innerHTML = ''; render(); scrollTo(0, 0);
@@ -1279,9 +1508,9 @@ async function lock() {
 async function unlock(key) {
   const raw = localStorage.getItem(KEY); let text = raw; if (raw && isSealed(raw)) try { text = await openText(key, raw); } catch {}
   if (lockMeta().fails) patchMeta({ fails: 0, until: 0 });
-  DEK = key; LOCKED = false; TOUCHED = Date.now(); if (D().open) close(); S = readState(text, raw); if (raw && !isSealed(raw)) save();
+  DEK = key; LOCKED = false; TOUCHED = Date.now(); if (D().open) close(); S = readState(text, raw); hideStart(); if (raw && !isSealed(raw)) save();
   begin(); convert(true, key).catch(() => {});
-  if (DRAFT) { try { const o = JSON.parse(await openText(key, DRAFT)), pics = o.docs; entry(o); const f = $('#entry'); if (o.q && $('#q')) $('#q').value = o.q; F.touched = o.touched; F.docs = pics || []; if (o.taxk) f.taxk.value = o.taxk; taxSync(); drawDocs(); } catch {} DRAFT = null; }
+  if (DRAFT) { try { const o = JSON.parse(await openText(key, DRAFT)), pics = o.docs; entry(o); const f = $('#entry'); if (o.q && $('#q')) $('#q').value = o.q; F.touched = o.touched; F.docs = pics || []; if (o.taxk) f.taxk.value = o.taxk; if (f.back) f.back.checked = o.backv; taxSync(); drawDocs(); } catch {} DRAFT = null; }
 }
 /* Prüft den Code und merkt sich Fehlversuche, auch über einen Neustart hinweg. */
 async function tryCode(f, code) {
@@ -1380,6 +1609,7 @@ async function back() {
   const away = HID ? Date.now() - HID : 0, m = DEK && lockMeta(); HID = 0; TOUCHED = Date.now();
   /* Kamera, Dateiauswahl und Teilen-Menü zählen nicht als Verlassen, solange sie nicht länger als zehn Minuten offen sind. */
   if (m && away > (Date.now() < HOLD ? 6e5 : m.after * 6e4)) await lock();
+  if (away && Date.now() >= HOLD) hideAgain();
   HOLD = 0; cover(false); if (!LOCKED) wake(); else if (away) faceOpen(true);
 }
 document.addEventListener('visibilitychange', () => document.hidden ? leave() : back());
@@ -1424,8 +1654,10 @@ const KEY = 'monatsblick.v1', PREVIEW = document.documentElement.hasAttribute('d
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }), nf0 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-const eur = c => nf.format((c || 0) / 100).replace('-', '−'), eur0 = c => nf0.format(Math.round((c || 0) / 100) || 0).replace('-', '−');
-const plain = c => (Math.abs(c) / 100).toFixed(2).replace('.', ',');
+/* HIDE: Beträge sind verborgen. Dann steht überall dieselbe Maske, damit auch die Länge nichts verrät. shy ist plain für Platzhalter. */
+let HIDE = false; const MASK = '•••\u00a0€';
+const eur = c => HIDE ? MASK : nf.format((c || 0) / 100).replace('-', '−'), eur0 = c => HIDE ? MASK : nf0.format(Math.round((c || 0) / 100) || 0).replace('-', '−');
+const plain = c => (Math.abs(c) / 100).toFixed(2).replace('.', ','), shy = c => HIDE ? '•••' : plain(c).replace(/,00$/, '');
 const df = o => d => toDate(d).toLocaleDateString('de-DE', o);
 const dShort = d => df({ day: 'numeric', month: 'short' })(d).replace(' ', '\u00a0'), dLong = df({ day: 'numeric', month: 'long', year: 'numeric' }), dDay = df({ weekday: 'long', day: 'numeric', month: 'long' });
 const mName = ym => { const s = df({ month: 'long' })(ym + '-15'); return ym.slice(0, 4) === today().slice(0, 4) ? s : `${s} ${ym.slice(0, 4)}`; };
@@ -1438,6 +1670,7 @@ const P = {
   tax: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6', wealth: 'M4 10h16v10H4zM4 10l2-5h12l2 5M10 13.500h4', cam: 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7', check: 'M5 12l5 5 9-10', cube: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9',
   work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M17 14c2 .5 4 2.500 4 6',
   lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2', home: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', rec: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5', stat: 'M5 20V11M12 20V4M19 20v-6', plus: 'M12 5v14M5 12h14',
+  eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', eyeoff: 'M4 9.500c2 3 4.700 4.500 8 4.500s6-1.500 8-4.500M12 14v3.500M7 13l-1.500 3M17 13l1.500 3',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6L6 18'
 };
 /* Fünf Materialtöne statt einer Farbe je Kategorie. Das Symbol unterscheidet innerhalb der Familie. Rot ist dem Faden vorbehalten. */
@@ -1462,6 +1695,7 @@ function store(text) {
 }
 function save() {
   if (LOCKED) return false;
+  S.settings.still = HIDE;
   if (DEK) { NEXT = JSON.stringify(S); WRITING ||= flush(); return true; }
   if (!PREVIEW && lockMeta()) { location.reload(); return false; }
   return store(JSON.stringify(S));
@@ -1483,6 +1717,7 @@ const cur = () => periodOf(today(), S.settings.startDay), ymNow = () => UI.ym ||
 
 /* ---- Ansichten ---- */
 function render() {
+  document.documentElement.classList.toggle('still', HIDE);
   const on = !LOCKED && S.settings.onboarded; $('nav').hidden = !on;
   $('main').innerHTML = on ? { home: vHome, list: vList, rec: vRec, stat: vStat, wealth: vWealth, tax: vTax }[UI.tab]() : LOCKED ? vLock() : vHello();
   const top = { stat: 'home', rec: 'list' }[UI.tab] || UI.tab;
@@ -1517,8 +1752,8 @@ const fray = (c, t, d) => { const [x, y] = at(c, t)[0][3], q = c[3][0] < c[0][0]
 new ResizeObserver(() => sew()).observe($('main'));
 const demoBar = () => S.settings.demo ? `<div class="demo"><span>Erfundene Beispieldaten</span><button class="link" data-a="clear-demo">Selbst starten</button></div>` : '';
 const monthHead = () => { const p = period(ymNow(), S.settings.startDay);
-  return `${demoBar()}<header class="top"><div class="mon"><button class="ib" data-a="month" data-v="-1" aria-label="Monat zurück">${ic('l')}</button><div><h1>${mName(ymNow())}</h1></div><button class="ib" data-a="month" data-v="1" aria-label="Monat vor">${ic('r')}</button></div><button class="ib" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></header>${S.settings.startDay > 1 ? `<p class="sub">${dShort(p.from)} bis ${dShort(p.to)}</p>` : ''}`; };
-const pageHead = t => `${demoBar()}<header class="top"><h1>${t}</h1><button class="ib" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></header>`;
+  return `${demoBar()}<header class="top"><div class="mon"><button class="ib" data-a="month" data-v="-1" aria-label="Monat zurück">${ic('l')}</button><div><h1>${mName(ymNow())}</h1></div><button class="ib" data-a="month" data-v="1" aria-label="Monat vor">${ic('r')}</button></div>${headBtns()}</header>${S.settings.startDay > 1 ? `<p class="sub">${dShort(p.from)} bis ${dShort(p.to)}</p>` : ''}`; };
+const pageHead = t => `${demoBar()}<header class="top"><h1>${t}</h1>${headBtns()}</header>`;
 
 /* Zwei Ansichten teilen sich je einen Bereich unten. */
 const switcher = l => `<div class="seg two-up">${l.map(([k, t]) => `<button data-a="tab" data-v="${k}" aria-pressed="${UI.tab === k}">${t}</button>`).join('')}</div>`;
@@ -1539,7 +1774,7 @@ function vHome() {
   ${none ? `<section><ul class="list">${[['gehalt', 'Gehalt eintragen', 'Kommt danach jeden Monat von selbst', 'new-rec', 'Gehalt|gehalt'], ['wohnen', 'Miete und Verträge anlegen', 'Werden am Fälligkeitstag eingetragen', 'tab', 'rec'], ['sparen', 'Kontostand eintragen', 'Für die Vorschau der nächsten Wochen', 'balance', ''], ['lebensmittel', 'Erste Ausgabe eintragen', 'Zum Beispiel „12,50 Rewe gestern“', 'add', '']].map(([k, t, d, a, v]) => `<li><button class="row" data-a="${a}" data-v="${v}">${tile(k)}<span class="m"><b>${t}</b><small>${d}</small></span>${ic('r')}</button></li>`).join('')}</ul></section>` : !inc && s.current ? `<button class="btn" data-a="new-rec" data-v="Gehalt|gehalt">Gehalt eintragen</button>` : ''}
   ${hs.length ? `<section><div class="hd"><h2>Hinweise</h2></div>${hs.slice(0, 3).join('')}</section>` : ''}
   ${up.length ? `<section><div class="hd"><h2>Kommt noch</h2><button class="link" data-a="tab" data-v="rec">Alle Verträge</button></div><ul class="list knots">${up.map(({ date, r }) => `<li><button class="row" data-a="edit-rec" data-v="${r.id}"><span class="m"><b>${esc(r.name)}</b><small>${dShort(date)}</small></span>${signed(r.amount)}</button></li>`).join('')}</ul></section>` : ''}
-  ${none ? '' : budgetBlock(s)}${none ? '' : goalBlock()}`;
+  ${s.current ? claimBlock() : ''}${none ? '' : budgetBlock(s)}${none ? '' : goalBlock()}`;
 }
 function homeHints() {
   const h = (id, t, txt, btns) => `<div class="hint"><div class="m">${t}<p>${txt}</p></div><div class="acts">${btns}<button class="link" data-a="dismiss" data-v="${esc(id)}">${btns ? 'Ausblenden' : 'Verstanden'}</button></div></div>`;
@@ -1550,6 +1785,7 @@ function homeHints() {
     if (x.type === 'over') return h(x.id, tile('stat', 'rot'), `Budget für <b>${CATS[x.cat]}</b> um <b>${eur(x.by)}</b> überschritten.`, '');
     return h(x.id, tile('stat', 'rot'), `Bei <b>${CATS[x.cat]}</b> landest du bis Monatsende bei etwa <b>${eur0(x.proj)}</b>. Dein Budget ist ${eur0(x.budget)}.`, '');
   });
+  l.push(...bonusHints(h));
   for (const x of taxHints()) l.push(h(x.id, tile(x.k, 'messing'), x.t, `<button class="do" data-a="${x.a}">${x.b}</button>`));
   const st = S.settings, old = staleAssets(S, today()), oid = 'werte:' + today().slice(0, 7);
   if (old.length && !S.dismissed[oid]) l.push(h(oid, tile('wealth', 'messing'), `${old.length === 1 ? `Der Wert von <b>${esc(old[0].name)}</b> ist` : `<b>${old.length} Werte</b> in deinem Vermögen sind`} älter als einen Monat.`, '<button class="do" data-a="asset-all">Aktualisieren</button>'));
@@ -1567,14 +1803,14 @@ function goalBlock() {
   return `<section class="save"><div class="hd"><h2>Sparziele</h2>${S.goals.length ? '<button class="link" data-a="goal">Neues Ziel</button>' : ''}</div>${S.goals.length ? S.goals.map(g => { const i = goalInfo(S, g, today());
     return `<button class="glas" data-a="goal" data-v="${g.id}">${oJar(i.saved / g.target)}<span><b>${esc(g.name)}</b><span class="z">${eur0(i.saved)}</span> von ${eur0(g.target)}<br><small class="sub">${i.saved >= g.target ? 'Geschafft' : i.done ? `${eur0(i.rate)} ${FREQ[i.rec.freq]}, fertig im ${df({ month: 'long', year: 'numeric' })(i.done)}` : 'Keine feste Rate'}</small></span></button>`; }).join('') : `<div class="glas">${oJar(0)}<p>Leg ein Ziel an, dann füllt sich das Glas mit jeder Rate.</p></div><button class="btn sec" data-a="goal">Sparziel anlegen</button>`}</section>`;
 }
-const signed = a => `<span class="a ${a > 0 ? 'pos' : ''}">${a > 0 ? '+' : ''}${eur(a)}</span>`;
+const signed = a => `<span class="a ${a > 0 ? 'pos' : ''}">${a > 0 && !HIDE ? '+' : ''}${eur(a)}</span>`;
 const rowRec = (r, sub) => `<li><button class="row" data-a="edit-rec" data-v="${r.id}">${tile(r.cat)}<span class="m"><b>${esc(r.name)}</b><small>${sub}</small></span>${signed(r.amount)}</button></li>`;
-const rowTx = t => `<li><button class="row" data-a="edit-tx" data-v="${t.id}">${tile(t.cat)}<span class="m"><b>${esc(t.note || CATS[t.cat])}</b><small>${CATS[t.cat]}${t.auto ? ', automatisch' : ''}</small></span>${signed(t.amount)}</button></li>`;
+const rowTx = t => `<li><button class="row" data-a="edit-tx" data-v="${t.id}">${tile(t.cat)}<span class="m"><b>${esc(t.note || CATS[t.cat])}</b><small>${CATS[t.cat]}${t.auto ? ', automatisch' : ''}${backNote(t)}${span(t.bonus?.from, t.bonus?.to) ? `, für ${span(t.bonus.from, t.bonus.to)}` : ''}</small></span>${signed(t.amount)}</button></li>`;
 
 const KINDS = { fix: ['Fixkosten', t => t.rid && t.amount < 0 && t.cat !== 'sparen'], spent: ['Ohne Fixkosten', t => !t.rid && !INCOME.includes(t.cat) && t.cat !== 'sparen'], saved: ['Gespart', t => t.cat === 'sparen'], income: ['Einnahmen', t => INCOME.includes(t.cat)] };
 function listHtml() {
   const q = norm(UI.q), s = summary(S, ymNow(), today()), f = KINDS[UI.cat];
-  let l = q ? S.tx.filter(t => norm(t.note + ' ' + CATS[t.cat]).includes(q) || plain(t.amount).includes(UI.q.trim())) : s.tx;
+  let l = q ? S.tx.filter(t => norm(`${t.note} ${CATS[t.cat]} ${t.bonus ? `${BONUS[t.bonus.k].name} ${t.bonus.memo || ''}` : ''}`).includes(q) || plain(t.amount).includes(UI.q.trim())) : s.tx;
   if (UI.cat) l = l.filter(f ? f[1] : t => t.cat === UI.cat);
   l = [...l].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.c - a.c);
   const cut = l.slice(0, 300), days = {};
@@ -1596,6 +1832,7 @@ function vRec() {
   const fix = -sum(G[1][1]), have = new Set(S.rec.map(r => r.name)), typ = TYP.filter(t => !have.has(t.split('|')[0]));
   return `${pageHead('Verträge')}${LISTSEG()}${hero(oEnvelope(), '.832,.827', 'Fixkosten im Monat', eur(fix), `<p class="sub">${eur0(fix * 12)} im Jahr. Alles hier trägt die App am Fälligkeitstag selbst ein.</p>`)}
   ${G.filter(g => g[1].length).map(([t, l]) => `<section><div class="hd"><h2>${t}</h2><span class="sub">${eur(Math.abs(sum(l)))} im Monat</span></div><ul class="list">${l.sort((a, b) => Math.abs(perMonth(b)) - Math.abs(perMonth(a))).map(r => rowRec(r, sub(r))).join('')}</ul></section>`).join('')}
+  ${bonusBlock()}
   <section><div class="hd"><h2>Hinzufügen</h2></div><div class="chips wrap">${S.rec.some(r => r.cat === 'gehalt') ? '' : '<button data-a="new-rec" data-v="Gehalt|gehalt">Gehalt</button>'}${typ.map(t => `<button data-a="new-rec" data-v="${t}">${t.split('|')[0]}</button>`).join('')}<button data-a="new-rec" data-v="|">Etwas anderes</button></div></section>
   ${old.length ? `<section><div class="hd"><h2>Beendet</h2></div><ul class="list">${old.map(r => rowRec(r, `beendet am ${dLong(r.until)}`)).join('')}</ul></section>` : ''}`;
 }
@@ -1647,9 +1884,9 @@ function entry(o) {
   F = { mode: 'new', inc: false, note: '', amount: null, cat: '', date: today(), freq: '', touched: {}, ...o };
   const e = F.obj, rec = F.mode === 'rec', r = F.mode === 'tx' && e.rid && S.rec.find(x => x.id === e.rid);
   sheet({ new: 'Eintragen', extra: 'Nur für die Steuer', tx: 'Buchung', rec: e ? 'Vertrag' : 'Vertrag anlegen' }[F.mode], `<form id="entry" style="padding:0" novalidate>
-  ${F.mode === 'new' && !F.goal ? `<input id="q" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="12,50 Rewe gestern" aria-label="Betrag, Text und Datum in einer Zeile"><div class="chips" id="sug"></div>` : ''}
+  ${F.mode === 'new' && !F.goal && !F.filled ? `<input id="q" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="12,50 Rewe gestern" aria-label="Betrag, Text und Datum in einer Zeile"><div class="chips" id="sug"></div>` : ''}
   ${F.mode === 'extra' ? '<p class="sub">Zählt für die Steuer, aber nicht als Ausgabe in deinem Monat.</p>' : ''}${F.goal || F.mode === 'extra' ? '' : `<div class="seg"><button type="button" data-a="inc" data-v="" aria-pressed="${!F.inc}">Ausgabe</button><button type="button" data-a="inc" data-v="1" aria-pressed="${F.inc}">Einnahme</button></div>`}
-  <div class="two"><label><span>Betrag in €</span><input name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${F.amount ? plain(F.amount) : ''}"></label>
+  <div class="two"><label><span>Betrag in €</span><input class="amt" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${F.amount ? plain(F.amount) : ''}"></label>
   <label><span>${rec ? 'Nächste Zahlung' : 'Datum'}</span><input name="date" type="date" value="${F.date}"></label></div>
   <label><span>${rec ? 'Name' : 'Wofür'}</span><input name="note" autocomplete="off" maxlength="80" value="${esc(F.note)}"></label>
   ${F.goal || F.mode === 'extra' ? '' : `<label><span id="catLab">Kategorie</span><select name="cat">${catOpts(F.inc, F.cat || (F.inc ? 'gehalt' : 'sonst'))}</select></label>`}
@@ -1657,10 +1894,10 @@ function entry(o) {
   ${rec ? `<div id="ext"><div class="two"><label><span>Laufzeit bis</span><input name="end" type="date" value="${e?.end || ''}"></label><label><span>Kündigungsfrist</span><select name="notice">${[0, 1, 2, 3, 6].map(m => `<option value="${m}" ${m === (e?.notice ?? 1) ? 'selected' : ''}>${m ? m + (m === 1 ? ' Monat' : ' Monate') : 'keine'}</option>`).join('')}</select></label></div>
   <label><span>Verlängert sich danach um</span><select name="renew">${[[0, 'gar nicht oder unbekannt'], [1, '1 Monat'], [12, '1 Jahr'], [24, '2 Jahre']].map(([v, t]) => `<option value="${v}" ${v === (e?.renew || 0) ? 'selected' : ''}>${t}</option>`).join('')}</select></label><p class="sub" style="margin-top:8px">Mit Laufzeit erinnert dich die App 45 Tage vor dem letzten Kündigungstag. Du siehst das beim Öffnen auf der Startseite.</p></div>` : ''}
   ${r ? `<label class="chk"><input type="checkbox" name="carry"><span style="margin:0;color:inherit;font-size:17px">Betrag auch für künftige Zahlungen</span></label><button type="button" class="link" data-a="edit-rec" data-v="${r.id}">Vertrag „${esc(r.name)}“ öffnen</button>` : ''}
-  ${F.goal ? '' : taxFields()}<div id="same"></div><p class="err" role="alert" hidden></p><button class="btn">Speichern</button>
+  ${bonusFields()}${F.goal ? '' : taxFields()}<div id="same"></div><p class="err" role="alert" hidden></p><button class="btn">Speichern</button>
   ${rec && e ? (e.until ? `<button type="button" class="btn sec" data-a="resume">Vertrag fortsetzen</button>` : `<button type="button" class="btn sec" data-a="stop">Vertrag beenden</button>`) : ''}
   ${e ? `<button type="button" class="btn del" data-a="del">Löschen</button>` : ''}</form>`);
-  if (F.mode === 'new' && !F.goal) { suggest(''); $('#q').focus(); }
+  if ($('#q')) { suggest(''); $('#q').focus(); }
   extToggle(); taxSync(); drawDocs();
 }
 const extToggle = () => { const x = $('#ext'); if (x) x.hidden = F.inc; };
@@ -1687,7 +1924,8 @@ function fromQuick() {
 }
 function autoCat(plus) {
   const f = $('#entry'); if (!f?.cat || F.touched.cat) return;
-  const g = guessCat(f.note.value, S.rules), inc = g ? INCOME.includes(g) : plus || (F.touched.inc && F.inc);
+  /* „Erstattung Deutschlandticket“ ist Geld vom Arbeitgeber, „Deutschlandticket“ die Ausgabe. */
+  const own = Object.hasOwn(S.rules, norm(f.note.value)), b = own ? null : plus || (F.touched.inc && F.inc) ? guessBonus(f.note.value) : bonusIncome(f.note.value), g = b ? bonusCat(b) : guessCat(f.note.value, S.rules), inc = g ? INCOME.includes(g) : plus || (F.touched.inc && F.inc);
   if (F.touched.inc && g && inc !== F.inc) return;
   setInc(!!inc, g || (inc ? 'einnahme' : 'sonst'));
   $('#catLab').textContent = g ? 'Kategorie, automatisch erkannt' : 'Kategorie';
@@ -1697,18 +1935,23 @@ function submitEntry(f) {
   const err = !a ? 'Gib einen Betrag ein, zum Beispiel 12,50.' : !validIso(date) ? 'Wähle ein Datum.' : date < '2000-01-01' ? 'Das Datum liegt zu weit zurück.' : mode === 'rec' && !note ? 'Gib dem Vertrag einen Namen.' : '';
   if (err) return showErr(f, err);
   const tx = goal ? { tax: null } : readTax(f), files = F.docs?.length ? [...F.docs] : null; if (tx.err) return showErr(f, tx.err);
-  const extra = { ...(tx.tax ? { tax: tx.tax } : {}), ...(files ? { docs: files } : {}) };
+  const bo = goal ? null : readBonus(f, a); if (bo?.err) return showErr(f, bo.err);
+  const extra = { ...(tx.tax ? { tax: tx.tax } : {}), ...(files ? { docs: files } : {}), ...(bo ? { bonus: bo.bonus } : {}) };
   if (mode === 'extra') {
     const o = { id: e?.id || uid(), date, amount: TAX[tx.tax.k].inc ? a : -a, note: note || TAX[tx.tax.k].name, ...extra };
     close(); UI.ty = Math.max(firstTaxYear, Math.min(+today().slice(0, 4), +date.slice(0, 4)));
     return change('Gespeichert', () => { S.tax.extra = [...S.tax.extra.filter(t => t.id !== o.id), o]; });
   }
-  const cat = goal ? 'sparen' : f.cat.value, amount = INCOME.includes(cat) ? a : -a, freq = f.freq?.value || '', all = f.all?.checked, day = +date.slice(8);
-  let msg = 'Gespeichert', n0 = S.tx.length;
-  change(msg, () => {
+  const cat = goal ? 'sparen' : f.cat.value, amount = INCOME.includes(cat) ? bo?.amount ?? a : -a, freq = f.freq?.value || '', back = !goal && amount < 0 && !!f.back?.checked, nk = norm(note), all = f.all?.checked, day = +date.slice(8);
+  const n0 = S.tx.length;
+  change(bo?.cut ? `Gespeichert, ${eur(bo.cut)} normales Gehalt abgezogen` : 'Gespeichert', () => {
     if (note && mode !== 'rec' && !goal) S.rules[norm(note)] = cat;
     /* Bei Verträgen gilt die Steuerwahl für alle Zahlungen mit diesem Namen. */
     if ((mode === 'rec' || (mode === 'new' && freq)) && note) { if (tx.tax) S.tax.rules[norm(note)] = tx.tax.k; else if (e) delete S.tax.rules[norm(note)]; }
+    /* Erstattung: bei Verträgen für alle Zahlungen, bei einer Buchung nur für diese. */
+    if ((mode === 'rec' || (mode === 'new' && freq)) && nk && (back || Object.hasOwn(S.backs, nk))) S.backs[nk] = back;
+    if (!freq && amount < 0 && back !== (S.backs[nk] ?? false)) extra.back = back;
+    learnBack(bo?.bonus);
     if (mode === 'rec') {
       const x = f.end.value && !F.inc ? { end: f.end.value, notice: +f.notice.value, renew: +f.renew.value } : { end: null, notice: 0, renew: 0 };
       const v = { name: note, amount, cat, freq, next: date, ...x };
@@ -1717,7 +1960,7 @@ function submitEntry(f) {
       const t = S.tx.find(t => t.id === e.id), r = t.rid && S.rec.find(r => r.id === t.rid);
       if (f.carry?.checked && r) r.amount = amount;
       if (all) S.tx.forEach(x => { if (norm(x.note) === norm(e.note) && INCOME.includes(x.cat) === INCOME.includes(cat)) x.cat = cat; });
-      delete t.tax; delete t.docs; Object.assign(t, { amount, date, note, cat }, extra);
+      for (const k of ['tax', 'docs', 'bonus', 'back']) delete t[k]; Object.assign(t, { amount, date, note, cat }, extra);
       if (freq) { const id = uid(); t.rid = id; S.rec.push({ id, name: note || CATS[cat], amount, cat, freq, day, next: advance(date, freq, day) }); }
     } else if (freq) S.rec.push({ id: uid(), name: note || CATS[cat], amount, cat, freq, day, next: date });
     else S.tx.push({ id: uid(), date, amount, note, cat, c: Date.now(), ...(goal ? { goal } : {}), ...extra });
@@ -1731,14 +1974,14 @@ const showErr = (f, t) => { const p = $('.err', f); p.textContent = t; p.hidden 
 function budgetSheet() {
   const av = averages(S, cur(), today()), any = Object.values(av.cats).some(v => v > 500);
   sheet('Budgets im Monat', `<form id="budF" style="padding:0"><p class="sub">Leer heißt: kein Budget.${any ? ' Grau steht dein Durchschnitt der letzten Monate.' : ''}</p>${any ? '<button type="button" class="btn sec" data-a="bud-fill">Durchschnitt übernehmen</button>' : ''}
-  ${EXPENSE.filter(c => c !== 'sparen').map(c => `<label class="two" style="align-items:center"><span style="margin:0;color:inherit;font-size:17px">${CATS[c]}</span><input name="${c}" inputmode="decimal" autocomplete="off" value="${S.budgets[c] ? plain(S.budgets[c]).replace(',00', '') : ''}" placeholder="${av.cats[c] > 500 ? Math.round(av.cats[c] / 1000) * 10 : ''}"></label>`).join('')}<p class="err" role="alert" hidden></p><button class="btn">Speichern</button></form>`);
+  ${EXPENSE.filter(c => c !== 'sparen').map(c => `<label class="two" style="align-items:center"><span style="margin:0;color:inherit;font-size:17px">${CATS[c]}</span><input class="amt" name="${c}" inputmode="decimal" autocomplete="off" value="${S.budgets[c] ? plain(S.budgets[c]).replace(',00', '') : ''}" ${av.cats[c] > 500 ? `data-avg="${Math.round(av.cats[c] / 1000) * 10}" placeholder="${shy(Math.round(av.cats[c] / 1000) * 1000)}"` : ''}></label>`).join('')}<p class="err" role="alert" hidden></p><button class="btn">Speichern</button></form>`);
 }
 function goalSheet(id) {
   const g = S.goals.find(g => g.id === id), i = g && goalInfo(S, g, today()); F = { goalId: id };
   sheet(g ? esc(g.name) : 'Sparziel anlegen', `<form id="goalF" style="padding:0">${g ? `<p class="sub">${eur(i.saved)} gespart, es fehlen ${eur(Math.max(0, g.target - i.saved))}.</p><button type="button" class="btn sec" data-a="goal-pay">Extra einzahlen</button>` : ''}
   <label><span>Wofür sparst du?</span><input name="name" maxlength="60" value="${esc(g?.name)}" placeholder="z. B. Urlaub"></label>
-  <div class="two"><label><span>Ziel in €</span><input name="target" inputmode="decimal" value="${g ? plain(g.target) : ''}"></label><label><span>Schon da in €</span><input name="start" inputmode="decimal" value="${g ? plain(g.start) : ''}" placeholder="0"></label></div>
-  <div class="two"><label><span>Rate im Monat in €</span><input name="rate" inputmode="decimal" value="${i?.rate ? plain(i.rate) : ''}" placeholder="keine"></label><label><span>Am</span><select name="day">${dayOpts(i?.rec?.day || 1)}</select></label></div>
+  <div class="two"><label><span>Ziel in €</span><input class="amt" name="target" inputmode="decimal" value="${g ? plain(g.target) : ''}"></label><label><span>Schon da in €</span><input class="amt" name="start" inputmode="decimal" value="${g ? plain(g.start) : ''}" placeholder="0"></label></div>
+  <div class="two"><label><span>Rate im Monat in €</span><input class="amt" name="rate" inputmode="decimal" value="${i?.rate ? plain(i.rate) : ''}" placeholder="keine"></label><label><span>Am</span><select name="day">${dayOpts(i?.rec?.day || 1)}</select></label></div>
   <p class="sub" style="margin-top:8px">Die Rate trägt die App jeden Monat selbst ein. Überwiesen wird dabei nichts, das machst du bei deiner Bank.</p><p class="err" role="alert" hidden></p><button class="btn">Speichern</button>${g ? '<button type="button" class="btn del" data-a="goal-del">Ziel löschen</button>' : ''}</form>`);
 }
 const nextDay = day => { const T = today(), d = onDay(T.slice(0, 7), day); return d > T ? d : onDay(shiftMonth(T.slice(0, 7), 1), day); };
@@ -1746,12 +1989,12 @@ function settingsSheet() {
   const st = S.settings, b = balanceNow(S, today());
   sheet('Einstellungen', `<ul class="list"><li><button class="row" data-a="balance"><span class="m"><b>Kontostand</b><small>${b === null ? 'noch nicht eingetragen' : 'abgleichen, wenn er nicht mehr stimmt'}</small></span><span class="a">${b === null ? '' : eur(b)}</span></button></li></ul>
   <label><span>Mein Monat beginnt am</span><select id="startDay">${dayOpts(st.startDay, 28)}</select></label><p class="sub" style="margin-top:6px">Nimm den Tag, an dem dein Gehalt kommt. „Noch frei“ reicht dann genau bis zum nächsten Gehalt.</p>
-  ${lockSettings()}<section><h2>Sicherung</h2><p class="sub">Deine Daten und Belege liegen nur auf diesem Handy. Geht es verloren, hilft nur eine Sicherung. ${st.lastBackup ? `Letzte Sicherung: ${dLong(st.lastBackup)}.` : 'Bisher gibt es keine.'} Die Datei ist mit deinem Passwort verschlüsselt.</p>
+  ${hideSettings()}${lockSettings()}<section><h2>Sicherung</h2><p class="sub">Deine Daten und Belege liegen nur auf diesem Handy. Geht es verloren, hilft nur eine Sicherung. ${st.lastBackup ? `Letzte Sicherung: ${dLong(st.lastBackup)}.` : 'Bisher gibt es keine.'} Die Datei ist mit deinem Passwort verschlüsselt.</p>
   ${PREVIEW ? '<p class="sub">In dieser Vorschau lassen sich keine Dateien speichern.</p>' : '<button class="btn sec" data-a="export">Sicherung speichern</button>'}<button class="btn sec" data-a="import">Sicherung laden</button>${st.bk ? '<button class="btn sec" data-a="pass-change">Passwort ändern</button>' : ''}</section>
   ${PREVIEW ? '' : '<section><h2>Frühere Stände</h2><p class="sub">Etwas Falsches gelöscht? Die App hebt die letzten 14 Tage auf, an denen du sie benutzt hast.</p><button class="btn sec" data-a="snaps">Früheren Stand zurückholen</button></section><section><h2>Tabelle</h2><p class="sub">Alle Buchungen als CSV-Datei. Sie ist nicht verschlüsselt, jeder mit der Datei kann sie lesen.</p><button class="btn sec" data-a="csv">Tabelle speichern</button></section>'}
   <section><h2>Alles löschen</h2><p class="sub">Entfernt alle Einträge von diesem Gerät.</p><button class="btn del" data-a="wipe">Alle Daten löschen</button></section>`);
 }
-function balanceSheet() { const b = balanceNow(S, today()); sheet('Kontostand', `<form id="balF" style="padding:0"><p class="sub">Sieh in deiner Banking-App nach und trag den Stand von jetzt ein. Ab hier rechnet die App weiter.</p><label><span>Stand in €</span><input name="b" inputmode="text" autocomplete="off" value="${b === null ? '' : (b < 0 ? '-' : '') + plain(b)}" placeholder="z. B. 1.240,50"></label><p class="err" role="alert" hidden></p><button class="btn">Speichern</button></form>`); }
+function balanceSheet() { const b = balanceNow(S, today()); sheet('Kontostand', `<form id="balF" style="padding:0"><p class="sub">Sieh in deiner Banking-App nach und trag den Stand von jetzt ein. Ab hier rechnet die App weiter.</p><label><span>Stand in €</span><input class="amt" name="b" inputmode="text" autocomplete="off" value="${b === null ? '' : (b < 0 ? '-' : '') + plain(b)}" placeholder="z. B. 1.240,50"></label><p class="err" role="alert" hidden></p><button class="btn">Speichern</button></form>`); }
 const parseSigned = s => { s = s.trim().replace('−', '-'); if (/^-?0([.,]0*)?$/.test(s)) return 0; const a = parseAmount(s); return a === null ? null : s[0] === '-' ? -a : a; };
 
 let READY = null;
@@ -1778,14 +2021,14 @@ const A = {
   'edit-rec': v => { const r = S.rec.find(r => r.id === v); if (r.goal) return goalSheet(r.goal); entry({ mode: 'rec', obj: { ...r }, note: r.name, amount: r.amount, cat: r.cat, date: r.next, freq: r.freq, inc: INCOME.includes(r.cat), touched: { cat: 1 } }); },
   'new-rec': v => { const [n, c] = v.split('|'); entry({ mode: 'rec', note: n, cat: c, inc: INCOME.includes(c), freq: 'm1', touched: c ? { cat: 1 } : {} }); (n ? $('#entry').amount : $('#entry').note).focus(); },
   inc: v => { F.touched.inc = 1; setInc(!!v); },
-  sug: v => { const t = S.tx.find(t => t.id === v); $('#q').value = t.note + ' '; F.touched = {}; fromQuick(); setInc(INCOME.includes(t.cat), t.cat); $('#entry').amount.placeholder = 'zuletzt ' + plain(t.amount); $('#entry').amount.focus(); },
+  sug: v => { const t = S.tx.find(t => t.id === v); $('#q').value = t.note + ' '; F.touched = {}; fromQuick(); setInc(INCOME.includes(t.cat), t.cat); $('#entry').amount.placeholder = 'zuletzt ' + shy(t.amount); $('#entry').amount.focus(); },
   del: () => { const { mode, obj } = F; close(); change('Gelöscht', () => { if (mode === 'rec') { S.rec = S.rec.filter(r => r.id !== obj.id); } else if (mode === 'extra') S.tax.extra = S.tax.extra.filter(t => t.id !== obj.id); else S.tx = S.tx.filter(t => t.id !== obj.id); }); },
   stop: () => { const id = F.obj.id; close(); change('Vertrag beendet, ab morgen wird nichts mehr eingetragen', () => { S.rec.find(r => r.id === id).until = today(); }); },
   resume: () => { const id = F.obj.id; close(); change('Vertrag läuft weiter', () => { const r = S.rec.find(r => r.id === id); r.until = null; while (r.next <= today()) r.next = advance(r.next, r.freq, r.day); }); },
   undo: () => { if (!undo) return; S = JSON.parse(undo); undo = null; save(); $('#toast').hidden = true; render(); },
   dismiss: v => change('Ausgeblendet', () => { S.dismissed[v] = 1; }),
   'take-abo': v => { const d = detect(S).find(d => d.key === v); if (d) change(`${d.name} läuft jetzt automatisch`, () => { const id = uid(); S.rec.push({ id, name: d.name, amount: d.amount, cat: d.cat, freq: d.freq, day: d.day, next: d.next }); S.tx.forEach(t => { if (d.ids.includes(t.id)) t.rid = id; }); }); },
-  'bud-fill': () => $$('#budF input').forEach(i => { if (!i.value && i.placeholder) i.value = i.placeholder; }),
+  'bud-fill': () => $$('#budF input').forEach(i => { if (!i.value && i.dataset.avg) i.value = i.dataset.avg; }),
   'goal-pay': () => { const g = S.goals.find(g => g.id === F.goalId); entry({ goal: g.id, note: g.name }); $('#entry').amount.focus(); },
   'goal-del': () => { const id = F.goalId; close(); change('Sparziel gelöscht', () => { S.goals = S.goals.filter(g => g.id !== id); S.rec = S.rec.filter(r => r.goal !== id); S.tx.forEach(t => { if (t.goal === id) delete t.goal; }); }); },
   demo: () => { S = demoState(today()); save(); render(); scrollTo(0, 0); },
@@ -1797,7 +2040,7 @@ const A = {
   export: async () => { if (!S.settings.bk) return passSheet(); const t = today(), pics = {}, { bk, ...rest } = S.settings; for (const { id } of docRefs(S)) { try { const d = await docs.get(id); if (d) pics[id] = { type: d.type, d: await toB64(d.buf) }; } catch {} }
     if (await give(`finanzen-sicherung-${t}.json`, await packBackup(bk, JSON.stringify({ ...S, settings: { ...rest, lastBackup: t, changes: 0 }, docs: pics })), 'application/json')) { S.settings.lastBackup = t; S.settings.changes = 0; save(); close(); render(); toast('Sicherung erstellt'); } },
   csv: () => { const q = s => '"' + String(s).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"'; give(`finanzen-${today()}.csv`, '\ufeffDatum;Betrag;Text;Kategorie\r\n' + [...S.tx].sort((a, b) => a.date < b.date ? -1 : 1).map(t => [t.date.split('-').reverse().join('.'), (t.amount < 0 ? '-' : '') + plain(t.amount), q(t.note), q(CATS[t.cat])].join(';')).join('\r\n'), 'text/csv'); },
-  ...A_TAX, ...A_WEALTH, ...A_LOCK
+  ...A_TAX, ...A_SONDER, ...A_WEALTH, ...A_LOCK
 };
 const SUBMITS = { ...SUB_TAX, ...SUB_WEALTH, ...SUB_LOCK };
 document.addEventListener('click', e => {
@@ -1831,6 +2074,7 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'startDay') { const v = +e.target.value; UI.ym = null; change('Gespeichert', () => { S.settings.startDay = v; }); }
   if (e.target.id === 'lockAfter') { patchMeta({ after: +e.target.value }); toast('Gespeichert'); }
   if (LOCKED) return;
+  if (e.target.id === 'stillStart') { const v = e.target.checked; S.settings.stillStart = v; save(); toast(v ? 'Ab jetzt sind die Beträge beim Öffnen verborgen' : 'Gespeichert'); }
   if (e.target.id === 'taxDone') { const v = e.target.checked, y = taxY(); UI.ty = y; change(v ? 'Als abgegeben markiert' : 'Wieder offen', () => { Y(y).done = v; }); }
   if (e.target.id === 'pick') { const l = [...e.target.files]; e.target.value = ''; if (l.length) docsPicked(l); }
   if (e.target.id === 'file') {
@@ -1889,7 +2133,7 @@ addEventListener('storage', async e => {
   try { S = readState(DEK ? await openText(DEK, e.newValue) : e.newValue, e.newValue); render(); } catch {}
 });
 addEventListener('resize', () => { if (UI.tab === 'stat') drawLine(); if (UI.tab === 'wealth') drawWealth(); });
-function begin() { wake(); render(); if (!PREVIEW) sweepDocs(); }
+function begin() { hideStart(); wake(); render(); if (!PREVIEW) sweepDocs(); }
 if (LOCKED) { render(); if (!document.hidden) faceOpen(true); } else begin();
 if (!PREVIEW) {
   snaps.keys().then(k => { HASSNAPS = !!k.length; if (HASSNAPS && !LOCKED && !S.settings.onboarded) render(); }).catch(() => {});

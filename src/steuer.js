@@ -69,7 +69,7 @@ function taxOf(state, t) {
 function taxAsk(state, year) {
   const out = {};
   for (const t of state.tx) {
-    if (t.date.slice(0, 4) !== String(year) || t.tax || Object.hasOwn(state.tax.rules, norm(t.note))) continue;
+    if (t.date.slice(0, 4) !== String(year) || t.tax || t.bonus || (t.amount < 0 && isBack(state, t)) || Object.hasOwn(state.tax.rules, norm(t.note))) continue;
     const g = guessTax(t.note, t.amount); if (!g || g.sure) continue;
     const o = out[norm(t.note)] ||= { key: norm(t.note), note: t.note, k: g.k, n: 0, sum: 0 }; o.n++; o.sum += Math.abs(t.amount);
   }
@@ -138,6 +138,8 @@ function taxItems(state, year) {
   for (const t of [...state.tx, ...state.tax.extra]) {
     if (t.date.slice(0, 4) > String(year)) continue;
     const x = taxOf(state, t); if (!x) continue;
+    /* Wer das Geld zurückbekommt, hat keine Kosten. Tickets kürzt die App stattdessen beim Arbeitsweg. */
+    if (t.amount < 0 && x.k !== 'oepnv' && isBack(state, t)) continue;
     const v = itemValue(t, x, year), same = t.date.slice(0, 4) === String(year);
     if (v || same) (out[x.k] ||= []).push({ t, x, v, open: x.k === 'handwerk' && x.labor == null });
   }
@@ -146,9 +148,11 @@ function taxItems(state, year) {
 /* Lohn aus der Lohnsteuerbescheinigung oder, bis sie da ist, aus einer Monatsabrechnung hochgerechnet. */
 function wages(state, year, p) {
   const l = state.tax.years[year]?.pay; if (!l) return null;
-  const f = l.month ? l.n : 1, g = k => Math.round((l[k] || 0) * f), gross = g('gross') + (l.month ? l.extra || 0 : 0), months = l.n || 12;
-  const est = (k, bbg) => l[k] == null ? Math.round(Math.min(gross, bbg * months) * p.sv[k]) : g(k);
-  return { gross, lst: g('lst'), soli: g('soli'), kist: g('kist'), rv: est('rv', p.bbg[0]), av: est('av', p.bbg[0]), kv: est('kv', p.bbg[1]), pv: est('pv', p.bbg[1]), way: g('way'), subst: g('subst'), final: !l.month, guessed: ['rv', 'av', 'kv', 'pv'].some(k => l[k] == null) };
+  const f = l.month ? l.n : 1, g = k => Math.round((l[k] || 0) * f), months = l.n || 12, bon = bonusYear(state, year);
+  /* Sonderzahlungen kommen aus den Buchungen, eine von Hand eingetragene Summe geht vor. In der Jahresbescheinigung stecken sie schon drin. */
+  const extra = l.month ? l.extra || bon.gross : 0, base = g('gross'), gross = base + extra, cut = extra ? bonusCut(base, extra, p, l.kist, state.tax.way?.land) : { lst: 0, soli: 0, kist: 0 };
+  const est = (k, bbg) => l[k] == null ? Math.round(Math.min(gross, bbg * months) * p.sv[k]) : g(k) + Math.round(Math.max(0, Math.min(gross, bbg * months) - Math.min(base, bbg * months)) * p.sv[k]);
+  return { gross, extra, lst: g('lst') + cut.lst, soli: g('soli') + cut.soli, kist: g('kist') + cut.kist, rv: est('rv', p.bbg[0]), av: est('av', p.bbg[0]), kv: est('kv', p.bbg[1]), pv: est('pv', p.bbg[1]), way: l.way != null && !l.month ? l.way : bon.way, subst: g('subst'), final: !l.month, guessed: ['rv', 'av', 'kv', 'pv'].some(k => l[k] == null) };
 }
 function taxYear(state, year) {
   const p = taxParams(year), items = taxItems(state, year), Y = state.tax.years[year] || {}, sum = {}, r = { p, items, sum };
@@ -158,7 +162,8 @@ function taxYear(state, year) {
   const pay = r.pay = wages(state, year, p), w = state.tax.way, d = r.days = workDays(state, year);
   /* Arbeitsweg: Pauschale oder Tickets, was höher ist. */
   const flat = d && w.km ? Math.min(wayCost(w.km, d.office, p), w.car ? Infinity : FLAT.notCar) : 0, tick = sum.oepnv || 0;
-  r.way = { flat, tick, useTick: tick > flat, val: Math.max(0, Math.max(flat, tick) - (pay?.way || 0)) };
+  const back = pay ? pay.way : bonusYear(state, year).way;
+  r.way = { flat, tick, back, useTick: tick > flat, val: Math.max(0, Math.max(flat, tick) - back) };
   r.ho = d ? Math.min(d.ho, FLAT.hoDays) * FLAT.ho : 0;
   r.trips = state.tax.trips.filter(t => t.date.slice(0, 4) === String(year)).map(t => ({ t, ...tripCost(t) }));
   r.tripSum = r.trips.reduce((a, t) => a + t.sum, 0);

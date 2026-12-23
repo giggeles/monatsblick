@@ -163,3 +163,7 @@ input::placeholder{color:var(--mute);opacity:.85}
 @media(max-width:350px){nav button{font-size:10.5px}nav>div{padding:0 2px}}
 @media(min-width:561px){dialog{margin:auto;border-radius:18px}}
 @media(prefers-reduced-motion:reduce){dialog[open],#faden.neu{animation:none}}
+/* Verborgene Beträge: Text wird schon in der App ersetzt, hier geht es um Eingabefelder und Fotos. */
+.hbtn{display:flex;margin-right:-4px}.pair .link{white-space:nowrap;flex:none}
+.still .amt:not(:focus):not(:placeholder-shown){-webkit-text-security:disc}.still .thumb img,.still #view img{filter:blur(9px)}
+@media(max-width:374px){.mon .ib{width:34px}.mon h1{font-size:22px}.hbtn .ib{width:40px}}

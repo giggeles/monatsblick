@@ -41,7 +41,7 @@ const norm = s => (s || '').toLowerCase().replace(/[^a-zäöüß0-9&.+ -]/g, ' '
 
 function freshState() {
   return { v: 1, settings: { onboarded: false, demo: false, startDay: 1, balance: null, lastBackup: null, changes: 0 },
-    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {}, assets: [], tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
+    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {}, backs: {}, assets: [], tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
 }
 
 /* ---- Eingabe verstehen ---- */
@@ -190,7 +190,7 @@ function averages(state, ym, today) {
 /* ---- Abos erkennen ---- */
 function detect(state) {
   const groups = {};
-  for (const t of state.tx) if (!t.rid && t.note && !t.goal) (groups[norm(t.note) + (t.amount < 0 ? '-' : '+')] ||= []).push(t);
+  for (const t of state.tx) if (!t.rid && t.note && !t.goal && !t.bonus) (groups[norm(t.note) + (t.amount < 0 ? '-' : '+')] ||= []).push(t);
   const known = new Set(state.rec.map(r => norm(r.name)));
   const out = [];
   for (const [k, list] of Object.entries(groups)) {
@@ -246,12 +246,12 @@ function checkBackup(o) {
   const amt = Number.isSafeInteger, str = x => typeof x === 'string', cat = c => Object.hasOwn(CATS, c), safeId = x => /^[a-z0-9]+$/i.test(x);
   const fail = () => { throw new Error('Die Datei ist keine gültige Sicherung.'); };
   if (!o || o.v !== 1 || !Array.isArray(o.tx) || !Array.isArray(o.rec) || !Array.isArray(o.goals) || !o.settings) fail();
-  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t)) fail();
+  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t)) fail();
   for (const r of o.rec) if (!safeId(r.id) || !validIso(r.next) || !amt(r.amount) || !cat(r.cat) || !Object.hasOwn(FREQ, r.freq) || !str(r.name) || !(r.day >= 1 && r.day <= 31) || (r.end && !validIso(r.end)) || (r.until && !validIso(r.until))) fail();
   for (const g of o.goals) if (!safeId(g.id) || !str(g.name) || !amt(g.target) || !amt(g.start)) fail();
   for (const [c, b] of Object.entries(o.budgets || {})) if (!cat(c) || !amt(b)) fail();
   const f = freshState(), d = +o.settings.startDay;
-  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1 }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, assets: checkAssets(o.assets, fail), tax: checkTax(o.tax, fail) };
+  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1 }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, backs: Object.fromEntries(Object.entries(o.backs || {}).filter(([, v]) => typeof v === 'boolean')), assets: checkAssets(o.assets, fail), tax: checkTax(o.tax, fail) };
 }
 
 /* ---- Beispieldaten (erfunden), immer passend zum heutigen Datum ---- */
@@ -281,7 +281,8 @@ function demoState(today) {
   for (let i = 3; i >= 0; i--) { const d = onDay(shiftMonth(ym, -i), 8); if (d <= today) st.tx.push({ id: uid(), date: d, amount: -1099, note: 'Spotify', cat: 'abos', c }); }
   const buy = (note, eur, cat, m, day, x) => { const d = onDay(shiftMonth(ym, -m), day); if (d <= today) st.tx.push({ id: uid(), date: d, amount: -Math.round(eur * 100), note, cat, c, ...x }); };
   buy('Monitor', 239, 'shopping', 2, 9); buy('Fachbuch Statistik', 44.9, 'bildung', 3, 17); buy('Brille', 189, 'gesund', 4, 12); buy('Spende Rotes Kreuz', 60, 'sonst', 1, 11); buy('Schornsteinfeger', 74, 'wohnen', 2, 21);
-  st.tax.rules['fachbuch statistik'] = 'arbeitsmittel';
+  const nov = shiftMonth(ym, -1); st.tx.push({ id: uid(), date: onDay(nov, 27), amount: 78000, note: 'Weihnachtsgeld', cat: 'gehalt', c, bonus: { k: 'weihnacht', tax: 'lohn', memo: 'ein halbes Monatsgehalt laut Tarif' } });
+  st.tax.rules['fachbuch statistik'] = 'arbeitsmittel'; st.backs.deutschlandticket = true;
   rec('ETF-Sparplan', -100, 'sparen', 7);
   st.budgets = { lebensmittel: 32000, essen: 9000, shopping: 8000 };
   postDue(st, today, c);

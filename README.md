@@ -1,8 +1,9 @@
 # Monatsblick
 Finanz-App fürs Handy. Läuft ohne Server. Einträge liegen im localStorage, Belege und Zwischenstände in der IndexedDB des Geräts, mit eingeschalteter Sperre verschlüsselt. Die App baut keine Verbindung nach außen auf (CSP `connect-src 'none'`).
 
-- `src/core.js` Rechenlogik, Tests: `cd src && node --test core.test.js steuer.test.js schutz.test.js`
+- `src/core.js` Rechenlogik, Tests: `cd src && node --test core.test.js steuer.test.js sonder.test.js schutz.test.js`
 - `src/steuer.js` erkennt Absetzbares, zählt Arbeitstage und schätzt die Erstattung, `src/vermoegen.js` rechnet Vermögen und Verlauf
+- `src/sonder.js` Sonderzahlungen und offene Erstattungen, `src/app-sonder.js` die Oberfläche dazu und die verborgenen Beträge
 - `src/belege.js` Fotos, PDFs und ZIP, `src/app-steuer.js` und `src/app-vermoegen.js` die Oberfläche dazu
 - `src/schutz.js` Verschlüsselung, `src/app-schutz.js` Sperre, Face ID, Abdeckung und Zwischenstände
 - `src/app.js`, `app.css`, `template.html` Oberfläche
@@ -23,6 +24,16 @@ Die App ist eine olivgrüne Segeltuchtasche (#364328). Jeder Bereich hat einen G
 - Sicherungen haben ein eigenes Passwort. Den daraus berechneten Schlüssel merkt sich die App in den Einstellungen (`settings.bk`), er steht nicht in der Datei. Ältere unverschlüsselte Sicherungen lassen sich weiter laden.
 - Tabelle (CSV) und Steuermappe sind absichtlich unverschlüsselt.
 - Nicht abgedeckt: ein manipuliertes iPhone, jemand, der den Code kennt, und ein fremder Zugriff auf das GitHub-Konto, aus dem die App geladen wird.
+
+## Sonderzahlungen und Erstattungen
+Eine Sonderzahlung ist eine normale Einnahme mit dem Zusatz `bonus` (Art, Versteuerung, Zeitraum, Notiz, Brutto, erstattete Buchungen). Arten und Erkennungswörter stehen in `BONUS` in `src/sonder.js`.
+
+- Weihnachtsgeld, Urlaubsgeld, Bonus und Nachzahlungen zählen in dem Jahr, in dem sie ankommen, voll zum Brutto. Die Steuer darauf ist die Differenz zweier Jahresrechnungen, einmal mit und einmal ohne Zahlung ([steuertipps.de](https://www.steuertipps.de/steuern-finanzen-news/beruf-ausbildung/weihnachtsgeld-wie-viel-bleibt-nach-steuern-uebrig)). Fehlt das Brutto, schätzt die App es aus dem Betrag auf dem Konto. Ist die Lohnsteuerbescheinigung eingetragen, gilt nur sie.
+- Zuschüsse zum Deutschlandticket ([steuertipps.de](https://www.steuertipps.de/beruf-job/werbungskosten/deutschlandticket-und-steuern-was-gilt-fuer-den-arbeitgeber-zuschuss)) und pauschal versteuerte Fahrtkosten ([lohnsteuer-kompakt.de](https://www.lohnsteuer-kompakt.de/fag/2025/453/was_kann_ich_absetzen_bei_leistungen_meines_arbeitgebers_fuer_fahrten_zur_arbeit)) sind kein zusätzliches Einkommen, kürzen aber die Entfernungspauschale. Bei 25 Prozent Pauschalsteuer entfällt die Kürzung.
+- Offene Erstattungen: `state.backs` merkt sich je Name, ob der Arbeitgeber zahlt, `tx.back` die Ausnahme für eine Buchung. Offen ist, was in keiner Erstattung (`bonus.refs`) steht. „Noch frei“ enthält das Geld erst, wenn es da ist.
+
+## Verborgene Beträge
+`HIDE` lässt `eur()` und `eur0()` überall dieselbe Maske liefern. Dateien entstehen über `real()` und enthalten echte Werte. Es ist ein Sichtschutz, keine Sperre: Balken und Verläufe bleiben ohne Zahlen sichtbar.
 
 ## Steuerwerte
 Gelten für Arbeitnehmer in Einzelveranlagung ohne Kinder. Das Ergebnis ist eine Schätzung, keine Steuerberatung. Jedes Jahr ist eine Zeile in `TAXYEARS` in `src/steuer.js`. Fehlt ein Jahr, rechnet die App mit dem letzten bekannten und sagt das. Stand 23.12.2026, die Einkommensteuerreform 2027 ist noch nicht beschlossen.
