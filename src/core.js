@@ -1,0 +1,287 @@
+/* Rechenlogik ohne Oberfläche. Beträge sind ganze Cent, Daten sind 'JJJJ-MM-TT'. */
+const CATS = {
+  wohnen: 'Wohnen', lebensmittel: 'Lebensmittel', essen: 'Restaurant und Café', mobil: 'Mobilität',
+  shopping: 'Einkäufe', freizeit: 'Freizeit', gesund: 'Gesundheit', abos: 'Abos und Medien',
+  vers: 'Versicherungen', netz: 'Handy und Internet', bildung: 'Bildung', reisen: 'Reisen',
+  sonst: 'Sonstiges', sparen: 'Sparen', gehalt: 'Gehalt', einnahme: 'Andere Einnahmen'
+};
+const INCOME = ['gehalt', 'einnahme'];
+const EXPENSE = Object.keys(CATS).filter(c => !INCOME.includes(c));
+const FREQ = { w1: 'jede Woche', w2: 'alle 2 Wochen', m1: 'jeden Monat', m3: 'alle 3 Monate', m6: 'alle 6 Monate', m12: 'jedes Jahr' };
+/* Stichwörter für die erste Zuordnung. Was der Nutzer selbst wählt, geht immer vor. */
+const WORDS = {
+  gehalt: ['gehalt', 'lohn', 'ausbildungsvergütung', 'besoldung'],
+  einnahme: ['kindergeld', 'bafög', 'erstattung', 'flohmarkt', 'dividende', 'zinsen', 'steuererstattung'],
+  sparen: ['sparplan', 'tagesgeld', 'etf', 'rücklage', 'sparen'],
+  wohnen: ['miete', 'nebenkosten', 'strom', 'stadtwerke', 'heizung', 'gas', 'rundfunk', 'gez', 'hausgeld', 'vattenfall', 'e.on', 'enbw', 'ikea', 'müll'],
+  lebensmittel: ['rewe', 'edeka', 'aldi', 'lidl', 'penny', 'netto', 'kaufland', 'norma', 'tegut', 'denns', 'alnatura', 'bäcker', 'bäckerei', 'metzger', 'supermarkt', 'einkauf', 'wochenmarkt', 'getränke', 'flink'],
+  essen: ['restaurant', 'café', 'cafe', 'kaffee', 'mensa', 'kantine', 'pizza', 'döner', 'burger', 'mcdonald', 'mcdonalds', 'subway', 'starbucks', 'lieferando', 'wolt', 'sushi', 'eis', 'bar', 'kneipe', 'mittagessen', 'imbiss'],
+  mobil: ['tanken', 'tankstelle', 'aral', 'shell', 'esso', 'jet', 'bahn', 'db', 'deutschlandticket', 'bvg', 'hvv', 'mvv', 'vvs', 'uber', 'taxi', 'parken', 'werkstatt', 'tüv', 'kfz-steuer', 'fahrrad', 'adac', 'auto', 'bus', 'reifen'],
+  netz: ['telekom', 'vodafone', 'o2', '1&1', 'congstar', 'internet', 'handy', 'handyvertrag', 'dsl', 'winsim', 'aldi talk', 'mobilfunk'],
+  abos: ['netflix', 'spotify', 'disney', 'dazn', 'youtube', 'icloud', 'apple music', 'amazon prime', 'prime', 'audible', 'wow', 'sky', 'chatgpt', 'claude', 'google one', 'playstation plus', 'zeitung', 'adobe', 'abo'],
+  vers: ['versicherung', 'haftpflicht', 'allianz', 'huk', 'ergo', 'axa', 'hausrat', 'berufsunfähigkeit', 'kfz-versicherung', 'cosmosdirekt'],
+  gesund: ['apotheke', 'arzt', 'zahnarzt', 'fitness', 'fitnessstudio', 'mcfit', 'physio', 'brille', 'krankenkasse', 'friseur', 'dm', 'rossmann', 'drogerie', 'müller'],
+  bildung: ['uni', 'studium', 'semesterbeitrag', 'kurs', 'buch', 'bücher', 'thalia', 'schule', 'udemy'],
+  reisen: ['hotel', 'flug', 'airbnb', 'booking', 'urlaub', 'lufthansa', 'ryanair', 'eurowings', 'hostel', 'reise'],
+  freizeit: ['kino', 'konzert', 'steam', 'nintendo', 'playstation', 'verein', 'theater', 'schwimmbad', 'museum', 'ticket', 'eventim', 'bowling', 'geschenk'],
+  shopping: ['amazon', 'zalando', 'h&m', 'zara', 'mediamarkt', 'saturn', 'otto', 'ebay', 'vinted', 'about you', 'decathlon', 'kleidung', 'schuhe', 'action', 'tedi', 'obi', 'bauhaus', 'hornbach']
+};
+
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); };
+const daysBetween = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
+const monthLen = (y, m) => new Date(y, m, 0).getDate();
+const shiftMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number), t = y * 12 + m - 1 + n; return `${Math.floor(t / 12)}-${pad(t % 12 + 1)}`; };
+const onDay = (ym, day) => { const [y, m] = ym.split('-').map(Number); return `${ym}-${pad(Math.min(day, monthLen(y, m)))}`; };
+const validIso = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && iso(toDate(s)) === s;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const norm = s => (s || '').toLowerCase().replace(/[^a-zäöüß0-9&.+ -]/g, ' ').replace(/\s+/g, ' ').trim();
+
+function freshState() {
+  return { v: 1, settings: { onboarded: false, demo: false, startDay: 1, balance: null, lastBackup: null, changes: 0 },
+    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {} };
+}
+
+/* ---- Eingabe verstehen ---- */
+function parseAmount(s) {
+  const t = String(s ?? '').replace(/[€\s]/g, '').replace(/^[+-]/, '');
+  if (!/^\d/.test(t)) return null;
+  let u;
+  if (/^\d{1,3}(\.\d{3})+(,\d{0,2})?$/.test(t)) u = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d+([.,]\d{0,2})?$/.test(t)) u = t.replace(',', '.');
+  else return null;
+  const c = Math.round(parseFloat(u) * 100);
+  return c > 0 && c < 1e11 ? c : null;
+}
+function parseQuick(text, today) {
+  let t = ' ' + text + ' ', date = null, freq = null;
+  const cut = (re, fn) => { t = t.replace(re, (...m) => fn(m) === false ? m[0] : ' '); };
+  cut(/\s(vorgestern|gestern|heute)(?=\s)/i, m => { date = addDays(today, { vorgestern: -2, gestern: -1, heute: 0 }[m[1].toLowerCase()]); });
+  if (!date) cut(/\s(?:am )?(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?(?=\s)/i, m => {
+    const y = m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : today.slice(0, 4);
+    let s = `${y}-${pad(m[2])}-${pad(m[1])}`;
+    if (!m[3] && s > today) s = `${y - 1}${s.slice(4)}`;
+    if (!validIso(s)) return false;
+    date = s;
+  });
+  for (const [re, f] of [[/\s(vierteljährlich|quartalsweise)(?=\s)/i, 'm3'], [/\shalbjährlich(?=\s)/i, 'm6'], [/\s(jährlich|jedes jahr)(?=\s)/i, 'm12'], [/\s(monatlich|jeden monat)(?=\s)/i, 'm1'], [/\s(wöchentlich|jede woche)(?=\s)/i, 'w1']])
+    if (!freq) cut(re, () => { freq = f; });
+  const num = /(\s)([+-]?)(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?:\s*(€|euro|eur)(?:\s(\d{2}))?)?(?=\s)/gi;
+  const hits = [...t.matchAll(num)].map(m => ({ m, strong: !!m[4] || /[.,]\d{1,2}$/.test(m[3]) }));
+  const hit = hits.find(h => h.strong) || hits[hits.length - 1];
+  let amount = null, plus = false;
+  if (hit) {
+    const m = hit.m;
+    amount = parseAmount(m[3]);
+    if (amount && m[5] && !/[.,]/.test(m[3])) amount += +m[5];
+    plus = m[2] === '+';
+    t = t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length);
+  }
+  return { amount, date, freq, plus, note: t.replace(/\s+/g, ' ').trim() };
+}
+function guessCat(note, rules = {}) {
+  const n = norm(note);
+  if (!n) return null;
+  if (Object.hasOwn(rules, n)) return rules[n];
+  const first = n.split(' ')[0];
+  if (first.length > 2) { const k = Object.keys(rules).find(r => r.split(' ')[0] === first); if (k) return rules[k]; }
+  let best = null, len = 0;
+  for (const [cat, list] of Object.entries(WORDS)) for (const w of list) {
+    if (w.length <= len) continue;
+    /* Kurze Wörter nur als ganzes Wort, damit "Bar" nicht in "Barbara" steckt. */
+    if ((' ' + n + ' ').includes(' ' + w + ' ') || (w.length >= 5 && n.includes(w))) { best = cat; len = w.length; }
+  }
+  return best;
+}
+
+/* ---- Wiederkehrende Zahlungen ---- */
+function advance(date, freq, day) {
+  if (freq[0] === 'w') return addDays(date, 7 * +freq.slice(1));
+  return onDay(shiftMonth(date.slice(0, 7), +freq.slice(1)), day);
+}
+const perMonth = r => Math.round(r.freq[0] === 'w' ? r.amount * 52 / 12 / +r.freq.slice(1) : r.amount / +r.freq.slice(1));
+const stopped = (r, date) => !!r.until && date > r.until;
+function postDue(state, today, now = Date.now()) {
+  let n = 0;
+  for (const r of state.rec) {
+    let guard = 0;
+    while (r.next <= today && !stopped(r, r.next) && guard++ < 1000) {
+      if (!state.tx.some(t => t.rid === r.id && t.date === r.next)) state.tx.push({ id: uid(), date: r.next, amount: r.amount, note: r.name, cat: r.cat, rid: r.id, ...(r.goal ? { goal: r.goal } : {}), auto: true, c: now });
+      r.next = advance(r.next, r.freq, r.day); n++;
+    }
+  }
+  return n;
+}
+function upcoming(state, from, to) {
+  const out = [];
+  for (const r of state.rec) {
+    let d = r.next, guard = 0;
+    while (d <= to && !stopped(r, d) && guard++ < 1000) { if (d >= from) out.push({ date: d, r }); d = advance(d, r.freq, r.day); }
+  }
+  return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.r.amount - b.r.amount);
+}
+/* Spätester Kündigungstag. Ist er vorbei und verlängert sich der Vertrag, zählt die nächste Laufzeit. */
+function cancelBy(r, today) {
+  if (!r.end || r.until) return null;
+  const at = i => { const end = onDay(shiftMonth(r.end.slice(0, 7), i * (r.renew || 0)), +r.end.slice(8)); return { end, by: onDay(shiftMonth(end.slice(0, 7), -(r.notice || 0)), +r.end.slice(8)) }; };
+  let i = 0;
+  while (r.renew && at(i).by < today && i < 600) i++;
+  return at(i);
+}
+/* Kontostand-Vorschau: heutiger Stand plus alle bekannten Zahlungen. */
+function forecast(state, today, days = 42) {
+  let b = balanceNow(state, today);
+  if (b === null) return null;
+  const end = addDays(today, days), ev = [...upcoming(state, addDays(today, 1), end).map(u => ({ date: u.date, a: u.r.amount, n: u.r.name })),
+    ...state.tx.filter(t => t.date > today && t.date <= end).map(t => ({ date: t.date, a: t.amount, n: t.note }))].sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0);
+  const pts = [{ date: today, b }];
+  for (const e of ev) { b += e.a; const l = pts[pts.length - 1]; if (l.date === e.date) { l.b = b; if (e.n) l.n = l.n ? l.n + ', ' + e.n : e.n; } else pts.push({ date: e.date, b, n: e.n }); }
+  return { pts, end, low: pts.reduce((m, p) => p.b < m.b ? p : m) };
+}
+
+/* ---- Monat ---- */
+/* Beginnt der Monat erst am 15. oder später, heißt er nach dem Folgemonat (27.11. bis 26.12. = Dezember). */
+function period(ym, startDay = 1) {
+  const s = startDay > 14 ? shiftMonth(ym, -1) : ym;
+  return { from: onDay(s, startDay), to: addDays(onDay(shiftMonth(s, 1), startDay), -1) };
+}
+function periodOf(date, startDay = 1) {
+  const ym = date.slice(0, 7);
+  for (const k of [ym, shiftMonth(ym, 1), shiftMonth(ym, -1)]) { const p = period(k, startDay); if (date >= p.from && date <= p.to) return k; }
+  return ym;
+}
+function summary(state, ym, today) {
+  const p = period(ym, state.settings.startDay), s = { ...p, income: 0, incomeOpen: 0, fix: 0, fixOpen: 0, spent: 0, saved: 0, savedOpen: 0, cats: {}, tx: [], open: [] };
+  for (const t of state.tx) {
+    if (t.date < p.from || t.date > p.to) continue;
+    s.tx.push(t);
+    if (INCOME.includes(t.cat)) { s.income += t.amount; continue; }
+    if (t.cat === 'sparen') { s.saved -= t.amount; continue; }
+    s.cats[t.cat] = (s.cats[t.cat] || 0) - t.amount;
+    if (t.rid) s.fix -= t.amount; else s.spent -= t.amount;
+  }
+  s.open = upcoming(state, p.from, p.to);
+  for (const { r } of s.open) {
+    if (INCOME.includes(r.cat)) s.incomeOpen += r.amount;
+    else if (r.cat === 'sparen') s.savedOpen -= r.amount;
+    else s.fixOpen -= r.amount;
+  }
+  s.free = s.income + s.incomeOpen - s.fix - s.fixOpen - s.spent - s.saved - s.savedOpen;
+  s.daysLeft = today > p.to ? 0 : today < p.from ? daysBetween(p.from, p.to) + 1 : daysBetween(today, p.to) + 1;
+  s.current = today >= p.from && today <= p.to;
+  return s;
+}
+function balanceNow(state, today) {
+  const b = state.settings.balance;
+  if (!b) return null;
+  return state.tx.reduce((a, t) => t.date <= today && (t.date > b.date || (t.date === b.date && t.c > b.ts)) ? a + t.amount : a, b.amount);
+}
+/* Durchschnitt der letzten bis zu 3 abgeschlossenen Monate, in denen es Buchungen gab. */
+function averages(state, ym, today) {
+  const months = [1, 2, 3].map(i => summary(state, shiftMonth(ym, -i), today)).filter(s => s.tx.length);
+  const out = {};
+  for (const s of months) for (const [c, v] of Object.entries(s.cats)) out[c] = (out[c] || 0) + v;
+  for (const c in out) out[c] = Math.round(out[c] / months.length);
+  return { cats: out, n: months.length };
+}
+
+/* ---- Abos erkennen ---- */
+function detect(state) {
+  const groups = {};
+  for (const t of state.tx) if (!t.rid && t.note && !t.goal) (groups[norm(t.note) + (t.amount < 0 ? '-' : '+')] ||= []).push(t);
+  const known = new Set(state.rec.map(r => norm(r.name)));
+  const out = [];
+  for (const [k, list] of Object.entries(groups)) {
+    const key = k.slice(0, -1);
+    if (list.length < 2 || known.has(key) || state.dismissed['abo:' + key]) continue;
+    list.sort((a, b) => a.date < b.date ? -1 : 1);
+    const gaps = list.slice(1).map((t, i) => daysBetween(list[i].date, t.date));
+    const freq = [['w1', 6, 8], ['m1', 26, 35], ['m3', 85, 96], ['m12', 355, 375]].find(([, a, b]) => gaps.every(g => g >= a && g <= b))?.[0];
+    if (!freq) continue;
+    const am = list.map(t => Math.abs(t.amount)), last = list[list.length - 1], same = am.every(a => a === am[0]);
+    const close = Math.max(...am) <= Math.min(...am) * 1.15;
+    if (!close || list.length < (freq === 'w1' ? 4 : same ? 2 : 3)) continue;
+    const day = +last.date.slice(8);
+    out.push({ key, name: last.note, amount: last.amount, cat: last.cat, freq, day, next: advance(last.date, freq, day), ids: list.map(t => t.id) });
+  }
+  return out;
+}
+
+/* ---- Hinweise: nur was eine Entscheidung braucht ---- */
+function hints(state, today) {
+  const out = [], ym = periodOf(today, state.settings.startDay), s = summary(state, ym, today);
+  for (const r of state.rec) {
+    const c = cancelBy(r, today)?.by;
+    if (c && c >= today && daysBetween(today, c) <= 45 && !state.dismissed['frist:' + r.id + c]) out.push({ type: 'frist', id: 'frist:' + r.id + c, r, date: c });
+  }
+  const f = forecast(state, today), low = f && f.pts.find(p => p.b < 0);
+  if (low && f.pts[0].b >= 0 && !state.dismissed['minus:' + low.date]) out.unshift({ type: 'minus', id: 'minus:' + low.date, date: low.date, b: low.b });
+  for (const d of detect(state)) out.push({ type: 'abo', id: 'abo:' + d.key, d });
+  const len = daysBetween(s.from, s.to) + 1, gone = daysBetween(s.from, today) + 1;
+  for (const [c, b] of Object.entries(state.budgets)) {
+    const v = s.cats[c] || 0, id = `budget:${c}:${ym}`;
+    if (state.dismissed[id]) continue;
+    if (v > b) out.push({ type: 'over', id, cat: c, by: v - b });
+    else if (gone >= 7) {
+      const open = s.open.filter(o => o.r.cat === c).reduce((a, o) => a - o.r.amount, 0);
+      const fix = s.tx.filter(t => t.cat === c && t.rid).reduce((a, t) => a - t.amount, 0);
+      const proj = fix + open + Math.round((v - fix) / gone * len);
+      if (proj > b * 1.1) out.push({ type: 'pace', id, cat: c, proj, budget: b });
+    }
+  }
+  return out;
+}
+function goalInfo(state, g, today) {
+  const saved = g.start - state.tx.reduce((a, t) => t.goal === g.id && t.date <= today ? a + t.amount : a, 0);
+  const r = state.rec.find(r => r.goal === g.id);
+  let done = null;
+  if (saved < g.target && r) { const n = Math.ceil((g.target - saved) / -r.amount); if (n < 1200) { done = r.next; for (let i = 1; i < n; i++) done = advance(done, r.freq, r.day); } }
+  return { saved, rate: r ? -r.amount : 0, done, rec: r };
+}
+
+/* ---- Sicherung ---- */
+function checkBackup(o) {
+  const amt = Number.isSafeInteger, str = x => typeof x === 'string', cat = c => Object.hasOwn(CATS, c), safeId = x => /^[a-z0-9]+$/i.test(x);
+  const fail = () => { throw new Error('Die Datei ist keine gültige Sicherung.'); };
+  if (!o || o.v !== 1 || !Array.isArray(o.tx) || !Array.isArray(o.rec) || !Array.isArray(o.goals) || !o.settings) fail();
+  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note)) fail();
+  for (const r of o.rec) if (!safeId(r.id) || !validIso(r.next) || !amt(r.amount) || !cat(r.cat) || !Object.hasOwn(FREQ, r.freq) || !str(r.name) || !(r.day >= 1 && r.day <= 31) || (r.end && !validIso(r.end)) || (r.until && !validIso(r.until))) fail();
+  for (const g of o.goals) if (!safeId(g.id) || !str(g.name) || !amt(g.target) || !amt(g.start)) fail();
+  for (const [c, b] of Object.entries(o.budgets || {})) if (!cat(c) || !amt(b)) fail();
+  const f = freshState(), d = +o.settings.startDay;
+  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1 }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {} };
+}
+
+/* ---- Beispieldaten (erfunden), immer passend zum heutigen Datum ---- */
+function demoState(today) {
+  const st = freshState(), ym = today.slice(0, 7), c = 1;
+  st.settings.onboarded = st.settings.demo = true;
+  const start = shiftMonth(ym, -5);
+  const rec = (name, eur, cat, day, freq = 'm1', from = start, extra = {}) => st.rec.push({ id: uid(), name, amount: Math.round(eur * 100), cat, freq, day, next: onDay(from, day), ...extra });
+  rec('Gehalt', 2480, 'gehalt', 1);
+  rec('Miete', -780, 'wohnen', 3);
+  rec('Strom', -62, 'wohnen', 15);
+  rec('Deutschlandticket', -63, 'mobil', 2);
+  const inDays = addDays(today, 50);
+  rec('Handyvertrag', -19.99, 'netz', 20, 'm1', start, { end: inDays, notice: 1, renew: 12 });
+  rec('Internet', -39.99, 'netz', 28);
+  rec('Haftpflicht', -54.9, 'vers', 10, 'm12', shiftMonth(ym, 2));
+  rec('Netflix', -13.99, 'abos', 27);
+  const g = { id: uid(), name: 'Urlaub in Portugal', target: 150000, start: 20000 };
+  st.goals.push(g);
+  rec(g.name, -150, 'sparen', 5, 'm1', start, { goal: g.id });
+  const shops = [['REWE', 38.4, 'lebensmittel', 4], ['Lidl', 24.15, 'lebensmittel', 7], ['Café Lotte', 7.8, 'essen', 6], ['Tanken', 52.3, 'mobil', 14], ['dm', 16.45, 'gesund', 13], ['Pizza', 14.5, 'essen', 11], ['Kino', 12.5, 'freizeit', 19], ['Zalando', 59.95, 'shopping', 23]];
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  shops.forEach(([note, eur, cat, gap], i) => {
+    for (let d = addDays(`${start}-01`, i); d <= today; d = addDays(d, Math.max(1, Math.round(gap * (0.7 + rnd() * 0.7)))))
+      st.tx.push({ id: uid(), date: d, amount: -Math.round(eur * (0.7 + rnd() * 0.6) * 100), note, cat, c });
+  });
+  for (let i = 3; i >= 0; i--) { const d = onDay(shiftMonth(ym, -i), 8); if (d <= today) st.tx.push({ id: uid(), date: d, amount: -1099, note: 'Spotify', cat: 'abos', c }); }
+  st.budgets = { lebensmittel: 32000, essen: 9000, shopping: 8000 };
+  postDue(st, today, c);
+  st.settings.balance = { amount: 164230, date: today, ts: Date.now() };
+  return st;
+}
+if (typeof module !== 'undefined') module.exports = { CATS, INCOME, EXPENSE, FREQ, freshState, parseAmount, parseQuick, guessCat, advance, perMonth, postDue, upcoming, cancelBy, period, periodOf, summary, balanceNow, averages, detect, hints, forecast, goalInfo, checkBackup, demoState, shiftMonth, addDays, validIso };

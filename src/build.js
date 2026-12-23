@@ -1,0 +1,19 @@
+/* node build.js  ->  ../docs (App) und ../vorschau (Ansicht mit Beispieldaten) */
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8'), out = (d, f, c) => { const p = path.join(__dirname, '..', d); fs.mkdirSync(p, { recursive: true }); fs.writeFileSync(path.join(p, f), c); };
+const app = rd('app.js'), icons = Function('return ' + app.match(/const P = (\{[\s\S]*?\n\})/)[1])();
+const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`, tab = (k, t) => `<button data-tab="${k}">${ic(k)}${t}</button>`;
+const nav = tab('home', 'Monat') + tab('list', 'Buchungen') + `<button class="plus" data-a="add" aria-label="Eintragen">${ic('plus')}</button>` + tab('rec', 'Verträge') + tab('stat', 'Auswertung');
+const fill = (attr, head) => { const v = { ATTR: attr, HEAD: head, FONT: fs.readFileSync(path.join(__dirname, 'font.woff2')).toString('base64'), CSS: rd('app.css'), NAV: nav, JS: rd('core.js') + app }; return rd('template.html').replace(/\{\{(\w+)\}\}/g, (_, k) => v[k]); };
+/* connect-src 'none': Der Browser selbst verbietet der App jede Verbindung nach außen. */
+const csp = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'";
+const html = fill('', `<meta http-equiv="Content-Security-Policy" content="${csp}">
+<meta name="description" content="Ausgaben im Blick. Alle Daten bleiben auf deinem Gerät."><meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1730" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Monatsblick">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-512.png">`);
+out('docs', 'index.html', html);
+out('docs', 'sw.js', rd('sw.js').replace('{{HASH}}', crypto.createHash('sha256').update(html).digest('hex').slice(0, 10)));
+out('docs', 'manifest.webmanifest', JSON.stringify({ name: 'Monatsblick', short_name: 'Monatsblick', lang: 'de', start_url: './', scope: './', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', icons: [{ src: 'icon-180.png', sizes: '180x180', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }, null, 1));
+out('vorschau', 'index.html', fill(' data-preview', '<meta name="claude:search" content="Vorschau einer persönlichen Finanz-App für das Handy mit erfundenen Beispieldaten. Zeigt, was im Monat noch frei ist, dazu Buchungen, Verträge, Budgets, Sparziele und Auswertung. Ausgaben lassen sich in einer Zeile eintragen. Weiß und Blau mit Gelb für freies Geld, ähnlich einem Haushaltsbuch oder Budgetplaner.">'));
+console.log('docs/index.html', Math.round(html.length / 1024), 'KB');

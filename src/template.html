@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="de"{{ATTR}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Monatsblick</title>
+{{HEAD}}
+<style>@font-face{font-family:Hanken;font-weight:100 900;src:url(data:font/woff2;base64,{{FONT}}) format('woff2')}
+{{CSS}}</style>
+</head>
+<body>
+<main></main>
+<nav aria-label="Bereiche" hidden><div>{{NAV}}</div></nav>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+{{JS}}
+</script>
+</body>
+</html>
