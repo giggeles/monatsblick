@@ -6,6 +6,7 @@ Finanz-App fürs Handy. Läuft ohne Server. Einträge liegen im localStorage, Be
 - `src/depot.js` Käufe, Verkäufe, Rendite und Kapitalerträge, `src/rechner.js` die Rechner
 - `src/sonder.js` Sonderzahlungen und offene Erstattungen, `src/app-sonder.js` die Oberfläche dazu und die verborgenen Beträge
 - `src/belege.js` Fotos, PDFs und ZIP, `src/xlsx.js` die Excel-Datei
+- `src/kauf.js` Tagesbetrag, Kauf durchrechnen, Gewohnheiten und Sätze mit mehreren Zahlungen, `src/app-tag.js` die Oberfläche dazu, `src/bewegung.js` alle Bewegungen und Gesten
 - `src/schutz.js` Verschlüsselung, `src/app-schutz.js` Sperre, Face ID, Abdeckung und Zwischenstände
 - `src/lesen.js` Kontoauszüge, `src/lohn.js` Gehaltsabrechnungen, `src/bon.js` Kassenbons und Wertpapierabrechnungen, `src/scan.js` öffnet PDF und Fotos, `src/app-lesen.js` die Oberfläche dazu
 - `src/vertrag.js` Kündigungsschreiben und Kalenderdateien, `src/app-konten.js` die Oberfläche dazu, für weitere Konten und Umbuchungen
@@ -21,6 +22,23 @@ Ziel: sachlich, schnell zu lesen, mit einer Hand zu bedienen. Es gibt keine geze
 - Eine Schrift, eine Akzentfarbe. Grün und Rot stehen nur für gut und Achtung. Diagrammfarben sind auf Farbenblindheit geprüft und immer beschriftet.
 - Drei Farben zur Wahl (`settings.farbe`): Tinte (#15283f, Standard), Graphit, Kiefer. Jede hell und dunkel, nach der Einstellung des Geräts.
 - Was selten gebraucht wird, liegt hinter „Mehr Optionen“ oder in den Einstellungen. Auf der Übersicht lassen sich Blöcke ein- und ausblenden (`settings.cards`).
+
+## Jeden Tag
+Ziel: Eintragen dauert höchstens ein paar Sekunden, und die App sagt vor dem Kauf etwas, nicht erst danach. Rechenteil `src/kauf.js` (Tests: `kauf.test.js`), nichts davon speichert zusätzliche Daten.
+
+- Schnell eintragen (`habits`): Ausgaben, die in 90 Tagen mindestens zweimal vorkamen, gewichtet nach Wochentag und Alter. Bei festem Preis bucht ein Tipp, schwankt der Preis, fragt die App nur nach dem Betrag.
+- Wirkung beim Tippen (`effect` in `app-tag.js`): was nach der Buchung frei bleibt, der Tagesbetrag ab morgen und der Rest im Budget.
+- Kauf durchrechnen (`buyCheck`): jetzt, nächster Monat oder ansparen. „Knapp“ heißt, dass weniger als die Hälfte des Tagesbetrags bleibt. Es ist eine Rechnung, keine Empfehlung.
+- Heute (`dayLeft`): der Tagesbetrag vom Morgen minus das, was heute schon weg ist.
+- Ein Satz, mehrere Buchungen (`parseSaid`): „12,50 Rewe und 4,20 Bäcker“ oder ausgeschriebene Zahlen. Diktieren übernimmt die Tastatur des Geräts, die App selbst hört nie zu.
+- Ist die Tastatur offen, bleibt Speichern darüber sichtbar (`keys` in `bewegung.js`). Ein versehentlich geschlossenes Blatt lässt sich zurückholen.
+
+## Bewegung
+`src/bewegung.js` vergleicht die Seite vor und nach jedem Zeichnen und bewegt nur, was sich geändert hat. Jede Bewegung zeigt, woher etwas kommt oder was es geändert hat, dauert höchstens eine halbe Sekunde und hält keine Eingabe auf.
+
+- Das Blatt wächst aus dem angetippten Element und schrumpft nach dem Speichern dorthin zurück, wo die Buchung steht. Ziffern rollen, die Kurve formt sich um, Zeilen und Balken gleiten an ihren neuen Platz.
+- Gesten: im Kopf wischen wechselt Monat oder Jahr, das Blatt am Kopf nach unten ziehen schließt es.
+- Mit „Bewegung reduzieren“ in den Geräteeinstellungen entfällt alles.
 
 ## Einblicke
 Rechenteil `src/einblick.js` (Tests: `einblick.test.js`), Oberfläche `src/app-einblick.js`. Ausgangspunkt waren die Bezahlfunktionen anderer Apps, die ohne Bank und Server gehen:

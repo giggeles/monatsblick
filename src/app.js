@@ -57,22 +57,23 @@ function save() {
 }
 function change(msg, fn) {
   const before = JSON.stringify(S);
-  fn(); S.settings.changes++;
+  fn(); S.settings.changes++; if (typeof msg === 'function') msg = msg();
   postDue(S, today());
   undo = before;
   if (save() || PREVIEW || TEST) toast(msg, true);
   render();
 }
-function toast(msg, canUndo) {
+/* more: ein weiterer Knopf vor „Rückgängig“ */
+function toast(msg, canUndo, more = '') {
   const t = $('#toast'); clearTimeout(toastT);
-  t.innerHTML = `<span>${esc(msg)}</span>${canUndo ? '<button data-a="undo">Rückgängig</button>' : ''}`;
+  t.innerHTML = `<span>${esc(msg)}</span>${more}${canUndo ? '<button data-a="undo">Rückgängig</button>' : ''}`;
   t.hidden = false; toastT = setTimeout(() => { t.hidden = true; }, 6000);
 }
 const cur = () => periodOf(today(), startOf(S)), ymNow = () => UI.ym || cur();
 
 /* ---- Ansichten ---- */
 function render() {
-  const root = document.documentElement; root.classList.toggle('still', HIDE); root.dataset.farbe = S.settings.farbe;
+  beforeDraw(); const root = document.documentElement; root.classList.toggle('still', HIDE); root.dataset.farbe = S.settings.farbe;
   const on = !LOCKED && S.settings.onboarded; $('nav').hidden = !on;
   $('main').innerHTML = on ? { home: vHome, year: vYear, list: vList, cal: vCal, rec: vRec, pay: vPay, wealth: vWealth, trades: vTrades, ana: vAna, goals: vGoals, calcs: vCalcs, tax: vTax, kap: vKap }[UI.tab]() : LOCKED ? vLock() : vHello();
   /* Alles unter dem dunklen Teil bekommt eine eigene Spalte, sobald der Platz reicht (siehe app.css). */
@@ -80,7 +81,7 @@ function render() {
   if (on) { const p = $('main>.panel'), r = document.createElement('div'); r.className = 'rest'; while (p.nextSibling) r.append(p.nextSibling); $('main').append(r); }
   const top = areaOf(UI.tab);
   $$('nav [data-tab]').forEach(b => b.dataset.tab === top ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  if (on) drawAll();
+  if (on) { drawAll(); afterDraw(); }
 }
 const demoBar = () => TEST ? '<div class="demo"><span>Testbereich, nichts wird gespeichert</span><button class="link" data-a="test-end">Beenden</button></div>' : S.settings.demo ? '<div class="demo"><span>Erfundene Beispieldaten</span><button class="link" data-a="clear-demo">Selbst starten</button></div>' : '';
 const monthHead = () => { const p = period(ymNow(), startOf(S));
@@ -98,17 +99,18 @@ function homeHints() {
   });
   l.push(...bonusHints(h));
   for (const x of taxHints()) l.push(h(x.id, tile(x.k), x.t, `<button class="do" data-a="${x.a}">${x.b}</button>`));
-  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Die App hat ein neues Aussehen und viele neue Funktionen.', '<button class="do" data-a="news">Ansehen</button>'));
+  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Neu: Gewohntes mit einem Tipp eintragen und Käufe vorher durchrechnen.', '<button class="do" data-a="news">Ansehen</button>'));
   const pay = payRec(S); if (pay && S.settings.payday === null && typeof startOf(S) === 'number') l.push(h('zahltag', tile('gehalt'), `Dein Gehalt kommt am ${pay.day}. Soll dein Monat dann beginnen? „Noch frei“ reicht so genau bis zum nächsten Gehalt.`, '<button class="do" data-a="payday">Ja, umstellen</button>'));
   const st = S.settings, old = staleAssets(S, today()), oid = 'werte:' + today().slice(0, 7);
   if (old.length && !S.dismissed[oid]) l.push(h(oid, tile('wealth'), `${old.length === 1 ? `Der Wert von <b>${esc(old[0].name)}</b> ist` : `<b>${old.length} Werte</b> in deinem Vermögen sind`} älter als einen Monat.`, '<button class="do" data-a="asset-all">Aktualisieren</button>'));
   if (!st.demo && !PREVIEW && !TEST && st.changes >= 15 && (!st.lastBackup || daysBetween(st.lastBackup, today()) >= 14)) l.unshift(`<div class="hint"><div class="m">${tile('sparen')}<p>Deine Daten liegen nur auf diesem Gerät. Sichere sie jetzt einmal.</p></div><div class="acts"><button class="do" data-a="export">Sicherung speichern</button></div></div>`);
+  if (!st.imp && !st.demo && !S.dismissed.auszug && S.tx.some(isFree)) l.push(h('auszug', tile('up'), 'Dein Kontoauszug lässt sich als PDF, CSV oder Foto einlesen. Dann musst du kaum noch tippen.', '<button class="do" data-a="scan">Einlesen</button>'));
   if (!st.demo && !PREVIEW && !TEST && !DEK && !S.dismissed.sperre) l.push(h('sperre', tile('lock'), 'Schütze deine Zahlen mit einem Code. Dann sind sie auf diesem Gerät verschlüsselt.', '<button class="do" data-a="lock-set">Code festlegen</button>'));
   return l;
 }
 function budgetBlock(s) {
   const l = budgetsOf(S, ymNow(), today());
-  if (!l.length) return s.current ? sec('Budgets', '<p class="sub">Ein Budget sagt dir früh, wenn es in einer Kategorie eng wird.</p><button class="btn sec" data-a="budgets">Budgets festlegen</button>') : '';
+  if (!l.length) return s.current && S.tx.filter(isFree).length >= 8 ? sec('Budgets', '<p class="sub">Ein Budget sagt dir früh, wenn es in einer Kategorie eng wird.</p><button class="btn sec" data-a="budgets">Budgets festlegen</button>') : '';
   return sec('Budgets', `${l.map(b => { const o = b.left < 0;
     return `<button class="bud" data-a="catsheet" data-v="${b.c}" data-m="${ymNow()}"><div class="l"><b>${esc(CATS[b.c])}</b><span class="${o ? 'neg' : ''}">${o ? `${eur0(-b.left)} drüber` : `${eur0(b.left)} übrig`}</span></div><div class="bar"><i style="${o ? '--c:var(--bad);' : ''}width:${b.total ? Math.min(100, b.used / b.total * 100).toFixed(1) : 100}%"></i>${s.current ? `<u style="left:${(b.time * 100).toFixed(1)}%"></u>` : ''}</div><small class="sub">${eur0(b.used)} von ${eur0(b.total)}${b.carry ? `, ${eur0(Math.abs(b.carry))} ${b.carry > 0 ? 'mitgenommen' : 'abgezogen'}` : ''}${b.shift ? `, ${eur0(Math.abs(b.shift))} umgeschichtet` : ''}</small></button>`; }).join('')}${s.current ? '<p class="sub">Der Strich steht auf heute.</p>' : ''}`, `<div class="pair">${l.length > 1 && s.current ? '<button class="link" data-a="shift">Umschichten</button>' : ''}<button class="link" data-a="budgets">Ändern</button></div>`);
 }
@@ -128,11 +130,13 @@ function drawLine() {
     $('#lineTxt').textContent = `${dShort(date)}: ${eur(v)}${p && p.date === date && p.n ? `, ${p.n}` : ''}`;
   };
 }
+const broken = () => { try { return !PREVIEW && !!localStorage.getItem(KEY + '.defekt'); } catch { return false; } };
 const isIOS = /iPhone|iPad/.test(navigator.userAgent), installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 function vHello() {
   /* Auf dem iPhone hat die App auf dem Home-Bildschirm einen anderen Speicher als Safari. Deshalb erst installieren, dann eintragen. */
   if (isIOS && !installed && !UI.skip && !PREVIEW) return `<div class="hello">${panel(`${logo()}<h1>Leg die App zuerst auf deinen Home-Bildschirm.</h1><p>Dann läuft sie im Vollbild und ohne Internet, und deine Daten bleiben erhalten.</p>`)}<section><ol><li>Tippe in Safari auf <b>Teilen</b>. Je nach iOS-Version steckt das hinter den drei Punkten.</li><li>Wähle <b>Zum Home-Bildschirm</b>.</li><li>Öffne die App über das neue Symbol und trag dort alles ein.</li></ol><p class="sub">Einträge aus Safari erscheinen später nicht in der App auf dem Home-Bildschirm.</p><button class="btn sec" data-a="skip">Nur im Browser ausprobieren</button></section></div>`;
   return `<div class="hello">${panel(`${logo()}<h1>Sieh sofort, was du noch ausgeben kannst.</h1><p>Trag ein, was du weißt. Den Rest kannst du später ergänzen. Alles bleibt auf diesem Gerät.</p>`)}
+  ${broken() ? `<section><p><b>Deine Einträge ließen sich nicht lesen.</b> Gelöscht ist nichts, die App hat sie beiseitegelegt. ${HASSNAPS ? 'Hol unten einen früheren Stand zurück.' : 'Lade unten deine letzte Sicherung.'}</p></section>` : ''}
   <section><form id="helloF"><label><span>Kontostand heute</span><input name="bal" inputmode="decimal" placeholder="z. B. 1.240,50"></label>
   <div class="two"><label><span>Gehalt, netto</span><input name="inc" inputmode="decimal" placeholder="z. B. 2.100"></label><label><span>Kommt am</span><select name="incDay">${dayOpts(1)}</select></label></div>
   <div class="two"><label><span>Miete</span><input name="rent" inputmode="decimal" placeholder="z. B. 650"></label><label><span>Geht ab am</span><select name="rentDay">${dayOpts(1)}</select></label></div>
@@ -143,8 +147,16 @@ const dayOpts = (v, max = 31) => Array.from({ length: max }, (_, i) => `<option 
 
 /* ---- Eingabeblätter ---- */
 const D = () => $('#sheet');
-function sheet(title, html) { D().innerHTML = `<div class="body"><header class="top"><h1>${title}</h1><button type="button" class="ib" data-a="close" aria-label="Schließen">${ic('x')}</button></header>${html}</div>`; if (!D().open) D().showModal(); D().scrollTop = 0; }
-const close = () => { F = null; if (D().open) D().close(); };
+/* head: Umschalter an der Stelle des Titels. Den Titel liest dann nur noch die Sprachausgabe. */
+function sheet(title, html, head = '') {
+  const d = D(), was = d.open, h = was ? d.offsetHeight : 0, name = () => $$('.top h1,.body>h2:first-of-type', d).map(e => e.textContent).join('|'), t0 = was ? name() : '';
+  d.innerHTML = `<div class="body"><header class="top">${head ? `<h1 class="vh">${title}</h1>${head}` : `<h1>${title}</h1>`}<button type="button" class="ib" data-a="close" aria-label="Schließen">${ic('x')}</button></header>${html}</div>`;
+  if (!was) { d.showModal(); d.focus({ preventScroll: true }); } d.scrollTop = 0;
+  if (was) { if (t0 !== name()) swapped(h, MO.src?.closest('.back')); } else if (MO.quit) { const q = MO.quit; MO.ghost.remove(); MO.ghost = null; swapped(q); } else grown();
+}
+const close = () => { F = null; if (D().open) { leaving(); D().close(); } };
+/* Selbst geschlossen: Ein schon getippter Betrag ist nicht verloren. */
+function dropSheet() { const d = draftOf(); close(); if (d) { UI.draft = d; toast('Nicht gespeichert', false, '<button data-a="again">Weiter eintragen</button>'); } }
 const showErr = (f, t) => { const p = $('.err', f), d = p.closest('details'); if (d) d.open = true; p.textContent = t; p.hidden = false; p.scrollIntoView({ block: 'nearest' }); };
 
 function budgetSheet() {
@@ -183,7 +195,7 @@ const A = {
   month: v => { UI.ym = shiftMonth(ymNow(), +v); UI.sel = null; render(); },
   drill: v => { UI.tab = 'list'; UI.kind = v; UI.cat = UI.q = ''; render(); scrollTo(0, 0); },
   cat: v => { UI.tab = 'list'; UI.cat = v; UI.kind = UI.q = ''; render(); scrollTo(0, 0); },
-  close, balance: balanceSheet, budgets: budgetSheet, goal: v => goalSheet(v),
+  close: dropSheet, balance: balanceSheet, budgets: budgetSheet, goal: v => goalSheet(v),
   'edit-tx': v => { const t = S.tx.find(t => t.id === v); entry({ mode: 'tx', obj: { ...t }, note: t.note, amount: t.amount, cat: t.cat, date: t.date, inc: INCOME.includes(t.cat), goal: t.goal, touched: { cat: 1 } }); },
   'edit-rec': v => { const r = S.rec.find(r => r.id === v); if (r.goal) return goalSheet(r.goal); entry({ mode: 'rec', obj: { ...r }, note: r.name, amount: r.amount, cat: r.cat, date: r.next, freq: r.freq, inc: INCOME.includes(r.cat), touched: { cat: 1 } }); },
   'new-rec': v => { const [n, c] = v.split('|'); entry({ mode: 'rec', note: n, cat: c, inc: INCOME.includes(c), freq: 'm1', touched: c ? { cat: 1 } : {} }); (n ? $('#entry').amount : $('#entry').note).focus(); },
@@ -205,15 +217,15 @@ const A = {
   export: async () => { if (!S.settings.bk) return passSheet(); const t = today(), pics = {}, { bk, ...rest } = S.settings; for (const { id } of docRefs(S)) { try { const d = await docs.get(id); if (d) pics[id] = { type: d.type, d: await toB64(d.buf) }; } catch {} }
     if (await give(`finanzen-sicherung-${t}.json`, await packBackup(bk, JSON.stringify({ ...S, settings: { ...rest, lastBackup: t, changes: 0 }, docs: pics })), 'application/json')) { S.settings.lastBackup = t; S.settings.changes = 0; save(); close(); render(); toast('Sicherung erstellt'); } },
   csv: () => { const q = s => '"' + String(s).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"'; give(`finanzen-${today()}.csv`, '\ufeffDatum;Betrag;Text;Kategorie;Konto\r\n' + [...S.tx, ...S.moves.flatMap(m => [{ ...m, amount: -m.amount, acc: m.from }, { ...m, acc: m.to }])].sort((a, b) => a.date < b.date ? -1 : 1).map(t => [t.date.split('-').reverse().join('.'), (t.amount < 0 ? '-' : '') + plain(t.amount), q(t.note), q(CATS[t.cat] || 'Umbuchung'), q(accName(t.acc))].join(';')).join('\r\n'), 'text/csv'); },
-  ...A_START, ...A_LISTEN, ...A_EINTRAG, ...A_TAX, ...A_SONDER, ...A_WEALTH, ...A_DEPOT, ...A_LOCK, ...A_EINBLICK, ...A_LESEN, ...A_KONTEN, ...A_HILFE,
+  ...A_START, ...A_LISTEN, ...A_EINTRAG, ...A_TAX, ...A_SONDER, ...A_WEALTH, ...A_DEPOT, ...A_LOCK, ...A_EINBLICK, ...A_LESEN, ...A_KONTEN, ...A_HILFE, ...A_TAG,
   payday: () => change('Dein Monat beginnt jetzt mit dem Gehalt', () => { UI.ym = null; S.settings.payday = true; })
 };
 const SUBMITS = { ...SUB_START, ...SUB_LISTEN, ...SUB_EINTRAG, ...SUB_TAX, ...SUB_WEALTH, ...SUB_DEPOT, ...SUB_LOCK, ...SUB_EINBLICK, ...SUB_LESEN, ...SUB_KONTEN };
 document.addEventListener('click', e => {
-  if (e.target === D()) return close();
+  if (e.target === D()) return A.close();
   const b = e.target.closest('[data-a]'); if (!b) return;
   if (TEST && NOTEST.has(b.dataset.a)) return toast('Im Testbereich geht das nicht. Beende ihn zuerst.');
-  A[b.dataset.a](b.dataset.v, b);
+  const slide = pill(b); MO.src = b; try { A[b.dataset.a](b.dataset.v, b); } finally { MO.src = null; } slide?.();
 });
 $$('nav [data-tab]').forEach(b => { b.onclick = () => A.tab(b.dataset.tab); });
 document.addEventListener('input', e => {
@@ -224,6 +236,7 @@ document.addEventListener('input', e => {
   else if (t.dataset.sel) { UI.sel[t.checked ? 'add' : 'delete'](t.dataset.sel); const n = UI.sel.size, b = $('.selbar'); $('b', b).textContent = n === 1 ? '1 ausgewählt' : `${n} ausgewählt`; $('[data-a=sel-edit]', b).disabled = !n; }
   else if (t.dataset.card) { UI.cards = t.checked ? [...UI.cards, t.dataset.card] : UI.cards.filter(k => k !== t.dataset.card); cardsSheet(); }
   else if (t.form?.id === 'entry') entryInput(t);
+  else if (t.form?.id === 'buyF') { if (t.name === 'amount') buyDraw(); }
   else if (t.form?.id === 'cancelF') briefSync();
   else if (t.name === 'gacc') $('#goalS').hidden = !!t.value;
   else if (t.form?.id === 'wayF') wayPreview();
@@ -237,7 +250,7 @@ async function loadBackup(raw, bk) {
   change('Sicherung geladen', () => { bk = S.settings.bk || bk; adopt(o); S.settings.onboarded = true; if (bk) S.settings.bk = bk; else delete S.settings.bk; });
 }
 document.addEventListener('change', async e => {
-  if (e.target.name === 'note' && e.target.form?.id === 'entry') quickSync(true);
+  if (e.target.name === 'note' && e.target.form?.id === 'entry') { const f = e.target.form; settle(() => { if (D().open && $('#entry') === f) quickSync(true); }); }
   if (e.target.id === 'fCat') { UI.cat = e.target.value; keepY(render); }
   if (e.target.id === 'fAcc') { if (e.target.value === '-') delete UI.acc; else UI.acc = e.target.value; keepY(render); }
   if (e.target.id === 'startDay') { const v = e.target.value; UI.ym = null; change('Gespeichert', () => { S.settings.payday = v === 'pay'; if (v !== 'pay') S.settings.startDay = +v; }); }
@@ -292,11 +305,15 @@ document.addEventListener('submit', e => {
     startCheck(); save(); navigator.storage?.persist?.(); render(); scrollTo(0, 0);
   }
 });
+/* Taste Esc oder die Zurück-Geste: genau wie der Knopf. */
+D().addEventListener('cancel', e => { if (e.target === D()) { e.preventDefault(); A.close(); } });
 /* Das Ereignis kommt verzögert. Ist inzwischen das nächste Blatt offen, bleibt dessen Zustand. */
 D().addEventListener('close', () => { if (!D().open) { F = null; UI.ck = null; SC = null; } });
+/* Sagt, was von selbst dazukam, statt nur eine Anzahl zu nennen. */
+const dueText = (l, n) => l.length === 1 ? `Eingetragen: ${l[0].note}, ${eur(l[0].amount)}` : l.length ? `Eingetragen: ${l.slice(0, 3).map(t => t.note).join(', ')}${l.length > 3 ? ` und ${l.length - 3} weitere` : ''}` : `${n} fällige Zahlungen geprüft`;
 /* Beim Öffnen und beim Zurückkehren Zwischenstand merken und fällige Zahlungen eintragen. */
 let lastDay = today();
-function wake() { if (LOCKED) return; snap(); if (startCheck()) save(); if (S.settings.onboarded) { const n = postDue(S, today()); if (n) { save(); toast(n === 1 ? '1 fällige Zahlung eingetragen' : `${n} fällige Zahlungen eingetragen`); } if ((n || lastDay !== today()) && !D().open) render(); } lastDay = today(); }
+function wake() { if (LOCKED) return; snap(); if (startCheck()) save(); if (S.settings.onboarded) { const k = S.tx.length, n = postDue(S, today()); if (n) { save(); toast(dueText(S.tx.slice(k), n)); } if ((n || lastDay !== today()) && !D().open) render(); } lastDay = today(); }
 /* Zweites Fenster auf demselben Gerät: Daten übernehmen. Wird dort die Sperre ein- oder ausgeschaltet, neu laden. */
 addEventListener('storage', async e => {
   if (e.key === LOCKKEY && !e.newValue !== !(DEK || LOCKED)) return location.reload();

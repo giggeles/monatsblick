@@ -41,7 +41,8 @@ main{position:relative;max-width:560px;margin:0 auto;padding:0 20px calc(env(saf
 .hbtn{display:flex;margin-right:-11px}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;margin:4px 0 0;padding:3px;border-radius:12px;background:#ffffff17}
 .tabs button{min-height:40px;text-align:center;border-radius:9px;font-size:15px;font-weight:600;color:var(--on2);white-space:nowrap;padding:0 2px}
-.tabs button[aria-pressed=true]{background:#fff;color:#15202c}
+.tabs button,.seg button{position:relative;z-index:1}.tabs button[aria-pressed=true],.seg button[aria-pressed=true]{z-index:0}.tabs [aria-pressed=true]::before,.seg [aria-pressed=true]::before{content:'';position:absolute;inset:0;border-radius:9px;z-index:-1;background:#fff}
+.tabs button[aria-pressed=true]{color:#15202c}
 .tabs.n4 button{font-size:14px}.tabs.n5 button{font-size:13.5px;letter-spacing:-.01em}
 .hero{padding:20px 0 0}
 .hero .lab{font-size:16px}
@@ -113,7 +114,7 @@ form>.btn:not([type]){position:sticky;bottom:calc(env(safe-area-inset-bottom) + 
 .chips .pick{position:relative;display:inline-flex;align-items:center;margin:0;padding:0;color:var(--ink)}.chips .pick select{height:40px;width:auto;max-width:190px;border:0;background-color:transparent;padding:0 32px 0 14px;font-size:15.5px;font-weight:560;border-radius:20px;background-position:calc(100% - 18px) 18px,calc(100% - 13px) 18px;background-size:5px 5px}.chips .pick.on{background:var(--acc);color:var(--accink)}.chips .pick.on select{color:var(--accink);background-image:linear-gradient(45deg,transparent 50%,var(--accink) 50%),linear-gradient(135deg,var(--accink) 50%,transparent 50%)}.chips .pick option{color:#15202c}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:3px;margin-top:12px}.seg.tri{grid-template-columns:repeat(3,1fr)}
 .seg button{min-height:42px;text-align:center;border-radius:9px;font-weight:600;color:var(--mute);font-size:16px}
-.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0b111833}
+.seg button[aria-pressed=true]{color:var(--ink)}.seg [aria-pressed=true]::before{background:var(--card);box-shadow:0 1px 3px #0b111833}.seg.vier{grid-template-columns:repeat(4,1fr)}.seg.vier button{font-size:14.5px}
 .mini{gap:4px!important}.mini button{min-height:36px;padding:0 12px;border-radius:9px;color:var(--mute);font-weight:600;font-size:15px}.mini [aria-pressed=true]{background:var(--soft);color:var(--ink)}
 
 /* ---- Eingaben ---- */
@@ -152,7 +153,7 @@ nav .plus{width:54px;height:48px;border-radius:15px;margin:auto;color:var(--acci
 /* ---- Blätter ---- */
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:93dvh;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;overflow-y:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#0b1118a6}
-dialog[open]{animation:up .2s ease-out}@keyframes up{from{transform:translateY(36px)}}
+dialog.mo::backdrop{animation:dim .24s ease-out}@keyframes dim{from{opacity:0}}dialog::backdrop{opacity:calc(1 - var(--zug,0))}dialog .top{touch-action:none}
 dialog .body{padding:6px 20px calc(env(safe-area-inset-bottom) + 24px)}
 dialog .top{position:sticky;top:0;background:var(--card);z-index:3;margin:0 -20px;padding:0 20px}dialog .top>.ib{background:var(--soft);width:36px;height:36px;margin:0}dialog .top>.ib svg.i{width:19px;height:19px}
 dialog section{margin-top:28px}
@@ -204,15 +205,15 @@ html.zu #cover{display:grid}html.zu body>:not(#cover){visibility:hidden!importan
 /* Schritte in der Steuer: sie sind wirklich eine Reihenfolge. */
 .step{display:flex;align-items:center;gap:12px}.step>i{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;font-style:normal;font-weight:680;font-size:16px;background:var(--soft2);color:var(--ink)}.step.ok>i{background:var(--goodbg);color:var(--good)}.step>i svg.i{width:19px;height:19px}
 .els h2{margin-bottom:4px}
-.ask{display:grid;grid-template-columns:1fr 124px;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.ask small{display:block;color:var(--mute);font-size:14.5px;line-height:1.35;margin-top:2px}.ask .seg{margin:0}.ask .seg button{min-height:40px}.ask .seg button[aria-pressed=true]{background:var(--acc);color:var(--accink)}.ask .tile{justify-self:center}
+.ask{display:grid;grid-template-columns:1fr 124px;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.ask small{display:block;color:var(--mute);font-size:14.5px;line-height:1.35;margin-top:2px}.ask .seg{margin:0}.ask .seg button{min-height:40px}.ask .seg button[aria-pressed=true]{color:var(--accink)}.ask .seg [aria-pressed=true]::before{background:var(--acc)}.ask .tile{justify-self:center}
 .hero.kl{padding:14px 0 0}.big{overflow-wrap:anywhere}
 /* Verborgene Beträge: Text wird schon in der App ersetzt, hier geht es um Eingabefelder und Fotos. */
 .still .amt:not(:focus):not(:placeholder-shown){-webkit-text-security:disc}.still .thumb img,.still #view img{filter:blur(9px)}
 
 @media(max-width:374px){.mon .ib{width:34px}h1{font-size:21px}.hbtn .ib{width:40px}.tabs button,.tabs.n4 button{font-size:13px}.tabs.n5 button{font-size:12px}.facts b{font-size:16.5px}}
-@media(max-width:350px){nav button{font-size:10.5px}nav>div{padding:0 2px}.tabs.n5 button{font-size:11.5px;letter-spacing:-.02em}.cats button{font-size:12px}}
+@media(max-width:350px){nav button{font-size:10.5px}nav>div{padding:0 2px}.seg.tri button{font-size:13.5px;padding-left:2px;padding-right:2px;letter-spacing:-.01em}.tabs.n5 button{font-size:11.5px;letter-spacing:-.02em}.cats button{font-size:12px}}
 @media(min-width:561px){dialog{margin:auto;border-radius:20px}}
-@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+
 
 /* ---- Breit: Leiste links, der Kopf steht fest daneben, rechts läuft der Inhalt. iPad, Mac und Handy im Querformat. ---- */
 @media(min-width:740px),(min-width:560px) and (max-height:480px){
@@ -227,7 +228,7 @@ html.zu #cover{display:grid}html.zu body>:not(#cover){visibility:hidden!importan
 .app nav{inset:0 auto 0 0;width:var(--rail);padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 12px) env(safe-area-inset-left);border:0;border-right:1px solid var(--line);background:var(--page);-webkit-backdrop-filter:none;backdrop-filter:none;overflow:hidden auto;scrollbar-width:none}
 .app nav>div{grid-template-columns:1fr;grid-auto-rows:66px;height:auto;padding:0;justify-items:stretch}
 .app nav button{height:66px;width:100%}.app nav .plus{order:-1;width:54px;height:50px;margin:0 auto 10px}
-.app #toast{left:calc(var(--rail) + 16px);bottom:24px}
+.app #toast{left:calc(var(--rail) + 16px);bottom:24px}.app .quick .chips{flex-wrap:wrap;margin-right:0;padding-right:0}
 }
 @media(min-width:560px) and (max-height:480px){
 .app{--rail:calc(70px + env(safe-area-inset-left))}
@@ -239,6 +240,27 @@ html.zu #cover{display:grid}html.zu body>:not(#cover){visibility:hidden!importan
 .app main:is([data-tab=home],[data-tab=year],[data-tab=wealth],[data-tab=ana],[data-tab=rec],[data-tab=pay]) .rest>*{break-inside:avoid}
 .app .rest{max-width:760px}
 }
+
+/* ---- Jeden Tag ---- */
+.quick .sub{margin-bottom:-2px}.eff{min-height:23px;margin:0 0 2px;text-align:center;font-size:15.5px;line-height:1.4;color:var(--mute);text-wrap:balance}.eff b{color:var(--ink)}.eff .link{min-height:0;font-size:inherit;display:inline}
+.multi>.chips,.multi>#catLab,.multi>#cats,.multi>#catNew,.multi>.two,.multi>label:has([name=acc]),.multi>details,.multi>#same{display:none!important}
+.bar.kauf{height:14px;border-radius:7px;margin:14px 0 8px}.bar.kauf i{border-radius:7px}#buyO h2{margin-top:20px}#buyO .sum small{display:block}#buyO .sum span{flex:1;min-width:0}#buyO .sum b{flex:none;padding-left:14px}
+dialog .top>.seg{flex:1;margin:0}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#toast button+button{margin-left:-10px}#toast span{padding:8px 0;flex:1;font-size:16px;line-height:1.3;text-wrap:balance}
+
+/* ---- Bewegung, gesteuert in bewegung.js ---- */
+.panel{touch-action:pan-y}
+.z{display:inline-block;clip-path:inset(0 -.06em)}.z i{display:inline-block;position:relative;font-style:normal}.z i::before{content:attr(data-o);position:absolute;right:0}.zu .z i::before{bottom:100%}.ab .z i::before{top:100%}
+.geist{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:clip}.geist .blatt{position:absolute;overflow:hidden;background:var(--card);border-radius:20px 20px 0 0}.geist .body{padding:6px 20px 24px}
+.geist .top{display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:8px}.geist .top .ib{background:var(--soft)}.geist .top>.seg{flex:1;margin:0}.flug{position:fixed;z-index:9;pointer-events:none;font-weight:700;letter-spacing:-.02em;white-space:nowrap;transform-origin:0 50%}dialog:focus{outline:none}
+.haut{position:absolute;inset:0;z-index:5;pointer-events:none}
+.btn,.chips button,.cats button,nav .plus,.tabs button,.seg button,.ib{transition:transform .14s ease-out}.btn:active,.chips button:active,.cats button:active{transform:scale(.97)}nav .plus:active,.ib:active{transform:scale(.92)}.cats button{transition:transform .14s ease-out,background-color .16s,color .16s}
+#toast{animation:hoch .24s cubic-bezier(.22,.8,.24,1)}@keyframes hoch{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{animation:none!important;transition:none!important}}
+
+/* ---- Tastatur offen: Das Blatt sitzt darüber und zeigt, was man zum Eintragen braucht. ---- */
+@media(max-width:560px){.tast dialog{margin-bottom:var(--tast);max-height:calc(var(--platz) - 8px)}.tast dialog .body{padding-bottom:14px}.tast form>.btn:not([type]){bottom:8px;min-height:48px;margin-top:12px;box-shadow:0 0 0 10px var(--card)}
+.tast .bigamt{margin:4px 0 0}.tast .bigamt input:not([type=checkbox],[type=range],[type=radio]){height:54px;font-size:42px}.tast .chips{margin-top:6px}.tast .cats{gap:6px;margin-top:4px}.tast .cats button{min-height:56px;gap:3px;padding:5px 2px;font-size:12.5px}.tast .cats button svg.i{width:20px;height:20px}.tast #entry label{margin-top:10px}.tast #entry .bigamt{margin-top:4px}}
 @media print{nav,#toast,.tabs,.hbtn,.btn,.link,.act,.chips,.ib{display:none!important}html,body{background:#fff}.panel{color:#000;background:none;padding:0;clip-path:none;box-shadow:none}.panel .sub,.panel .lab,.facts span{color:#444}.rest{padding:0;margin:0}dialog{position:static;max-height:none;max-width:none;overflow:visible}dialog[open]~*,body:has(#sheet[open])>main{display:none}dialog::backdrop{display:none}details:not([open])>*{display:block}}
 .back{margin:0 0 6px -4px}.back svg.i{width:18px;height:18px}.sett>.sub:first-child{margin-top:4px}.sett>.chips:first-child{margin-top:12px}
 .news{list-style:none;padding:0;margin:10px 0}.news li{padding:7px 0 7px 18px;position:relative;line-height:1.4}.news li:before{content:"";position:absolute;left:2px;top:15px;width:6px;height:6px;border-radius:3px;background:var(--acc)}

@@ -2,7 +2,7 @@
 const dw = d => `<span class="dw"><b>${+d.slice(8)}</b><small>${df({ month: 'short' })(d).replace('.', '')}</small></span>`;
 const nDays = n => n === 1 ? '1 Tag' : `${n} Tage`, monthOf = ym => df({ month: 'long' })(ym + '-15');
 const infoLine = (k, f, t, sub, a, v = '') => `<li><button class="row" data-a="${a}" data-v="${v}">${tile(k, f)}<span class="m"><b>${t}</b><small>${sub}</small></span>${ic('r')}</button></li>`;
-function drawAll() { if ($('#burn')) drawBurn(); if ($('#line')) drawLine(); if ($('#wline')) drawWealth(); if ($('#curve')) drawCurve(); if ($('#flow')) drawFlow(); if ($('#fut')) drawFuture(); if ($('#aline')) drawAna(); if ($('#cline')) drawCalc(); if ($('#frTxt')) drawFree(); }
+function drawAll() { if ($('#burn')) drawBurn(); else if (BURN) BURN.off = 1; if ($('#line')) drawLine(); if ($('#wline')) drawWealth(); if ($('#curve')) drawCurve(); if ($('#flow')) drawFlow(); if ($('#fut')) drawFuture(); if ($('#aline')) drawAna(); if ($('#cline')) drawCalc(); if ($('#frTxt')) drawFree(); }
 
 /* Was gerade eine Minute wert ist: Abschluss ansehen, Tage nachtragen, Kontostand abgleichen. */
 function todoRows() {
@@ -10,6 +10,7 @@ function todoRows() {
   if (T.slice(5, 7) === '01' && !S.closed[y] && S.tx.some(t => +t.date.slice(0, 4) === y && !t.auto)) l.push(infoLine('stat', '', `Dein Jahr ${y} ist fertig`, 'Jahresbericht ansehen', 'year', y));
   if (rep) l.push(infoLine('stat', '', `Dein ${monthOf(rep)} ist fertig`, 'Abschluss ansehen und den Rest verteilen', 'report', rep));
   if (n || balOld()) l.push(infoLine('check', '', 'Kurz-Check', n ? `${nDays(n)} ohne Eintrag` : 'Stimmt dein Kontostand noch?', 'check'));
+  if (S.settings.imp && scanDue()) l.push(infoLine('up', '', 'Kontoauszug einlesen', `Zuletzt am ${dShort(S.settings.imp)}`, 'scan'));
   return l.length ? [`<ul class="list">${l.join('')}</ul>`] : [];
 }
 const balOld = () => !!S.settings.balance && daysBetween(S.settings.balance.date, today()) >= 7;

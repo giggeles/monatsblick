@@ -53,7 +53,8 @@ main{position:relative;max-width:560px;margin:0 auto;padding:0 20px calc(env(saf
 .hbtn{display:flex;margin-right:-11px}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;margin:4px 0 0;padding:3px;border-radius:12px;background:#ffffff17}
 .tabs button{min-height:40px;text-align:center;border-radius:9px;font-size:15px;font-weight:600;color:var(--on2);white-space:nowrap;padding:0 2px}
-.tabs button[aria-pressed=true]{background:#fff;color:#15202c}
+.tabs button,.seg button{position:relative;z-index:1}.tabs button[aria-pressed=true],.seg button[aria-pressed=true]{z-index:0}.tabs [aria-pressed=true]::before,.seg [aria-pressed=true]::before{content:'';position:absolute;inset:0;border-radius:9px;z-index:-1;background:#fff}
+.tabs button[aria-pressed=true]{color:#15202c}
 .tabs.n4 button{font-size:14px}.tabs.n5 button{font-size:13.5px;letter-spacing:-.01em}
 .hero{padding:20px 0 0}
 .hero .lab{font-size:16px}
@@ -125,7 +126,7 @@ form>.btn:not([type]){position:sticky;bottom:calc(env(safe-area-inset-bottom) + 
 .chips .pick{position:relative;display:inline-flex;align-items:center;margin:0;padding:0;color:var(--ink)}.chips .pick select{height:40px;width:auto;max-width:190px;border:0;background-color:transparent;padding:0 32px 0 14px;font-size:15.5px;font-weight:560;border-radius:20px;background-position:calc(100% - 18px) 18px,calc(100% - 13px) 18px;background-size:5px 5px}.chips .pick.on{background:var(--acc);color:var(--accink)}.chips .pick.on select{color:var(--accink);background-image:linear-gradient(45deg,transparent 50%,var(--accink) 50%),linear-gradient(135deg,var(--accink) 50%,transparent 50%)}.chips .pick option{color:#15202c}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:3px;margin-top:12px}.seg.tri{grid-template-columns:repeat(3,1fr)}
 .seg button{min-height:42px;text-align:center;border-radius:9px;font-weight:600;color:var(--mute);font-size:16px}
-.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0b111833}
+.seg button[aria-pressed=true]{color:var(--ink)}.seg [aria-pressed=true]::before{background:var(--card);box-shadow:0 1px 3px #0b111833}.seg.vier{grid-template-columns:repeat(4,1fr)}.seg.vier button{font-size:14.5px}
 .mini{gap:4px!important}.mini button{min-height:36px;padding:0 12px;border-radius:9px;color:var(--mute);font-weight:600;font-size:15px}.mini [aria-pressed=true]{background:var(--soft);color:var(--ink)}
 
 /* ---- Eingaben ---- */
@@ -164,7 +165,7 @@ nav .plus{width:54px;height:48px;border-radius:15px;margin:auto;color:var(--acci
 /* ---- Blätter ---- */
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:93dvh;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;overflow-y:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#0b1118a6}
-dialog[open]{animation:up .2s ease-out}@keyframes up{from{transform:translateY(36px)}}
+dialog.mo::backdrop{animation:dim .24s ease-out}@keyframes dim{from{opacity:0}}dialog::backdrop{opacity:calc(1 - var(--zug,0))}dialog .top{touch-action:none}
 dialog .body{padding:6px 20px calc(env(safe-area-inset-bottom) + 24px)}
 dialog .top{position:sticky;top:0;background:var(--card);z-index:3;margin:0 -20px;padding:0 20px}dialog .top>.ib{background:var(--soft);width:36px;height:36px;margin:0}dialog .top>.ib svg.i{width:19px;height:19px}
 dialog section{margin-top:28px}
@@ -216,15 +217,15 @@ html.zu #cover{display:grid}html.zu body>:not(#cover){visibility:hidden!importan
 /* Schritte in der Steuer: sie sind wirklich eine Reihenfolge. */
 .step{display:flex;align-items:center;gap:12px}.step>i{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;font-style:normal;font-weight:680;font-size:16px;background:var(--soft2);color:var(--ink)}.step.ok>i{background:var(--goodbg);color:var(--good)}.step>i svg.i{width:19px;height:19px}
 .els h2{margin-bottom:4px}
-.ask{display:grid;grid-template-columns:1fr 124px;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.ask small{display:block;color:var(--mute);font-size:14.5px;line-height:1.35;margin-top:2px}.ask .seg{margin:0}.ask .seg button{min-height:40px}.ask .seg button[aria-pressed=true]{background:var(--acc);color:var(--accink)}.ask .tile{justify-self:center}
+.ask{display:grid;grid-template-columns:1fr 124px;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.ask small{display:block;color:var(--mute);font-size:14.5px;line-height:1.35;margin-top:2px}.ask .seg{margin:0}.ask .seg button{min-height:40px}.ask .seg button[aria-pressed=true]{color:var(--accink)}.ask .seg [aria-pressed=true]::before{background:var(--acc)}.ask .tile{justify-self:center}
 .hero.kl{padding:14px 0 0}.big{overflow-wrap:anywhere}
 /* Verborgene Beträge: Text wird schon in der App ersetzt, hier geht es um Eingabefelder und Fotos. */
 .still .amt:not(:focus):not(:placeholder-shown){-webkit-text-security:disc}.still .thumb img,.still #view img{filter:blur(9px)}
 
 @media(max-width:374px){.mon .ib{width:34px}h1{font-size:21px}.hbtn .ib{width:40px}.tabs button,.tabs.n4 button{font-size:13px}.tabs.n5 button{font-size:12px}.facts b{font-size:16.5px}}
-@media(max-width:350px){nav button{font-size:10.5px}nav>div{padding:0 2px}.tabs.n5 button{font-size:11.5px;letter-spacing:-.02em}.cats button{font-size:12px}}
+@media(max-width:350px){nav button{font-size:10.5px}nav>div{padding:0 2px}.seg.tri button{font-size:13.5px;padding-left:2px;padding-right:2px;letter-spacing:-.01em}.tabs.n5 button{font-size:11.5px;letter-spacing:-.02em}.cats button{font-size:12px}}
 @media(min-width:561px){dialog{margin:auto;border-radius:20px}}
-@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+
 
 /* ---- Breit: Leiste links, der Kopf steht fest daneben, rechts läuft der Inhalt. iPad, Mac und Handy im Querformat. ---- */
 @media(min-width:740px),(min-width:560px) and (max-height:480px){
@@ -239,7 +240,7 @@ html.zu #cover{display:grid}html.zu body>:not(#cover){visibility:hidden!importan
 .app nav{inset:0 auto 0 0;width:var(--rail);padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 12px) env(safe-area-inset-left);border:0;border-right:1px solid var(--line);background:var(--page);-webkit-backdrop-filter:none;backdrop-filter:none;overflow:hidden auto;scrollbar-width:none}
 .app nav>div{grid-template-columns:1fr;grid-auto-rows:66px;height:auto;padding:0;justify-items:stretch}
 .app nav button{height:66px;width:100%}.app nav .plus{order:-1;width:54px;height:50px;margin:0 auto 10px}
-.app #toast{left:calc(var(--rail) + 16px);bottom:24px}
+.app #toast{left:calc(var(--rail) + 16px);bottom:24px}.app .quick .chips{flex-wrap:wrap;margin-right:0;padding-right:0}
 }
 @media(min-width:560px) and (max-height:480px){
 .app{--rail:calc(70px + env(safe-area-inset-left))}
@@ -251,6 +252,27 @@ html.zu #cover{display:grid}html.zu body>:not(#cover){visibility:hidden!importan
 .app main:is([data-tab=home],[data-tab=year],[data-tab=wealth],[data-tab=ana],[data-tab=rec],[data-tab=pay]) .rest>*{break-inside:avoid}
 .app .rest{max-width:760px}
 }
+
+/* ---- Jeden Tag ---- */
+.quick .sub{margin-bottom:-2px}.eff{min-height:23px;margin:0 0 2px;text-align:center;font-size:15.5px;line-height:1.4;color:var(--mute);text-wrap:balance}.eff b{color:var(--ink)}.eff .link{min-height:0;font-size:inherit;display:inline}
+.multi>.chips,.multi>#catLab,.multi>#cats,.multi>#catNew,.multi>.two,.multi>label:has([name=acc]),.multi>details,.multi>#same{display:none!important}
+.bar.kauf{height:14px;border-radius:7px;margin:14px 0 8px}.bar.kauf i{border-radius:7px}#buyO h2{margin-top:20px}#buyO .sum small{display:block}#buyO .sum span{flex:1;min-width:0}#buyO .sum b{flex:none;padding-left:14px}
+dialog .top>.seg{flex:1;margin:0}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#toast button+button{margin-left:-10px}#toast span{padding:8px 0;flex:1;font-size:16px;line-height:1.3;text-wrap:balance}
+
+/* ---- Bewegung, gesteuert in bewegung.js ---- */
+.panel{touch-action:pan-y}
+.z{display:inline-block;clip-path:inset(0 -.06em)}.z i{display:inline-block;position:relative;font-style:normal}.z i::before{content:attr(data-o);position:absolute;right:0}.zu .z i::before{bottom:100%}.ab .z i::before{top:100%}
+.geist{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:clip}.geist .blatt{position:absolute;overflow:hidden;background:var(--card);border-radius:20px 20px 0 0}.geist .body{padding:6px 20px 24px}
+.geist .top{display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:8px}.geist .top .ib{background:var(--soft)}.geist .top>.seg{flex:1;margin:0}.flug{position:fixed;z-index:9;pointer-events:none;font-weight:700;letter-spacing:-.02em;white-space:nowrap;transform-origin:0 50%}dialog:focus{outline:none}
+.haut{position:absolute;inset:0;z-index:5;pointer-events:none}
+.btn,.chips button,.cats button,nav .plus,.tabs button,.seg button,.ib{transition:transform .14s ease-out}.btn:active,.chips button:active,.cats button:active{transform:scale(.97)}nav .plus:active,.ib:active{transform:scale(.92)}.cats button{transition:transform .14s ease-out,background-color .16s,color .16s}
+#toast{animation:hoch .24s cubic-bezier(.22,.8,.24,1)}@keyframes hoch{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{animation:none!important;transition:none!important}}
+
+/* ---- Tastatur offen: Das Blatt sitzt darüber und zeigt, was man zum Eintragen braucht. ---- */
+@media(max-width:560px){.tast dialog{margin-bottom:var(--tast);max-height:calc(var(--platz) - 8px)}.tast dialog .body{padding-bottom:14px}.tast form>.btn:not([type]){bottom:8px;min-height:48px;margin-top:12px;box-shadow:0 0 0 10px var(--card)}
+.tast .bigamt{margin:4px 0 0}.tast .bigamt input:not([type=checkbox],[type=range],[type=radio]){height:54px;font-size:42px}.tast .chips{margin-top:6px}.tast .cats{gap:6px;margin-top:4px}.tast .cats button{min-height:56px;gap:3px;padding:5px 2px;font-size:12.5px}.tast .cats button svg.i{width:20px;height:20px}.tast #entry label{margin-top:10px}.tast #entry .bigamt{margin-top:4px}}
 @media print{nav,#toast,.tabs,.hbtn,.btn,.link,.act,.chips,.ib{display:none!important}html,body{background:#fff}.panel{color:#000;background:none;padding:0;clip-path:none;box-shadow:none}.panel .sub,.panel .lab,.facts span{color:#444}.rest{padding:0;margin:0}dialog{position:static;max-height:none;max-width:none;overflow:visible}dialog[open]~*,body:has(#sheet[open])>main{display:none}dialog::backdrop{display:none}details:not([open])>*{display:block}}
 .back{margin:0 0 6px -4px}.back svg.i{width:18px;height:18px}.sett>.sub:first-child{margin-top:4px}.sett>.chips:first-child{margin-top:12px}
 .news{list-style:none;padding:0;margin:10px 0}.news li{padding:7px 0 7px 18px;position:relative;line-height:1.4}.news li:before{content:"";position:absolute;left:2px;top:15px;width:6px;height:6px;border-radius:3px;background:var(--acc)}
@@ -259,7 +281,7 @@ html.zu #cover{display:grid}html.zu body>:not(#cover){visibility:hidden!importan
 <body>
 <main></main>
 <nav aria-label="Bereiche" hidden><div><button data-tab="home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Übersicht</button><button data-tab="list"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Buchungen</button><button class="plus" data-a="add" aria-label="Eintragen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button data-tab="wealth"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4zM4 10l2-5h12l2 5M10 13.500h4"/></svg>Vermögen</button><button data-tab="tax"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/></svg>Steuer</button></div></nav>
-<dialog id="sheet"></dialog>
+<dialog id="sheet" tabindex="-1"></dialog>
 <dialog id="view" aria-label="Beleg"><button class="ib" data-a="view-close" aria-label="Schließen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img alt="Beleg"></dialog>
 <div id="cover" aria-hidden="true"><svg class="logo" viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" rx="20" fill="#ffffff14"/><path d="M14 24L70 62" fill="none" stroke="#ffffff66" stroke-width="2.500" stroke-linecap="round" stroke-dasharray="1 7"/><path d="M14 24c11 2 15 3 21 12s10 7 16 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="51" cy="45" r="6.500" fill="#fff"/></svg></div>
 <div id="toast" role="status" hidden></div>
@@ -1453,7 +1475,95 @@ function checkInsight(o) {
   for (const [ym, l] of Object.entries(o.shift || {})) if (YM.test(ym) && l) { const x = Object.entries(l).filter(([k, v]) => Object.hasOwn(CATS, k) && okAmt(v)); if (x.length) shift[ym] = Object.fromEntries(x); }
   return { check: c && validIso(c.done) && validIso(c.since) ? { done: c.done, since: c.since } : null, sets, shift, closed: Object.fromEntries(Object.keys(o.closed || {}).filter(k => /^\d{4}(-\d\d)?$/.test(k)).map(k => [k, 1])) };
 }
-if (typeof module !== 'undefined') { module.exports = { paceOf, daysOf, monthCurve, flow, shops, openDays, usual, parseLines, carryOf, budgetsOf, reservedOf, priceChanges, setFor, setInfo, report, dueReport, yearReport, future, runway, checkInsight }; Object.assign(globalThis, module.exports); }
+if (typeof module !== 'undefined') { module.exports = { sumBy, isIn, isSave, isFree, paceOf, daysOf, monthCurve, flow, shops, openDays, usual, parseLines, carryOf, budgetsOf, reservedOf, priceChanges, setFor, setInfo, report, dueReport, yearReport, future, runway, checkInsight }; Object.assign(globalThis, module.exports); }
+/* Für jeden Tag: was heute noch geht, was ein Kauf ändert, was du ständig einträgst und was ein gesprochener Satz meint. Ohne Oberfläche. */
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./steuer.js'), require('./sonder.js'), require('./einblick.js'));
+
+/* ---- Heute ---- */
+/* Tagesbetrag vom Morgen, gemessen an dem, was heute schon weg ist. next: Tagesbetrag ab morgen. */
+function dayLeft(state, today) {
+  const s = summary(state, periodOf(today, startOf(state)), today); if (!s.current || !s.daysLeft) return null;
+  const spent = sumBy(state.tx.filter(t => t.date === today && isFree(t)), t => -t.amount), ration = Math.max(0, Math.floor((s.free + spent) / s.daysLeft));
+  return { spent, ration, left: ration - spent, next: s.daysLeft > 1 ? Math.max(0, Math.floor(s.free / (s.daysLeft - 1))) : null, days: s.daysLeft, free: s.free };
+}
+
+/* ---- Vor dem Kauf ---- */
+/* Bleibt vom Monat übrig, im Schnitt der letzten bis zu drei abgeschlossenen. null: noch keiner da. */
+function monthRest(state, today) {
+  const ym = periodOf(today, startOf(state)), l = [1, 2, 3].map(i => summary(state, shiftMonth(ym, -i), today)).filter(s => s.income > 0 && s.tx.some(isFree));
+  return l.length ? Math.round(sumBy(l, s => s.free) / l.length) : null;
+}
+/* Tagesbetrag ab morgen, wie in der Übersicht. Am letzten Tag ist es der ganze Rest. */
+const perNext = (free, days) => days && free > 0 ? Math.floor(free / Math.max(1, days - 1)) : 0;
+/* Drei Wege: jetzt, im nächsten Monat, ansparen. fit: passt, knapp (weniger als die Hälfte am Tag bleibt) oder nicht. */
+function buyCheck(state, a, today) {
+  const ym = periodOf(today, startOf(state)), s = summary(state, ym, today), n = summary(state, shiftMonth(ym, 1), today), f = forecast(state, today), per = v => perNext(v, s.daysLeft);
+  const now = { free: s.free - a, per: per(s.free - a), was: per(s.free), days: s.daysLeft, to: s.to, low: f ? { b: f.low.b - a, date: f.low.date } : null };
+  const next = n.income + n.incomeOpen > 0 ? { from: n.from, ym: shiftMonth(ym, 1), pot: n.free, free: n.free - a } : null;
+  return { now, next, rest: monthRest(state, today), fit: now.free < 0 ? 'nein' : now.per < now.was / 2 ? 'knapp' : 'ja' };
+}
+/* Rate auf volle Euro, damit am Ende sicher genug da ist. */
+const buyRate = (a, months) => Math.ceil(a / months / 100) * 100;
+
+/* ---- Was du ständig einträgst ---- */
+/* Gleicher Wochentag und die letzten Wochen zählen mehr. Was heute schon drinsteht, fällt weg.
+   Schwankt der Betrag, bleibt amount leer: Dann fragt die App danach, statt einen falschen einzutragen.
+   Ist schon ein Betrag getippt (near), steht vorn, wer sonst genau so viel kostet. */
+function habits(state, today, n = 6, near = null) {
+  const o = {}, wd = d => toDate(d).getDay();
+  for (const t of state.tx) {
+    if (!isFree(t) || !t.note || t.amount >= 0 || t.set || t.sp || t.lent) continue; const age = daysBetween(t.date, today); if (age < 0 || age > 90) continue;
+    const x = o[norm(t.note)] ||= { key: norm(t.note), l: [], score: 0, last: null }; x.l.push(t); x.score += (wd(t.date) === wd(today) ? 2 : 1) * (age <= 14 ? 3 : age <= 45 ? 2 : 1); if (!age) x.on = true; if (!x.last || t.date > x.last.date || (t.date === x.last.date && (t.c || 0) >= (x.last.c || 0))) x.last = t;
+  }
+  return Object.values(o).filter(x => x.l.length >= 2 && (near || !x.on)).map(x => {
+    const v = x.l.map(t => -t.amount).sort((a, b) => a - b), mid = v[v.length >> 1], rec = [...x.l].sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 2).map(t => t.amount), same = rec[0] === rec[1], steady = same || v.at(-1) - v[0] <= mid * .15;
+    return { key: x.key, name: x.last.note, cat: x.last.cat, acc: x.last.acc && accountsOf(state).some(a => a.id === x.last.acc) ? x.last.acc : null, amount: steady ? -x.last.amount : null, hit: near ? v.filter(a => a === near).length : 0, score: x.score };
+  }).sort((a, b) => b.hit - a.hit || b.score * (b.amount ? 1.4 : 1) - a.score * (a.amount ? 1.4 : 1)).slice(0, n);
+}
+
+/* ---- Ein Satz, mehrere Buchungen ---- */
+/* „Zwölf Euro fünfzig bei Rewe und vier Euro beim Bäcker“, getippt oder mit der Tastatur diktiert. */
+const Z1 = { null: 0, ein: 1, eins: 1, eine: 1, einen: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, dreizehn: 13, vierzehn: 14, fünfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19 }, Z10 = { zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90 };
+function wordNum(w) {
+  w = w.toLowerCase(); if (Object.hasOwn(Z1, w)) return Z1[w]; if (Object.hasOwn(Z10, w)) return Z10[w];
+  let m = w.match(/^(ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)und([a-zäöüß]+)$/); if (m && Object.hasOwn(Z10, m[2])) return Z1[m[1]] + Z10[m[2]];
+  m = w.match(/^(ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)?hundert(?:und)?([a-zäöüß]*)$/); if (!m) return null;
+  const r = m[2] ? wordNum(m[2]) : 0; return r === null ? null : (m[1] ? Z1[m[1]] : 1) * 100 + r;
+}
+function wordsToDigits(t) {
+  const num = x => /^\d/.test(x) ? +x : wordNum(x), ct = y => String(y).padStart(2, '0');
+  /* Eine Zahl direkt hinter „Euro“ sind Cent, außer danach kommt wieder „Euro“. */
+  return t.replace(/([a-zäöüß]+|\d+)\s*(?:euro|€)(?:\s+(?:und\s+)?([a-zäöüß]+|\d{1,2})\s+cent|\s+([a-zäöüß]+|\d{1,2})(?!\s*(?:euro|€)))?(?=[\s.,;!]|$)/gi, (all, a, c1, c2) => {
+    const x = num(a), c = c1 ?? c2, y = c === undefined ? null : num(c); if (x === null) return all;
+    return y === null || y > 99 ? `${x} €${c === undefined ? '' : all.slice(all.search(/euro|€/i)).replace(/^(euro|€)/i, '')}` : `${x},${ct(y)} €`;
+  }).replace(/(^|\s)(\d{1,2}|[a-zäöüß]+)\s+cent(?=[\s.,;!]|$)/gi, (all, s, a) => { const x = num(a); return x === null || x > 99 ? all : `${s}0,${ct(x)} €`; });
+}
+const SAIDANY = new Set(['ich', 'habe', 'hab', 'wir', 'haben', 'bei', 'beim', 'für']), SAIDLOW = new Set(['im', 'in', 'an', 'am', 'auf', 'vom', 'von', 'zum', 'zur', 'der', 'dem', 'den', 'die', 'das', 'ein', 'eine', 'einen', 'noch', 'dann', 'und', 'mal']), SAIDEND = new Set(['ausgegeben', 'bezahlt', 'gezahlt', 'gekauft', 'geholt', 'gewesen']);
+/* Füllwörter weg, aber keine Namen wie „Am Markt“ oder „Das Futterhaus“: Die sind großgeschrieben. */
+function saidName(note) {
+  const w = note.replace(/[.!?]+$/, '').split(/\s+/).filter(Boolean); let i = 0, j = w.length;
+  while (i < j && (SAIDANY.has(w[i].toLowerCase()) || SAIDLOW.has(w[i]))) i++; while (j > i && SAIDEND.has(w[j - 1].toLowerCase())) j--; while (j > i && SAIDLOW.has(w[j - 1])) j--;
+  const out = w.slice(i, j).join(' ').replace(/^[,;.\s]+|[,;\s]+$/g, ''); return out ? out[0].toUpperCase() + out.slice(1) : i || j < w.length ? '' : note;
+}
+/* So geschrieben wie beim letzten Mal, sonst mit großem Anfang. „dm“ schreibt sich klein. */
+function spell(state, name) {
+  const k = norm(name); if (!k) return name; let x = null; for (const t of state.tx) if (t.note && norm(t.note) === k && !(x && x.date > t.date)) x = t;
+  return x ? x.note : k === 'dm' ? 'dm' : name;
+}
+const strongAmt = t => /(^|\s)[+-]?\d+(?:\.\d{3})*(?:[.,]\d{1,2}(?=\s|$)|(?:[.,]\d{1,2})?\s*(?:€|euro|eur)(?=\s|$))/i.test(t);
+/* Liefert je Zahlung {amount, date, freq, plus, note}. Ein Teil ohne Betrag gehört zum Nachbarn: „8,50 Obst und Gemüse“. */
+function parseSaid(text, today) {
+  const t = wordsToDigits(text.trim()), bits = t.split(/\s*(?:[;\n]|,(?!\d)|\.\s+(?=[A-ZÄÖÜ\d]))\s*|\s+(?:und|sowie|danach|außerdem)\s+/).map(x => x.trim()).filter(Boolean), hard = bits.some(strongAmt), has = x => hard ? strongAmt(x) : !!parseQuick(x, today).amount, l = []; let wait = '';
+  for (const b of bits) {
+    if (has(b)) { l.push(wait ? `${wait} und ${b}` : b); wait = ''; }
+    else if (l.length && /^(?:(?:vorgestern|gestern|heute|am)\s+)?[+-]?\d/i.test(l.at(-1))) l[l.length - 1] += ` und ${b}`; else wait = wait ? `${wait} und ${b}` : b;
+  }
+  if (l.length < 2) { const p = parseQuick(t, today); return p.amount ? [{ ...p, note: t === text.trim() && !/(^|\s)(ich|habe?|bei|beim|für)\s/i.test(t) ? p.note : saidName(p.note) }] : []; }
+  if (wait) l[l.length - 1] += ` ${wait}`;
+  const out = l.map(x => parseQuick(x, today)), days = [...new Set(out.map(p => p.date).filter(Boolean))]; let d = null;
+  return out.map(p => { d = p.date || d; return { ...p, freq: null, date: days.length === 1 ? days[0] : d, note: saidName(p.note) }; });
+}
+if (typeof module !== 'undefined') { module.exports = { dayLeft, perNext, spell, monthRest, buyCheck, buyRate, habits, wordNum, wordsToDigits, saidName, parseSaid }; Object.assign(globalThis, module.exports); }
 /* Schutz. Ein zufälliger Schlüssel verschlüsselt Einträge, Belege und Zwischenstände (AES-GCM, 256 Bit).
    Code und Face ID geben nur diesen Schlüssel frei, deshalb lässt sich der Code ändern, ohne alles neu zu verschlüsseln.
    Gespeichert wird nie der Code selbst, sondern der damit verpackte Schlüssel. */
@@ -2186,6 +2296,184 @@ async function readFile(file, today, opt = {}) {
   else { const o = readCsv(decode(buf), today); if (!o) throw new Error('leer'); return [o]; }
   const l = readPages(r.pages, today); if (!l.length) throw new Error(r.ocr ? 'unscharf' : 'leer'); l.forEach(x => { x.ocr = r.ocr; }); return l;
 }
+/* Bewegung: zeigt, was sich geändert hat und woher ein Blatt kommt. Mehr nicht.
+   Regel: Die App ist immer schon fertig gezeichnet, bevor sich etwas bewegt. Kein Tipp wartet auf eine Animation, und nichts wird erst durch sie sichtbar.
+   Wer am iPhone „Bewegung reduzieren“ einschaltet, bekommt keine. */
+const MO = {
+  calm: matchMedia('(prefers-reduced-motion: reduce)'), ease: 'cubic-bezier(.22,.8,.24,1)', src: null, from: null, aim: null, ghost: null, before: null, hits: -1e9, quit: 0, last: null, say: null,
+  on() { return !this.calm.matches && !document.hidden && !LOCKED && !!Element.prototype.animate; },
+  run(el, frames, ms = 300, o = {}) { if (!el || !this.on()) return null; try { return el.animate(frames, { duration: ms, easing: this.ease, fill: 'backwards', ...o }); } catch { return null; } }
+};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), phone = () => innerWidth <= 560;
+
+/* ---- Zahlen: Nur die Ziffern, die sich ändern, rollen weiter. Mehr rollt nach oben, weniger nach unten. ---- */
+const numOf = t => +t.replace(/[^\d−,]/g, '').replace('−', '-').replace(',', '.') || 0;
+function roll(el, old, wait = 0) {
+  const to = el.textContent; if (!MO.on() || old === to || to.length > 18 || !/\d/.test(old) || !/\d/.test(to) || el.children.length) return;
+  const up = numOf(to) > numOf(old), a = [...old], b = [...to]; let k = 0;
+  el.innerHTML = b.map((c, i) => { const o = a[a.length - b.length + i] ?? ''; return o === c ? esc(c) : `<i class="z"><i data-o="${esc(o)}">${esc(c)}</i></i>`; }).join('');
+  el.classList.add(up ? 'zu' : 'ab'); const l = $$('.z>i', el).reverse(), end = () => { if (el.isConnected && el.textContent === to) el.textContent = to; el.classList.remove('zu', 'ab'); };
+  const runs = l.map(i => MO.run(i, [{ transform: `translateY(${up ? 100 : -100}%)` }, { transform: 'none' }], 420, { delay: wait + 28 * k++ })); if (runs.at(-1)) runs.at(-1).onfinish = end; else end();
+}
+
+/* ---- Ansicht: Zustand merken, neu zeichnen, vom alten zum neuen Zustand laufen ---- */
+/* Jede Zeile, jeder Balken und jede Zahl hat einen Namen, unter dem sie auch nach dem Neuzeichnen wiederzufinden ist. */
+function things() {
+  const n = {}, out = [], put = (k, el, o) => { n[k] = (n[k] || 0) + 1; out.push({ k: `${k}#${n[k]}`, el, ...o }); };
+  put('gross', $('main>.panel .hero .big'), { num: 1 }); for (const li of $$('main>.panel .facts li')) put('f|' + li.firstChild.textContent, li.lastChild, { num: 1 });
+  for (const el of $$('main>.rest>section')) put('s|' + ($('h2', el)?.textContent || el.className), el, { box: 1 });
+  for (const el of $$('main>.rest .row,main>.rest .bud,main>.rest .day,main>.rest .sum li,main>.rest .hint')) {
+    const s = el.closest('main>.rest>section'), t = s ? $('h2', s)?.textContent || s.className : '', b = el.matches('[data-a]') ? el : $('[data-a]', el), id = el.matches('.sum li') ? $('span', el)?.firstChild?.textContent : el.matches('.day') ? el.firstElementChild?.textContent : b ? b.dataset.a + b.dataset.v : '';
+    put(`${t}|${el.classList[0]}|${id}`, el, { s, row: el.matches('.row') }); const v = $('.sum li b', s || el) && el.matches('.sum li') ? $('b', el) : null, i = $('.bar i', el);
+    if (v) put(`${t}|v|${id}`, v, { num: 1 }); if (i) put(`${t}|b|${id}`, i, { bar: 1 });
+  }
+  return out.filter(x => x.el);
+}
+function look() {
+  const r = $('main>.rest'); if (!MO.on() || !r || !MO.last) return null; const m = new Map(), tops = new Map();
+  for (const x of things()) {
+    if (x.num) m.set(x.k, { t: x.el.textContent }); else if (x.bar) m.set(x.k, { w: x.el.style.width });
+    else { const y = x.el.getBoundingClientRect().top; if (x.box) tops.set(x.el, y); m.set(x.k, { y, rel: y - (tops.get(x.s) ?? 0), s: !!x.s }); }
+  }
+  return { ...MO.last, sy: scrollY, top: r.getBoundingClientRect().top, m };
+}
+/* Aufruf vor und nach dem Zeichnen. Mehrere Zeichenvorgänge hintereinander zählen als einer. */
+const beforeDraw = () => { if (!MO.before) MO.before = look(); };
+function afterDraw() { MO.last = { tab: UI.tab, ym: ymNow(), y: UI.y, hide: HIDE }; if (!MO.before || MO.soon) return; MO.soon = 1; requestAnimationFrame(() => { MO.soon = 0; const b = MO.before; MO.before = null; if (b && MO.on()) play(b); }); }
+const order = t => { const a = areaOf(t); return [Object.keys(VIEWS).indexOf(a), VIEWS[a].findIndex(v => v[0] === t)]; };
+function play(b) {
+  const r = $('main>.rest'), p = $('main>.panel'); if (!r || !p) return;
+  const same = b.tab === UI.tab, wait = MO.ghost ? 170 : MO.say ? 260 : 0, month = same && (b.ym !== ymNow() || b.y !== UI.y), H = innerHeight, top = r.getBoundingClientRect().top;
+  /* Der dunkle Kopf wächst oder schrumpft, der helle Bogen geht mit. */
+  const d = phone() && b.sy < 60 && scrollY < 60 ? clamp(b.top - top, -320, 320) : 0;
+  if (Math.abs(d) > 2) { MO.run(r, [{ transform: `translateY(${d}px)` }, { transform: 'none' }], 340); if (d > 0) MO.run(p, [{ boxShadow: `0 ${d}px 0 0 ${getComputedStyle(p).backgroundColor}` }, { boxShadow: `0 0 0 0 ${getComputedStyle(p).backgroundColor}` }], 340); }
+  if (!same || month) {
+    const [a0, i0] = order(b.tab), [a1, i1] = order(UI.tab), dir = month ? Math.sign((ymNow() > b.ym ? 1 : -1) * (b.ym !== ymNow() ? 1 : UI.y > b.y ? 1 : -1)) : a0 !== a1 ? 0 : Math.sign(i1 - i0), x = dir * 20;
+    for (const c of [...r.children].slice(0, 7)) MO.run(c, [{ opacity: 0, transform: x ? `translateX(${x}px)` : 'none' }, { opacity: 1, transform: 'none' }], 260);
+    if (!month) for (const c of $$('.hero>:not(svg)', p)) MO.run(c, [{ opacity: 0, transform: x ? `translateX(${x}px)` : 'none' }, { opacity: 1, transform: 'none' }], 260);
+  }
+  if (b.hide !== HIDE) { if (!HIDE) for (const e of $$('main .big,main .facts b')) MO.run(e, [{ filter: 'blur(9px)', opacity: .4 }, { filter: 'blur(0)', opacity: 1 }], 280); return; }
+  if (MO.say) { fly(MO.say, wait); MO.say = null; }
+  if (!same) return;
+  const tops = new Map(), now = things(), neu = []; for (const x of now) if (!x.num && !x.bar) { x.y = x.el.getBoundingClientRect().top; if (x.box) tops.set(x.el, x.y); x.rel = x.y - (tops.get(x.s) ?? 0); }
+  for (const x of now) {
+    const o = b.m.get(x.k); if (x.num) { if (o) roll(x.el, o.t, wait); continue; } if (x.bar) { if (!month && o && o.w !== x.el.style.width) MO.run(x.el, [{ width: o.w }, { width: x.el.style.width }], 460, { delay: wait }); continue; }
+    if (month || x.y > H + 80 || x.y < -200) continue; if (!o) { if (x.row) neu.push(x); continue; }
+    const dy = x.s && o.s ? o.rel - x.rel : o.y - x.y; if (Math.abs(dy) > 1 && Math.abs(dy) < H) MO.run(x.el, [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], 340, { delay: wait });
+  }
+  /* Eine neue Zeile klappt an ihrem Platz auf und ist kurz hinterlegt. */
+  if (neu.length < 4) for (const x of neu) { MO.run(x.el, [{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], 300, { delay: wait + 120 }); MO.run(x.el, [{ boxShadow: '0 0 0 100px var(--soft) inset,0 0 0 8px var(--soft)' }, { boxShadow: '0 0 0 100px var(--soft) inset,0 0 0 8px var(--soft)', offset: .5 }, { boxShadow: '0 0 0 100px transparent inset,0 0 0 8px transparent' }], 1500, { delay: wait + 120, easing: 'ease-out' }); }
+}
+
+/* ---- Der gespeicherte Betrag läuft dorthin, wo er jetzt zählt: neben die große Zahl, bis sie nachgezogen hat, oder in seine Zeile ---- */
+const sayFrom = (el, amount) => { const r = el?.getBoundingClientRect(); MO.say = !HIDE && MO.on() && seen(r) ? { t: `${amount < 0 ? '−' : '+'}${plain(amount)} €`, r, size: parseFloat(getComputedStyle(el).fontSize) } : null; };
+function fly(w, wait) {
+  const row = MO.goal && $(`main .rest [data-a="edit-tx"][data-v="${CSS.escape(String(MO.goal))}"] .a`), home = UI.tab === 'home' && $('main .hero .big'), to = home || row; MO.goal = null; if (!to) return; const z = spot(to); if (!seen(z)) return;
+  const e = document.createElement('b'); e.className = 'flug'; e.textContent = w.t; e.setAttribute('aria-hidden', 'true'); Object.assign(e.style, { fontSize: `${w.size}px`, left: `${w.r.left + w.r.width / 2}px`, top: `${w.r.top + w.r.height / 2}px` }); document.body.append(e);
+  const r = e.getBoundingClientRect(), k = (home ? 22 : 17) / w.size, x = home ? z.right + 14 - w.r.left - w.r.width / 2 : z.right - r.width * k - w.r.left - w.r.width / 2, y = z.top + z.height * (home ? .56 : .5) - w.r.top - w.r.height / 2, fits = !home || z.right + 14 + r.width * k < innerWidth - 12, ink = getComputedStyle(to).color, at = `translate(${x}px,${y}px) translateY(-50%) scale(${k})`;
+  const a = MO.run(e, [{ transform: 'translate(-50%,-50%)', opacity: wait ? 1 : 0, color: getComputedStyle(D()).color }, { opacity: 1, offset: .12 }, { transform: at, opacity: fits ? 1 : 0, color: ink, offset: home ? .36 : .7, easing: 'linear' }, { transform: at, opacity: fits && home ? 1 : 0, color: ink, offset: .78, easing: 'ease-in' }, { transform: at, opacity: 0, color: ink }], home ? 1000 : 460, { easing: 'linear' }); if (a) a.onfinish = a.oncancel = () => e.remove(); else e.remove();
+}
+
+/* ---- Umschalter: Die helle Fläche gleitet zur neuen Auswahl ---- */
+function pill(b) {
+  const box = b.closest('.tabs,.seg'); if (!box || !MO.on()) return null; const cls = box.classList.contains('tabs') ? '.tabs' : '.seg', old = $('[aria-pressed=true]', box)?.getBoundingClientRect(), root = b.closest('dialog,main') || document, i = $$('.tabs,.seg', root).indexOf(box); if (!old) return null;
+  return () => {
+    const host = box.isConnected ? box : $$('.tabs,.seg', root)[i], n = host?.matches(cls) && $('[aria-pressed=true]', host); if (!n) return; const r = n.getBoundingClientRect(); if (Math.abs(old.left - r.left) < 2 && Math.abs(old.top - r.top) < 2 || Math.abs(old.top - r.top) > 60) return;
+    MO.run(n, [{ transformOrigin: '0 0', transform: `translate(${old.left - r.left}px,${old.top - r.top}px) scaleX(${old.width / r.width})` }, { transformOrigin: '0 0', transform: 'none' }], 280, { pseudoElement: '::before' }); const c = getComputedStyle(n).color, m = $('[aria-pressed=false]', host); if (m) MO.run(n, [{ color: getComputedStyle(m).color }, { color: c, offset: .45 }, { color: c }], 280);
+  };
+}
+
+/* ---- Blätter: wachsen aus dem, was du angetippt hast, und gehen dorthin zurück ---- */
+/* Ausschnitt eines Blatts, der genau auf dem Rechteck s liegt. */
+function cut(d, s, round = 16) {
+  const w = Math.min(s.width, d.width), h = Math.min(s.height, d.height), x = clamp(s.left - d.left, 0, d.width - w), y = clamp(s.top - d.top, 0, d.height - h);
+  return { clipPath: `inset(${y}px ${d.width - x - w}px ${d.height - y - h}px ${x}px round ${round}px)`, transform: `translate(${s.left - d.left - x}px,${s.top - d.top - y}px)` };
+}
+/* Fläche der Schrift, nicht die der ganzen Zeile. */
+const spot = el => { if (!el.matches('.big')) return el.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+const seen = r => r && r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+const whole = () => ({ clipPath: 'inset(0 0 0 0 round 20px)', transform: 'none' });
+/* Nach showModal. src ist das angetippte Element, solange dessen Aktion läuft. */
+function grown() {
+  const d = D(), s = MO.src, r = s?.getBoundingClientRect(); MO.from = !s || D().contains(s) ? null : s.closest('nav') ? 'nav .plus' : s.dataset.a ? `main [data-a="${CSS.escape(s.dataset.a)}"][data-v="${CSS.escape(s.dataset.v || '')}"]` : null;
+  if (!MO.on()) return; d.classList.add('mo'); const col = s && getComputedStyle(s).backgroundColor, rad = s && parseFloat(getComputedStyle(s).borderRadius) || 10, full = s && !/, 0\)$|transparent/.test(col);
+  /* Erst messen, wenn das Blatt gefüllt ist. Das Bild davor hat noch niemand gesehen. */
+  requestAnimationFrame(() => { if (d.open) grew(d, r, col, rad, full); });
+}
+function grew(d, r, col, rad, full) {
+  if (!seen(r)) return void MO.run(d, [{ transform: 'translateY(48px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260); const box = d.getBoundingClientRect();
+  MO.run(d, [cut(box, r, rad), whole()], 340); MO.run(d.firstElementChild, [{ opacity: 0 }, { opacity: 0, offset: .15 }, { opacity: 1, offset: .75 }, { opacity: 1 }], 300);
+  if (full) { const c = document.createElement('i'); c.className = 'haut'; c.style.background = col; d.append(c); const a = MO.run(c, [{ opacity: 1 }, { opacity: 0 }], 240, { fill: 'both', easing: 'ease-out' }); if (a) a.onfinish = () => c.remove(); else c.remove(); }
+}
+/* Ein Blatt ersetzt das andere: Die Oberkante läuft auf die neue Höhe, der Inhalt schiebt nach. */
+function swapped(h0, back) {
+  const d = D(); if (!MO.on()) return; requestAnimationFrame(() => {
+  const dy = d.offsetHeight - h0; if (!d.open) return;
+  if (phone() && Math.abs(dy) > 3) { const c = getComputedStyle(d).backgroundColor; MO.run(d, [{ transform: `translateY(${dy}px)`, boxShadow: `0 ${Math.max(0, -dy)}px 0 0 ${c}` }, { transform: 'none', boxShadow: `0 0 0 0 ${c}` }], 300); }
+  for (const c of [...d.firstElementChild.children].slice(1, 14)) MO.run(c, [{ opacity: 0, transform: `translateX(${back ? -20 : 20}px)` }, { opacity: 1, transform: 'none' }], 240);
+  });
+}
+/* Vor dem Schließen: Das Blatt selbst ist sofort zu. Was sich noch bewegt, ist ein Abbild ohne Namen und ohne Knöpfe. */
+function leaving() {
+  const d = D(); if (!MO.on() || !d.open) return; MO.ghost?.remove(); const r = d.getBoundingClientRect(), g = document.createElement('div'), c = d.firstElementChild.cloneNode(true), y = d.scrollTop, back = Math.max(0, 1 - (parseFloat(d.style.getPropertyValue('--zug')) || 0));
+  g.className = 'geist'; g.inert = true; g.setAttribute('aria-hidden', 'true'); const i0 = $$('input,select,textarea', d), i1 = $$('input,select,textarea', c); i1.forEach((e, i) => { if (i0[i].type === 'checkbox') e.checked = i0[i].checked; else if (i0[i].type !== 'file') e.value = i0[i].value; });
+  for (const e of [c, ...$$('*', c)]) for (const k of ['id', 'name', 'data-a', 'data-v', 'autofocus', 'role', 'aria-label']) e.removeAttribute(k);
+  const s = document.createElement('div'); s.className = 'blatt'; Object.assign(s.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` }); c.style.marginTop = `${-y}px`; s.append(c); g.append(s); document.body.append(g);
+  if (MO.say && $('.bigamt', c)) $('.bigamt', c).style.visibility = 'hidden';
+  MO.ghost = g; MO.quit = r.height; const from = MO.from; MO.from = null; d.classList.remove('mo'); d.style.transform = ''; d.style.removeProperty('--zug');
+  requestAnimationFrame(() => {
+    MO.quit = 0; const aim = MO.aim; MO.aim = null; const done = () => { g.remove(); if (MO.ghost === g) MO.ghost = null; }; if (d.open || !MO.on()) return done();
+    /* Nach dem Speichern geht das Blatt in seine neue Zeile oder in die große Zahl, sonst dorthin, wo es herkam. */
+    const goal = [aim && $(`main .rest [data-a="edit-tx"][data-v="${CSS.escape(String(aim))}"]`), aim && UI.tab === 'home' && $('main .hero .big'), !aim && from && $(from)].find(e => e && seen(e.getBoundingClientRect())), t = goal && spot(goal), ms = 320;
+    MO.run(g, [{ backgroundColor: `rgb(11 17 24 / ${.65 * back})` }, { backgroundColor: 'rgb(11 17 24 / 0)' }], 220, { fill: 'both' });
+    const a = MO.run(s, t ? [{ ...whole(), opacity: 1 }, { opacity: 1, offset: .55 }, { ...cut(r, t, 12), opacity: 0 }] : [{ transform: 'none' }, { transform: `translateY(${Math.max(80, innerHeight - r.top)}px)` }], ms, { fill: 'both', easing: t ? 'cubic-bezier(.4,.1,.2,1)' : 'cubic-bezier(.4,0,.8,.6)' });
+    if (t) MO.run(c, [{ opacity: 1 }, { opacity: 0 }], 190, { fill: 'both', easing: 'linear' });
+    if (a) a.onfinish = a.oncancel = done; else done(); setTimeout(done, ms + 300);
+  });
+}
+
+/* Verlässt man ein Feld, weil man woanders tippt, räumt die App erst nach dem Tipp um. Sonst rutscht der Knopf unter dem Finger weg und der Tipp ginge verloren. */
+let PRESS = 0; const WAIT = [];
+const settle = fn => { if (PRESS) WAIT.push(fn); else fn(); };
+document.addEventListener('pointerdown', () => { clearTimeout(PRESS); PRESS = -1; }, { passive: true, capture: true });
+for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { clearTimeout(PRESS); PRESS = setTimeout(() => { PRESS = 0; for (const f of WAIT.splice(0)) f(); }, 90); }, { passive: true, capture: true });
+
+/* ---- Finger: Blatt am Kopf nach unten ziehen, Monat im Kopf zur Seite wischen ---- */
+let DRAG = null;
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button) return; const t = e.target, top = t.closest('dialog .top'), p = !top && phone() && !D().open && ['home', 'list', 'cal', 'year'].includes(UI.tab) && !LOCKED && t.closest('main>.panel') && !t.closest('#burn,.tabs');
+  DRAG = top && phone() ? { kind: 'sheet', x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId } : p ? { kind: 'month', x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId } : null;
+}, { passive: true });
+document.addEventListener('pointermove', e => {
+  const g = DRAG; if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+  if (!g.go) { if (g.kind === 'sheet' ? dy > 8 && dy > Math.abs(dx) : Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) g.go = 1; else { if (Math.abs(dx) + Math.abs(dy) > 24) DRAG = null; return; } }
+  if (g.kind === 'sheet') { const d = D(), y = Math.max(0, dy); d.style.transform = `translateY(${y}px)`; d.style.setProperty('--zug', Math.min(1, y / d.offsetHeight).toFixed(3)); }
+  else { const h = $('main>.panel .hero'); if (h) h.style.transform = `translateX(${dx * .35}px)`; }
+}, { passive: true });
+const dragEnd = e => {
+  const g = DRAG; DRAG = null; if (!g?.go) return; const dx = e.clientX - g.x, dy = e.clientY - g.y, v = 1 / Math.max(1, e.timeStamp - g.t), ok = e.type === 'pointerup'; MO.hits = performance.now();
+  if (g.kind === 'sheet') {
+    const d = D(), y = Math.max(0, dy); if (ok && (y > 130 || (y > 40 && y * v > .5))) { MO.from = null; return A.close(); }
+    d.style.transform = ''; d.style.removeProperty('--zug'); MO.run(d, [{ transform: `translateY(${y}px)` }, { transform: 'none' }], 240); return;
+  }
+  const h = $('main>.panel .hero'); if (ok && (Math.abs(dx) > 70 || (Math.abs(dx) > 30 && Math.abs(dx) * v > .4))) { if (UI.tab === 'year') { const b = $(`[data-a=year-go][data-v="${dx < 0 ? 1 : -1}"]`); if (b && !b.disabled) return A['year-go'](b.dataset.v); } else return A.month(dx < 0 ? 1 : -1); }
+  if (h) { h.style.transform = ''; MO.run(h, [{ transform: `translateX(${dx * .35}px)` }, { transform: 'none' }], 240); }
+};
+document.addEventListener('pointerup', dragEnd); document.addEventListener('pointercancel', dragEnd);
+/* Nach einem Zug zählt das Loslassen nicht als Tipp. */
+document.addEventListener('click', e => { if (performance.now() - MO.hits < 60) { e.stopPropagation(); e.preventDefault(); } MO.hits = -1e9; }, true);
+/* Aufklappen: Die Höhe läuft mit, statt zu springen. */
+document.addEventListener('click', e => { const d = e.target.closest?.('summary')?.parentNode; if (!d || !MO.on()) return; const h = d.offsetHeight; requestAnimationFrame(() => { if (d.offsetHeight !== h) MO.run(d, [{ height: `${h}px`, overflow: 'clip' }, { height: `${d.offsetHeight}px`, overflow: 'clip' }], 240); }); });
+/* Ohne diesen Zuhörer kennt das iPhone kein :active. */
+document.addEventListener('touchstart', () => {}, { passive: true });
+
+/* ---- Tastatur: Das iPhone legt sie über die Seite. Das Blatt rückt darüber, damit „Speichern“ erreichbar bleibt. ---- */
+function keys() {
+  const v = window.visualViewport, root = document.documentElement; if (!v) return; const full = root.clientHeight, gap = Math.round(full - v.height - v.offsetTop), on = D().open && v.scale < 1.05 && full - v.height > 140;
+  root.classList.toggle('tast', on); if (!on) return; root.style.setProperty('--tast', `${Math.max(0, gap)}px`); root.style.setProperty('--platz', `${Math.round(v.height)}px`);
+  const e = document.activeElement; if (e && D().contains(e)) requestAnimationFrame(() => e.scrollIntoView({ block: 'nearest' }));
+}
+window.visualViewport?.addEventListener('resize', keys); window.visualViewport?.addEventListener('scroll', keys);
 /* Oberfläche Übersicht: Monat, Jahr, Kategorie-Blatt, „Mehr zum Monat“ und die Auswahl der Karten. Gerechnet wird in core.js und einblick.js. */
 /* Jeder Bereich unten hat seine Ansichten offen als Umschalter im Kopf. Nichts ist versteckt. */
 const VIEWS = {
@@ -2214,31 +2502,52 @@ const cardsOn = () => { const c = S.settings.cards; return c ? c.filter(k => CAR
 function vHome() {
   const T = today(), ym = ymNow(), s = summary(S, ym, T), none = !S.tx.length && !S.rec.length;
   const cards = none ? firstSteps() : cardsOn().map(k => CARD[k](s, ym, T)).join('');
-  return `${panel(`${monthHead()}${tabs()}${homeHero(s, ym, T, none)}`)}${none ? '' : actCard(s)}${cards}${none ? '' : '<button class="link mitte" data-a="cards">Übersicht anpassen</button>'}`;
+  return `${panel(`${monthHead()}${tabs()}${homeHero(s, ym, T, none)}`)}${none ? '' : quickRow(s)}${cards}${none ? '' : '<button class="link mitte" data-a="cards">Übersicht anpassen</button>'}`;
 }
 const firstSteps = () => sec('So fängst du an', `<ul class="list">${[['up', 'Kontoauszug einlesen', 'PDF, CSV oder Foto. Die App trägt alles ein.', 'scan', ''], ['gehalt', 'Gehalt eintragen', 'Kommt danach jeden Monat von selbst', 'new-rec', 'Gehalt|gehalt'], ['wohnen', 'Miete und Verträge anlegen', 'Werden am Fälligkeitstag eingetragen', 'tab', 'rec'], ['sparen', 'Kontostand eintragen', 'Für die Vorschau der nächsten Wochen', 'balance', ''], ['plus', 'Erste Ausgabe eintragen', 'Mit dem Plus unten in der Mitte', 'add', '']].map(([k, t, d, a, v]) => infoLine(k, '', t, d, a, v)).join('')}</ul>`);
+/* Sobald heute etwas ausgegeben ist, zählt der Rest von heute. Vorher steht dort der Tagesbetrag. */
+function dayText(T) {
+  const d = dayLeft(S, T); if (!d || d.spent <= 0) return ''; const morgen = d.next === null ? '' : ` Ab morgen sind es <b>${eur0(d.next)}</b> am Tag.`;
+  return (d.left >= 100 ? `Heute bleiben <b>${eur0(d.left)}</b> von ${eur0(d.ration)}.` : d.left > -100 ? 'Für heute ist der Tagesbetrag genau aufgebraucht.' : `Heute waren es <b>${eur0(-d.left)}</b> mehr als die ${eur0(d.ration)} am Tag.`) + morgen;
+}
 function homeHero(s, ym, T, none) {
   if (none) return hero('Noch frei', eur0(0), '<p class="sub">Mit den Schritten unten rechnet die App los.</p>');
   const p = paceOf(S, ym, T), over = s.free < 0, num = eur0(Math.abs(s.free)), inc = s.income + s.incomeOpen, per = s.current && s.free > 0 ? Math.floor(s.free / s.daysLeft / 100) * 100 : 0, c = monthCurve(S, ym, T);
   const lab = over ? s.daysLeft ? 'Zu viel verplant' : `Im ${monthOf(ym)} im Minus` : s.current ? `Noch frei bis ${df({ day: 'numeric', month: 'long' })(s.to)}` : s.daysLeft ? `Voraussichtlich frei im ${monthOf(ym)}` : `Im ${monthOf(ym)} übrig`;
   /* Erst ab ein paar Ausgaben sagt der Vergleich etwas aus. */
   const plan = s.tx.filter(isFree).length < 5 ? '' : Math.abs(p.ahead) < Math.max(500, p.pot * .02) ? 'Du liegst genau im Plan.' : p.ahead > 0 ? `Bisher hast du <b>${eur0(p.ahead)}</b> weniger ausgegeben als eingeplant.` : 'Du gibst schneller aus, als der Monat vergeht.';
-  const say = !inc && s.daysLeft ? 'Für diesen Monat fehlt noch ein Einkommen.' : over ? s.daysLeft ? 'Es ist mehr ausgegeben und verplant, als reinkommt.' : 'Es hat mehr gekostet, als reinkam.' : s.current ? `Das sind <b>${eur0(per)}</b> am Tag für ${s.daysLeft === 1 ? 'den letzten Tag' : `die nächsten ${s.daysLeft} Tage`}. ${plan}` : c.diff !== null && !s.daysLeft ? `Ohne Fixkosten hast du ${Math.abs(c.diff) < 500 ? 'so viel ausgegeben wie sonst' : `<b>${eur0(Math.abs(c.diff))} ${c.diff > 0 ? 'mehr' : 'weniger'}</b> ausgegeben als sonst`}.` : '';
+  const say = !inc && s.daysLeft ? 'Für diesen Monat fehlt noch ein Einkommen.' : over ? s.daysLeft ? 'Es ist mehr ausgegeben und verplant, als reinkommt.' : 'Es hat mehr gekostet, als reinkam.' : s.current ? dayText(T) || `Das sind <b>${eur0(per)}</b> am Tag für ${s.daysLeft === 1 ? 'den letzten Tag' : `die nächsten ${s.daysLeft} Tage`}. ${plan}` : c.diff !== null && !s.daysLeft ? `Ohne Fixkosten hast du ${Math.abs(c.diff) < 500 ? 'so viel ausgegeben wie sonst' : `<b>${eur0(Math.abs(c.diff))} ${c.diff > 0 ? 'mehr' : 'weniger'}</b> ausgegeben als sonst`}.` : '';
   return hero(lab, num, `${say ? `<p class="sub">${say}</p>` : ''}${facts([['Ausgegeben', eur0(s.fix + s.spent)], ['Eingenommen', eur0(s.income)], ['Gespart', eur0(s.saved)]])}${p.pot > 0 && !(s.from > T) ? `<svg class="hc" id="burn" role="img" aria-label="Freies Geld im Verlauf des Monats, von ${eur0(p.pot)} auf ${eur0(s.free)}"></svg>` : ''}`, over);
 }
-/* Kurve im Kopf: Wie viel vom freien Geld ist noch da? Gestrichelt: wenn es sich gleichmäßig verteilt. */
+/* Kurve im Kopf: Wie viel vom freien Geld ist noch da? Gestrichelt: wenn es sich gleichmäßig verteilt.
+   Ändert sich etwas, läuft die alte Kurve in die neue. Beim ersten Öffnen zeichnet sie sich einmal von links. */
+let BURN = null;
 function drawBurn() {
-  const svg = $('#burn'), T = today(), ym = ymNow(), p = paceOf(S, ym, T), c = monthCurve(S, ym, T), w = svg.clientWidth, h = svg.clientHeight, foot = 26, x = i => i / c.n * w, lo = Math.min(0, p.pot - (c.own.at(-1) || 0)), y = v => 12 + (p.pot - v) / (p.pot - lo) * (h - foot - 12), pts = [[0, p.pot], ...c.own.map((v, i) => [i + 1, p.pot - v])], [li, lv] = pts.at(-1), lx = x(li), ly = y(lv), wide = lx < w - 60, end = li >= c.n;
+  const svg = $('#burn'), T = today(), ym = ymNow(), p = paceOf(S, ym, T), c = monthCurve(S, ym, T), w = svg.clientWidth, h = svg.clientHeight, foot = 26, head = 24, x = i => i / c.n * w, lo = Math.min(0, p.pot - (c.own.at(-1) || 0)), y = v => head + (p.pot - v) / (p.pot - lo) * (h - foot - head), pts = [[0, p.pot], ...c.own.map((v, i) => [i + 1, p.pot - v])], [li, lv] = pts.at(-1), lx = x(li), ly = y(lv), end = li >= c.n;
+  /* „heute“ steht frei: rechts vom Punkt, sonst davor. Fällt die Kurve dort gerade, darunter. */
+  const right = lx < w - 60, steep = ly - y(pts[Math.max(0, li - Math.ceil(44 / w * c.n))][1]) > 6, over = right ? p.ahead >= 0 : !steep, to = { p: pts.map(([i, v]) => [x(i), y(v)]), a: y(p.pot), b: y(0) }, key = JSON.stringify([w, h, to, end]);
+  if (BURN?.svg === svg && BURN.key === key) return;
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  svg.innerHTML = `<path class="d" d="M0 ${y(p.pot)}L${w} ${y(0)}"/><path class="a" d="M0 ${h}V${y(p.pot)}${pts.map(([i, v]) => `L${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('')}V${h}Z"/><path class="l" d="M${pts.map(([i, v]) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L')}"/>${end ? '' : `<circle class="p" cx="${lx}" cy="${ly}" r="5"/>`}<text id="burnT" x="${end ? w - 20 : wide ? lx + 9 : lx}" y="${end || p.ahead >= 0 ? Math.max(12, ly - 11) : ly + 23}" text-anchor="${end || !wide ? 'end' : 'start'}">${end ? '' : 'heute'}</text>`;
+  svg.innerHTML = `<path class="d"/><path class="a"/><path class="l"/>${end ? '' : '<circle class="p" r="5"/>'}<text id="burnT" x="${end ? w - 20 : right ? lx + 9 : lx + 4}" y="${end || over ? Math.max(12, ly - 11) : ly + 23}" text-anchor="${end || !right ? 'end' : 'start'}">${end ? '' : 'heute'}</text>`;
+  const el = k => $(k, svg), xy = ([a, b]) => `${a.toFixed(1)} ${b.toFixed(1)}`, paint = q => {
+    const l = q.p.map(xy).join('L'), z = q.p.at(-1); el('.d').setAttribute('d', `M0 ${q.a}L${w} ${q.b}`); el('.l').setAttribute('d', `M${l}`); el('.a').setAttribute('d', `M0 ${h}L${l}V${h}Z`); if (el('.p')) { el('.p').setAttribute('cx', z[0]); el('.p').setAttribute('cy', z[1]); }
+  };
+  const old = BURN, same = old && old.svg !== svg && !old.off && old.w === w && MO.on(), run = BURN = { svg, key, w, now: to }; paint(to);
+  if (!old && MO.on()) MO.run(svg, [{ clipPath: 'inset(-9px 100% -9px 0)' }, { clipPath: 'inset(-9px -9px -9px 0)' }], 700);
+  if (same) {
+    /* Beide Kurven auf gleich viele Punkte bringen, dann Punkt für Punkt überblenden. */
+    const K = 64, even = l => Array.from({ length: K + 1 }, (_, i) => { const px = i / K * l.at(-1)[0], n = Math.max(1, l.findIndex(q => q[0] >= px - .01)), [a, b] = [l[n - 1], l[n] || l[n - 1]], t = b[0] > a[0] ? clamp((px - a[0]) / (b[0] - a[0]), 0, 1) : 1; return [px, a[1] + (b[1] - a[1]) * t]; }), A0 = even(old.now.p), B0 = even(to.p), t0 = performance.now() + (MO.quit || MO.ghost ? 170 : 0);
+    paint(old.now); MO.run(el('text'), [{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], 620);
+    const step = t => { if (BURN !== run || !svg.isConnected) return; const k = clamp((t - t0) / 460, 0, 1), e = 1 - (1 - k) ** 3, m = (a, b) => a + (b - a) * e; if (k >= 1) { run.now = to; return paint(to); } run.now = { p: A0.map((q, i) => [m(q[0], B0[i][0]), m(q[1], B0[i][1])]), a: m(old.now.a, to.a), b: m(old.now.b, to.b) }; paint(run.now); requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
   svg.onpointermove = svg.onpointerdown = e => { const i = Math.max(0, Math.min(li, Math.round((e.clientX - svg.getBoundingClientRect().left) / w * c.n))), t = $('#burnT'), r = x(i) < w * .56; t.textContent = `${i ? dShort(addDays(c.from, i - 1)) : 'Start'}: ${eur0(pts[i][1])}`; t.setAttribute('x', r ? Math.max(20, x(i) + 10) : x(i) - 10); t.setAttribute('y', Math.max(12, y(pts[i][1]) - 10)); t.setAttribute('text-anchor', r ? 'start' : 'end'); };
 }
-/* Die eine Hauptaktion. Groß nur, wenn der letzte Auszug länger her ist, sonst als schlichte Zeile unter „Mehr zum Monat“. */
+/* Der Kontoauszug ist einmal im Monat dran, nicht jeden Tag. Deshalb ist er ein Hinweis und nicht mehr der erste Knopf. */
 const scanDue = () => !S.settings.imp || daysBetween(S.settings.imp, today()) >= 25;
-const actCard = s => s.current && scanDue() ? `<button class="act" data-a="scan">${ic('up')}<span><b>Kontoauszug einlesen</b><small>PDF, CSV oder Foto, auch Gehalt und Depot</small></span></button>` : '';
 const CARD = {
   todo: s => { if (!s.current) return ''; const l = [...todoRows(), ...homeHints()]; return l.length ? `<section class="todo">${l.slice(0, UI.all ? 99 : 3).join('')}${l.length > 3 && !UI.all ? `<button class="link" data-a="allhints">${l.length - 3 === 1 ? 'Einen weiteren Hinweis' : `${l.length - 3} weitere Hinweise`} zeigen</button>` : ''}</section>` : ''; },
-  cats: (s, ym) => { const l = Object.entries(s.cats).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), all = sumBy(l, x => x[1]), n = UI.allcats ? 99 : 5; return sec('Wofür ging das Geld weg?', l.length ? l.slice(0, n).map(([k, v]) => barRow(k, v, all, l[0][1], 'catsheet', ym)).join('') + (l.length > n ? `<button class="link" data-a="allcats">Alle ${l.length} zeigen</button>` : '') : '<p class="sub">In diesem Monat gibt es noch keine Ausgaben.</p>'); },
+  cats: (s, ym) => { const l = Object.entries(s.cats).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), all = sumBy(l, x => x[1]), n = UI.allcats ? 99 : 5; return sec('Wofür ging das Geld weg?', l.length ? l.slice(0, n).map(([k, v]) => barRow(k, v, all, l[0][1], 'catsheet', ym)).join('') + (l.length > n ? `<button class="link" data-a="allcats">Alle ${l.length} zeigen</button>` : '') : s.current ? '' : '<p class="sub">In diesem Monat gibt es keine Ausgaben.</p>'); },
   sum: s => { const inc = s.income + s.incomeOpen, sv = s.saved + s.savedOpen, plan = s.current && s.free > 0 ? reservedOf(S, ymNow(), today()) : 0; return sec('Was bleibt übrig?', `<ul class="sum">${sumRow('Einnahmen', eur(inc), { a: 'drill', v: 'income', sub: s.incomeOpen ? `${eur0(s.incomeOpen)} kommen noch` : '' })}${sumRow('− Fixkosten', eur(s.fix + s.fixOpen), { a: 'drill', v: 'fix', sub: s.fixOpen ? `${eur0(s.fixOpen)} gehen noch ab` : '' })}${sumRow('− Sonst ausgegeben', eur(s.spent), { a: 'drill', v: 'spent' })}${sv ? sumRow('− Gespart', eur(sv), { a: 'drill', v: 'saved' }) : ''}${s.reserve ? sumRow('− Reserve, bleibt liegen', eur(s.reserve), { a: 'reserve' }) : ''}${sumRow(s.free < 0 ? 'Zu viel' : s.daysLeft ? 'Noch frei' : 'Übrig', eur(s.free), { tot: 1, cls: s.free < 0 ? 'neg' : 'pos', sub: plan ? plan <= s.free ? `davon ${eur0(plan)} für deine Budgets` : `deine Budgets brauchen noch ${eur0(plan)}` : '' })}</ul>`); },
   next: (s, ym, T) => { const up = s.open.filter(o => s.current ? o.date >= T : true); return up.length ? sec('Kommt noch', `<ul class="list">${up.slice(0, 4).map(({ date, r }) => rowNext(date, r)).join('')}</ul>`, '<button class="link" data-a="tab" data-v="rec">Alle Fixkosten</button>') : ''; },
   budgets: s => budgetBlock(s),
@@ -2247,7 +2556,7 @@ const CARD = {
   back: s => s.current ? claimBlock() : '',
   konto: s => { if (!s.current) return ''; const b = balanceNow(S, today()), l = accountsOf(S); return sec('Konten', `<ul class="sum">${sumRow('Girokonto', b === null ? 'eintragen' : eur(b), { a: 'balance' })}${l.map(a => sumRow(esc(a.name), eur(accBal(a.id)), { a: 'asset', v: a.id })).join('')}</ul>`, l.length ? '<button class="link" data-a="move">Umbuchen</button>' : ''); },
   areas: s => { if (!s.current) return ''; const y = taxNow(), r = taxYear(S, y), p = payRec(S), w = total(wealthAt(S, today())); return sec('Gehalt, Steuer, Vermögen', `<ul class="list">${infoRow('gehalt', '', 'Gehalt', p ? 'netto im Monat' : 'noch nicht eingetragen', p ? eur0(p.amount) : '', 'tab', 'pay')}${infoRow('tax', '', `Steuer ${y}`, 'Erstattung, geschätzt', r.refund != null ? eur0(r.refund) : '', 'tab', 'tax')}${infoRow('wealth', '', 'Vermögen', 'alles zusammen', eur0(w), 'tab', 'wealth')}</ul>`); },
-  more: (s, ym, T) => { const p = period(ym, startOf(S)), sh = shops(S, p.from, p.to)[0], f = s.current && forecast(S, T), prev = shiftMonth(ym, -1), rep = s.current ? prev : ym, has = summary(S, rep, T).tx.length; return sec(`Mehr zum ${monthOf(ym)}`, `<ul class="list">${infoLine('stat', '', 'Ausgaben im Vergleich', 'Tag für Tag gegen die Monate davor', 'm-curve')}${infoLine('flow', '', 'Geldfluss', 'Woher es kam und wohin es ging', 'm-flow')}${sh ? infoLine('shopping', '', 'Geschäfte', `Am meisten bei ${esc(sh.name)}, ${eur0(sh.sum)}`, 'm-shops') : ''}${s.current ? infoLine('trend', '', 'Kontostand', f ? `Tiefster Stand ${eur0(f.low.b)} am ${dShort(f.low.date)}` : 'Verlauf und Vorschau', 'm-bal') : ''}${infoLine('reisen', '', 'Projekte', S.sets.length ? `${S.sets.length === 1 ? 'eins' : S.sets.length} angelegt` : 'Urlaub oder Umzug zusammenfassen', 'm-sets')}${has ? infoLine('home', '', `Rückblick auf ${monthOf(rep)}`, 'Was anders war als sonst', 'report', rep) : ''}${s.current && !scanDue() ? infoLine('up', '', 'Kontoauszug einlesen', `zuletzt am ${dShort(S.settings.imp)}`, 'scan') : ''}</ul>`); }
+  more: (s, ym, T) => { const p = period(ym, startOf(S)), sh = shops(S, p.from, p.to)[0], f = s.current && forecast(S, T), prev = shiftMonth(ym, -1), rep = s.current ? prev : ym, has = summary(S, rep, T).tx.length; return sec(`Mehr zum ${monthOf(ym)}`, `<ul class="list">${s.current ? infoLine('shopping', '', 'Kauf durchrechnen', 'Was ein Wunsch mit deinem Monat macht', 'buy') : ''}${infoLine('stat', '', 'Ausgaben im Vergleich', 'Tag für Tag gegen die Monate davor', 'm-curve')}${infoLine('flow', '', 'Geldfluss', 'Woher es kam und wohin es ging', 'm-flow')}${sh ? infoLine('shopping', '', 'Geschäfte', `Am meisten bei ${esc(sh.name)}, ${eur0(sh.sum)}`, 'm-shops') : ''}${s.current ? infoLine('trend', '', 'Kontostand', f ? `Tiefster Stand ${eur0(f.low.b)} am ${dShort(f.low.date)}` : 'Verlauf und Vorschau', 'm-bal') : ''}${infoLine('reisen', '', 'Projekte', S.sets.length ? `${S.sets.length === 1 ? 'eins' : S.sets.length} angelegt` : 'Urlaub oder Umzug zusammenfassen', 'm-sets')}${has ? infoLine('home', '', `Rückblick auf ${monthOf(rep)}`, 'Was anders war als sonst', 'report', rep) : ''}${s.current && !(S.settings.imp && scanDue()) ? infoLine('up', '', 'Kontoauszug einlesen', S.settings.imp ? `zuletzt am ${dShort(S.settings.imp)}` : 'PDF, CSV oder Foto, auch Gehalt und Depot', 'scan') : ''}</ul>`); }
 };
 const rowNext = (d, r) => `<li><button class="row" data-a="edit-rec" data-v="${r.id}">${dw(d)}<span class="m"><b>${esc(r.name)}</b><small>${CATS[r.cat]}</small></span>${signed(r.amount)}</button></li>`;
 /* Kontostand: bis zu zwölf Monate zurück, sechs Wochen voraus. */
@@ -2310,11 +2619,11 @@ function entry(o) {
   F.ref = F.mode === 'tx' && e.amount > 0 && !INCOME.includes(e.cat);
   const cat0 = F.cat || (F.inc ? 'gehalt' : 'sonst'); F.tops = topCats();
   sheet({ new: F.goal ? 'Einzahlen' : 'Eintragen', extra: 'Nur für die Steuer', tx: 'Buchung', rec: e ? 'Fixkosten ändern' : 'Fixkosten anlegen' }[F.mode], `<form id="entry" class="f" novalidate>
-  ${F.lead ? `<div class="calc">${F.lead}</div>` : ''}${extra ? '<p class="sub">Zählt für die Steuer, aber nicht als Ausgabe in deinem Monat.</p>' : F.goal ? '' : `<div class="seg${fresh ? ' tri' : ''}"><button type="button" data-a="inc" data-v="" aria-pressed="${!F.inc}">Ausgabe</button><button type="button" data-a="inc" data-v="1" aria-pressed="${F.inc}">Einnahme</button>${fresh ? '<button type="button" data-a="move-new">Umbuchung</button>' : ''}</div>`}
+  ${F.lead ? `<div class="calc">${F.lead}</div>` : ''}${extra ? '<p class="sub">Zählt für die Steuer, aber nicht als Ausgabe in deinem Monat.</p>' : ''}
   <label class="bigamt"><input class="amt" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Betrag in Euro" value="${F.amount ? plain(F.amount) : ''}"><span aria-hidden="true">€</span></label>
-  ${F.quick ? '<div class="chips" id="sug"></div>' : ''}
+  ${F.goal || extra || rec ? '' : '<p class="eff" id="eff" aria-live="polite"></p>'}${F.quick ? '<div class="chips" id="sug" hidden></div>' : ''}
   ${F.goal || extra ? '' : `<label id="catLab">Kategorie</label><input type="hidden" name="cat" value="${cat0}"><div class="cats" id="cats" role="group" aria-labelledby="catLab"></div><div id="catNew"></div>`}
-  <label><span>${rec ? 'Name' : 'Wofür'}</span><input name="note" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="80" value="${esc(F.note)}" ${F.quick ? 'placeholder="Rewe, oder kurz „12,50 Rewe gestern“"' : ''}></label><p class="sub" id="qHint" hidden></p>
+  <label><span>${rec ? 'Name' : 'Wofür'}</span><input name="note" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="80" value="${esc(F.note)}" ${F.quick ? 'placeholder="Rewe, oder „12 Rewe und 4 Bäcker“"' : ''}></label><p class="sub" id="qHint" hidden></p><div id="multiL"></div>
   <div class="${F.goal || r || extra ? '' : 'two'}"><label><span>${rec ? 'Nächste Zahlung' : 'Datum'}</span><input name="date" type="date" value="${F.date}"></label>${F.goal || r || extra ? '' : `<label><span>Wie oft</span><select name="freq">${rec ? '' : '<option value="">einmal</option>'}${Object.entries(FREQ).map(([k, t]) => `<option value="${k}" ${k === F.freq ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}</div>
   ${accField()}
   ${rec ? `<div id="extInc">${wdField()}</div>${e && !e.until ? `<details ${e.once ? 'open' : ''}><summary>Nur beim nächsten Mal anders</summary>${moneyIn('once', 'Einmaliger Betrag in €', e.once && Math.abs(e.once.a), 'wie immer')}<p class="sub gap">Gilt nur für die nächste Zahlung. Danach läuft es mit dem normalen Betrag weiter.</p></details>` : ''}<details id="ext" ${e?.end ? 'open' : ''}><summary>Laufzeit und Kündigung</summary><div class="two"><label><span>Laufzeit bis</span><input name="end" type="date" value="${e?.end || ''}"></label><label><span>Kündigungsfrist</span><select name="notice">${[0, 1, 2, 3, 6].map(m => `<option value="${m}" ${m === (e?.notice ?? 1) ? 'selected' : ''}>${m ? m + (m === 1 ? ' Monat' : ' Monate') : 'keine'}</option>`).join('')}</select></label></div>
@@ -2322,9 +2631,9 @@ function entry(o) {
   ${r ? `<label class="chk gap"><input type="checkbox" name="carry"><span class="t">Betrag auch für künftige Zahlungen</span></label><button type="button" class="link" data-a="edit-rec" data-v="${r.id}">Fixkosten „${esc(r.name)}“ öffnen</button>` : ''}
   ${bonusFields()}${F.goal ? '' : moreFields()}<div id="same"></div>${ERR}<button class="btn">Speichern</button>${F.scan && SC?.n > 1 ? '<button type="button" class="btn sec" data-a="scan-skip">Überspringen</button>' : ''}
   ${rec && e && !e.until && !F.inc && e.cat !== 'sparen' ? '<button type="button" class="btn sec" data-a="cancel">Kündigung schreiben</button>' : ''}${rec && e ? (e.until ? '<button type="button" class="btn sec" data-a="resume">Läuft doch weiter</button>' : '<button type="button" class="btn sec" data-a="stop">Beenden</button>') : ''}
-  ${e ? '<button type="button" class="btn del" data-a="del">Löschen</button>' : ''}</form>`);
+  ${e ? '<button type="button" class="btn del" data-a="del">Löschen</button>' : ''}</form>`, extra || F.goal ? '' : `<div class="seg${fresh ? ' tri' : ''}"><button type="button" data-a="inc" data-v="" aria-pressed="${!F.inc}">Ausgabe</button><button type="button" data-a="inc" data-v="1" aria-pressed="${F.inc}">Einnahme</button>${fresh ? '<button type="button" data-a="move-new" aria-pressed="false">Umbuchung</button>' : ''}</div>`);
   drawCats(); if (F.quick) { suggest(''); $('#entry').amount.focus(); }
-  extToggle(); taxSync(); drawDocs();
+  extToggle(); taxSync(); drawDocs(); effect();
 }
 /* Selteneres, eingeklappt. Der Titel sagt, was darin schon eingetragen ist. */
 function moreFields() {
@@ -2360,21 +2669,18 @@ const CATICONS = ['wohnen', 'lebensmittel', 'essen', 'mobil', 'shopping', 'freiz
 const iconPick = v => `<div class="chips wrap icons" role="radiogroup" aria-label="Symbol">${CATICONS.map(k => `<button type="button" data-a="cicon" data-v="${k}" aria-pressed="${k === v}" aria-label="Symbol ${k}">${ic(k)}</button>`).join('')}</div>`;
 function setInc(v, cat) {
   if (F.inc === v && !cat) return;
-  F.inc = v; $$('#entry .seg [data-a=inc]').forEach(b => b.setAttribute('aria-pressed', String(!!b.dataset.v === v)));
-  $('#catNew').innerHTML = ''; setCat(cat || (v ? 'einnahme' : 'sonst')); extToggle(); taxSync();
+  F.inc = v; $$('.top [data-a=inc]', D()).forEach(b => b.setAttribute('aria-pressed', String(!!b.dataset.v === v)));
+  $('#catNew').innerHTML = ''; setCat(cat || (v ? 'einnahme' : 'sonst')); extToggle(); taxSync(); effect();
 }
 
 /* ---- Vorschläge und Kurzschrift ---- */
-/* Übliches für heute zuerst, dann Häufiges. Ein Tipp füllt Betrag, Text und Kategorie aus. */
-function suggest(q) {
-  const box = $('#sug'); if (!box) return; const seen = {}, n = norm(q), T = today();
-  for (const t of S.tx) if (!t.rid && t.note && !t.goal && !t.sp) { const k = norm(t.note), o = seen[k] ||= { n: 0, t }; if (daysBetween(t.date, T) < 120) o.n++; if (t.date >= o.t.date) o.t = t; }
-  const us = n ? [] : usual(S, T, 3).map(x => [x.key, x.amount]).filter(([k]) => seen[k]), uk = new Set(us.map(x => x[0])), l = Object.entries(seen).filter(([k]) => !uk.has(k) && (!n || (k.startsWith(n) && k !== n))).sort((a, b) => b[1].n - a[1].n).map(([k, o]) => [k, Math.abs(o.t.amount)]);
-  box.innerHTML = [...us, ...l].slice(0, 7).map(([k, a]) => `<button type="button" data-a="sug" data-v="${seen[k].t.id}" data-m="${a}">${esc(seen[k].t.note)}<small>${eur(a)}</small></button>`).join('');
-}
 /* „12,50 Rewe gestern“ im Textfeld: Betrag, Datum und Rhythmus wandern in ihre Felder. Nur solange kein Betrag eingetippt ist. */
 function quickSync(done) {
-  const f = $('#entry'), h = $('#qHint'); if (!F?.quick || F.touched.amount) return; const p = parseQuick(f.note.value, today()), w = payWith(S, p.note);
+  const f = $('#entry'), h = $('#qHint'); if (!F?.quick || F.touched.amount) return;
+  /* Zwei Beträge in einem Satz sind zwei Buchungen. */
+  const l = parseSaid(f.note.value, today()); for (const x of l) if (x.note) x.note = spell(S, x.note); if (l.length > 1) { F.q = null; h.hidden = true; F.multi = saidList(l); f.amount.value = plain(sumBy(F.multi, x => Math.abs(x.amount))); drawMulti(); return effect(); }
+  if (F.multi) { F.multi = null; f.amount.value = ''; drawMulti(); }
+  const p = l[0] || parseQuick(f.note.value, today()), w = payWith(S, p.note);
   if (!p.amount) { if (F.q) { f.amount.value = ''; F.q = null; } h.hidden = true; return; }
   F.q = { ...p, note: f.acc ? w.note : p.note }; f.amount.value = plain(p.amount); if (!F.touched.date) f.date.value = p.date || today(); if (!F.touched.freq) f.freq.value = p.freq || '';
   h.hidden = false; h.textContent = `Verstanden: ${F.q.note || 'ohne Text'}, ${eur(p.amount)}, ${p.date && p.date !== today() ? dDay(p.date) : 'heute'}`; autoCat(p.plus); accSync(f, w); setSync(f);
@@ -2397,8 +2703,15 @@ function splitDraw(l) {
 function splitSync() { const e = $('#splitSay'), f = $('#entry'); if (!e) return; const a = parseAmount(f.amount.value) || 0, s = sumBy(splitRead(), p => parseAmount(p.v) || 0); e.textContent = !a ? 'Trag oben den ganzen Betrag ein.' : s >= a ? 'Die Teile sind zusammen so groß wie der ganze Betrag.' : `${eur(a - s)} bleiben bei ${CATS[f.cat.value]}.`; }
 
 /* ---- Speichern ---- */
+/* Nennt gleich, was jetzt noch frei ist. Das ist die Zahl, wegen der man einträgt. */
+function savedText(date, cat) { const s = summary(S, cur(), today()); return s.current && date >= s.from && date <= s.to && cat !== 'sparen' && s.free > 0 ? `Gespeichert, noch ${eur0(s.free)} frei` : 'Gespeichert'; }
+/* Was beim Schließen schon getippt war. Nur für neue Buchungen. */
+function draftOf() {
+  const f = $('#entry'); if (!F?.quick || !f) return null; if (F.multi) return { note: f.note.value, raw: 1 };
+  const a = parseAmount(f.amount.value); return a ? { amount: a, note: noteNow(), cat: f.cat.value, date: f.date.value, inc: F.inc, touched: { ...F.touched, amount: 1, cat: 1 } } : null;
+}
 function submitEntry(f) {
-  quickSync(true);
+  quickSync(true); if (F.multi) { const l = F.multi, back0 = UI.ck; change(`${l.length} Buchungen gespeichert`, () => putTx(l)); MO.aim = 'x'; close(); return backToCheck(back0); }
   const a = parseAmount(f.amount.value), date = f.date.value, note = f.note.value.trim(), e = F.obj, mode = F.mode, goal = F.goal, out = $('#moreOut') && !$('#moreOut').hidden, parts = out ? splitRead().filter(p => p.v.trim()).map(p => ({ v: parseAmount(p.v), cat: p.cat })) : [], used = sumBy(parts, p => p.v || 0), lv = out ? readAmt(f.lentV.value) : null, who = out ? f.lentW.value.trim() : '', once = f.once ? readAmt(f.once.value) : null;
   const err = !a ? 'Gib einen Betrag ein, zum Beispiel 12,50.' : !validIso(date) ? 'Wähle ein Datum.' : date < '2000-01-01' ? 'Das Datum liegt zu weit zurück.' : mode === 'rec' && !note ? 'Gib den Fixkosten einen Namen.' : parts.some(p => !p.v) ? 'Prüfe die Beträge beim Aufteilen.' : used >= a && parts.length ? 'Die Teile müssen zusammen kleiner sein als der ganze Betrag.' : Number.isNaN(lv) || lv > a - used ? 'Prüfe den Betrag, den du zurückbekommst.' : lv && !who ? 'Trag ein, von wem du das Geld zurückbekommst.' : Number.isNaN(once) ? 'Prüfe den einmaligen Betrag.' : '';
   if (err) { if ($('#moreD') && (parts.length || lv)) $('#moreD').open = true; return showErr(f, err); }
@@ -2413,7 +2726,7 @@ function submitEntry(f) {
   const cat = goal ? 'sparen' : f.cat.value, isInc = INCOME.includes(cat), ref = out && f.ref.checked && !isInc, amount = isInc ? bo?.amount ?? a : ref ? a : -a, freq = f.freq?.value || '', back = !goal && amount < 0 && !!f.back?.checked, nk = norm(note), all = f.all?.checked, day = +date.slice(8);
   if (lv && !isInc && !ref && !freq) extra.lent = { v: lv, who, ...(e?.lent?.got ? { got: e.lent.got } : {}) };
   const n0 = S.tx.length, F0 = F, cut = parts.length && !isInc && !freq, sg = ref ? 1 : -1, gid = e?.sp || uid();
-  change(bo?.cut ? `Gespeichert, ${eur(bo.cut)} normales Gehalt abgezogen` : 'Gespeichert', () => {
+  let made; change(() => bo?.cut ? `Gespeichert, ${eur(bo.cut)} normales Gehalt abgezogen` : savedText(date, cat), () => {
     if (note && mode !== 'rec' && !goal && !cut && !e?.sp) S.rules[norm(note)] = cat;
     /* Bei Fixkosten gilt die Steuerwahl für alle Zahlungen mit diesem Namen. */
     if ((mode === 'rec' || (mode === 'new' && freq)) && note) { if (tx.tax) S.tax.rules[norm(note)] = tx.tax.k; else if (e) delete S.tax.rules[norm(note)]; }
@@ -2433,11 +2746,11 @@ function submitEntry(f) {
       for (const k of ['tax', 'docs', 'bonus', 'back', 'lent', ...(f.set ? ['set'] : []), ...(f.acc ? ['acc'] : [])]) delete t[k]; Object.assign(t, { amount, date, note, cat }, extra); if (cut) Object.assign(t, split(extra, t.c));
       if (freq) { const id = uid(); t.rid = id; S.rec.push({ id, name: note || CATS[cat], amount, cat, freq, day, next: advance(date, freq, day), acc: extra.acc || null }); }
     } else if (freq) S.rec.push({ id: uid(), name: note || CATS[cat], amount, cat, freq, day, next: date, acc: extra.acc || null });
-    else { const c = Date.now(); S.tx.push({ id: uid(), date, amount, note, cat, c, ...(goal ? { goal } : {}), ...extra, ...(cut ? split(extra, c) : {}) }); }
+    else { const c = Date.now(); S.tx.push({ id: made = uid(), date, amount, note, cat, c, ...(goal ? { goal } : {}), ...extra, ...(cut ? split(extra, c) : {}) }); }
   });
   const auto = S.tx.length - n0;
   if (freq && mode !== 'tx') toast(auto > 1 ? `Gespeichert und ${auto} vergangene Zahlungen eingetragen` : 'Gespeichert, läuft ab jetzt automatisch', true);
-  close(); if (F0.scan && SC) return scanNext(); backToCheck(back0);
+  if (made) { MO.aim = MO.goal = made; sayFrom(f.amount, amount); } close(); if (F0.scan && SC) return scanNext(); backToCheck(back0);
 }
 
 /* ---- Geld, das andere dir schulden ---- */
@@ -2458,11 +2771,12 @@ function addCat(name, icon, inc) { const id = 'x' + uid(); S.cats.push({ id, nam
 const A_EINTRAG = {
   add: () => entry({}),
   inc: v => { F.touched.inc = 1; setInc(!!v); },
-  ecat: v => { F.touched.cat = 1; setCat(v); sameAsk(); splitSync(); taxSync(); }, 'ecat-all': () => { F.allcats = 1; drawCats(); },
+  ecat: v => { F.touched.cat = 1; setCat(v); sameAsk(); splitSync(); taxSync(); effect(); }, 'ecat-all': () => { F.allcats = 1; drawCats(); },
   'ecat-new': () => { F.icon = 'sonst'; $('#catNew').innerHTML = `<div class="calc"><label style="margin-top:0"><span>Neue Kategorie</span><input name="catName" maxlength="40" autocomplete="off" placeholder="z. B. Haustier"></label>${iconPick('sonst')}<button type="button" class="btn sec" data-a="ecat-add">Anlegen</button></div>`; $('#entry').catName.focus(); },
   'ecat-add': () => { const f = $('#entry'), n = f.catName.value.trim(), inc = F.inc, ico = F.icon; if (!n) return f.catName.focus(); let id; change('Kategorie angelegt', () => { id = addCat(n, ico, inc); }); $('#catNew').innerHTML = ''; F.touched.cat = 1; F.allcats = 0; setCat(id); sameAsk(); },
   cicon: (v, b) => { F.icon = v; $$('[data-a=cicon]', D()).forEach(x => x.setAttribute('aria-pressed', x === b)); },
-  sug: (v, b) => { const t = S.tx.find(t => t.id === v), f = $('#entry'); f.note.value = t.note; f.amount.value = plain(+b.dataset.m); F.touched = { ...F.touched, amount: 1 }; F.q = null; $('#qHint').hidden = true; setInc(INCOME.includes(t.cat), t.cat); setCatLab('Kategorie'); accSync(f); taxSync(); },
+  /* Ein früherer Empfänger: Text und Kategorie, der Betrag bleibt deiner. */
+  sug: v => { const t = S.tx.find(t => t.id === v), f = $('#entry'); f.note.value = t.note; F.q = null; $('#qHint').hidden = true; F.touched.cat = 1; setInc(INCOME.includes(t.cat), t.cat); setCatLab('Kategorie'); accSync(f); taxSync(); suggest(t.note); if (!f.amount.value) f.amount.focus(); },
   split: () => { const l = splitRead(), used = new Set(l.map(p => p.cat)); splitDraw([...l, { v: '', cat: ['shopping', 'gesund', 'freizeit', 'sonst'].find(c => !used.has(c) && c !== $('#entry').cat.value) || 'sonst' }]); $$('#splitBox input').at(-1).focus(); },
   lent: lentSheet,
   'lent-got': v => { const key = F.lent, l = lentOpen(S).find(o => o.key === key).items.filter(t => !v || t.id === v); close(); change('Das Geld ist zurück', () => { for (const [i, t] of l.entries()) { S.tx.push({ id: uid(), date: today(), amount: t.lent.v, note: `Zurück von ${t.lent.who}`, cat: t.cat, c: Date.now() + i, ...(t.acc ? { acc: t.acc } : {}) }); t.lent.got = today(); } }); if (v) lentSheet(key); },
@@ -2474,11 +2788,11 @@ const SUB_EINTRAG = {
 };
 function entryInput(t) {
   F.touched[t.name] = 1;
-  if (t.name === 'amount') { if (!t.value) delete F.touched.amount; F.q = null; $('#qHint').hidden = true; splitSync(); }
-  if (t.name === 'note' && !F.obj && F.mode !== 'extra') { quickSync(); if (!F.q) { autoCat(); accSync(t.form); } suggest(F.q ? '\u0000' : t.value); }
+  if (t.name === 'amount') { if (!t.value) delete F.touched.amount; F.q = null; $('#qHint').hidden = true; if (F.multi) { F.multi = null; drawMulti(); } splitSync(); if (F.quick) suggest(t.form.note.value); }
+  if (t.name === 'note' && !F.obj && F.mode !== 'extra') { quickSync(); if (!F.q) { autoCat(); accSync(t.form); } suggest(F.q || F.multi ? '\u0000' : t.value); }
   if (/^s[pc]\d/.test(t.name)) splitSync();
   if (t.name === 'date') setSync(t.form);
-  taxSync();
+  taxSync(); effect();
 }
 /* Oberfläche Buchungen: Liste mit Filtern, mehrere ändern, Fixkosten, Gehalt. */
 const FILT = {
@@ -3170,7 +3484,7 @@ const RECH = {
   raten: { g: 2, i: 'shopping', t: 'Lohnt sich der Ratenkauf?', s: 'Den wahren Zins hinter der Rate finden', f: () => [['price', 'Preis bei Sofortzahlung in €', 'eur', 100000], ['down', 'Anzahlung in €', 'eur', 0], ['rate', 'Rate im Monat in €', 'eur', 9000], ['months', 'Anzahl der Raten', 'num', 12]],
     out: o => { const p = Math.max(1, o.price - (o.down || 0)), z = effective(p, o.rate, Math.round(o.months)), all = (o.down || 0) + o.rate * Math.round(o.months); return { lab: 'Effektiver Jahreszins', big: null, txt: `${dec(z, 1)} %`, say: all > o.price ? `Du zahlst <b>${eur0(all - o.price)}</b> mehr als bei Sofortzahlung.` : all === o.price ? 'Die Raten kosten dich nichts extra.' : 'Mit diesen Raten ist der Preis noch nicht bezahlt.', rows: [['Zusammen bezahlt', all]] }; } }
 };
-const vCalcs = () => `${panel(`${pageHead('Vermögen')}${tabs()}<div class="hero kl"><p class="sub">Deine Zahlen sind schon eingesetzt, du kannst alles ändern. Gespeichert wird hier nichts.</p></div>`)}${RGROUP.map((t, g) => sec(t, `<ul class="list">${Object.entries(RECH).filter(([, r]) => r.g === g).map(([k, r]) => infoLine(r.i, '', r.t, r.s, 'rech', k)).join('')}</ul>`)).join('')}`;
+const vCalcs = () => `${panel(`${pageHead('Vermögen')}${tabs()}<div class="hero kl"><p class="sub">Deine Zahlen sind schon eingesetzt, du kannst alles ändern. Gespeichert wird hier nichts.</p></div>`)}${sec('Vor dem Kauf', `<ul class="list">${infoLine('shopping', '', 'Kauf durchrechnen', 'Passt es in den Monat, und wie lange müsstest du sparen?', 'buy')}</ul>`)}${RGROUP.map((t, g) => sec(t, `<ul class="list">${Object.entries(RECH).filter(([, r]) => r.g === g).map(([k, r]) => infoLine(r.i, '', r.t, r.s, 'rech', k)).join('')}</ul>`)).join('')}`;
 function rechSheet(k) {
   const r = RECH[k], o = (UI.calc ||= {})[k] ||= Object.fromEntries(r.f().map(([n, , , v]) => [n, v])); F = { rech: k };
   const fld = r.f().map(([n, t, a]) => a === 'eur' ? moneyIn(n, t, o[n], '0').replace(',00"', '"') : a === 'num' ? numIn(n, t, String(o[n]).replace('.', ',')) : a === 'chk' ? `<label class="chk"><input type="checkbox" name="${n}" ${o[n] ? 'checked' : ''}><span class="t">${t}</span></label>` : `<label><span>${t}</span><select name="${n}">${a.map(([v, x]) => `<option value="${v}" ${v === o[n] ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`), pairs = []; for (let i = 0; i < fld.length; i++) { const wide = x => /class="chk"|<select/.test(x); if (!wide(fld[i]) && fld[i + 1] && !wide(fld[i + 1])) { pairs.push(`<div class="two ends">${fld[i]}${fld[++i]}</div>`); } else pairs.push(fld[i]); }
@@ -3232,7 +3546,7 @@ function depotInput(t) {
 const dw = d => `<span class="dw"><b>${+d.slice(8)}</b><small>${df({ month: 'short' })(d).replace('.', '')}</small></span>`;
 const nDays = n => n === 1 ? '1 Tag' : `${n} Tage`, monthOf = ym => df({ month: 'long' })(ym + '-15');
 const infoLine = (k, f, t, sub, a, v = '') => `<li><button class="row" data-a="${a}" data-v="${v}">${tile(k, f)}<span class="m"><b>${t}</b><small>${sub}</small></span>${ic('r')}</button></li>`;
-function drawAll() { if ($('#burn')) drawBurn(); if ($('#line')) drawLine(); if ($('#wline')) drawWealth(); if ($('#curve')) drawCurve(); if ($('#flow')) drawFlow(); if ($('#fut')) drawFuture(); if ($('#aline')) drawAna(); if ($('#cline')) drawCalc(); if ($('#frTxt')) drawFree(); }
+function drawAll() { if ($('#burn')) drawBurn(); else if (BURN) BURN.off = 1; if ($('#line')) drawLine(); if ($('#wline')) drawWealth(); if ($('#curve')) drawCurve(); if ($('#flow')) drawFlow(); if ($('#fut')) drawFuture(); if ($('#aline')) drawAna(); if ($('#cline')) drawCalc(); if ($('#frTxt')) drawFree(); }
 
 /* Was gerade eine Minute wert ist: Abschluss ansehen, Tage nachtragen, Kontostand abgleichen. */
 function todoRows() {
@@ -3240,6 +3554,7 @@ function todoRows() {
   if (T.slice(5, 7) === '01' && !S.closed[y] && S.tx.some(t => +t.date.slice(0, 4) === y && !t.auto)) l.push(infoLine('stat', '', `Dein Jahr ${y} ist fertig`, 'Jahresbericht ansehen', 'year', y));
   if (rep) l.push(infoLine('stat', '', `Dein ${monthOf(rep)} ist fertig`, 'Abschluss ansehen und den Rest verteilen', 'report', rep));
   if (n || balOld()) l.push(infoLine('check', '', 'Kurz-Check', n ? `${nDays(n)} ohne Eintrag` : 'Stimmt dein Kontostand noch?', 'check'));
+  if (S.settings.imp && scanDue()) l.push(infoLine('up', '', 'Kontoauszug einlesen', `Zuletzt am ${dShort(S.settings.imp)}`, 'scan'));
   return l.length ? [`<ul class="list">${l.join('')}</ul>`] : [];
 }
 const balOld = () => !!S.settings.balance && daysBetween(S.settings.balance.date, today()) >= 7;
@@ -3842,7 +4157,7 @@ const SUB_KONTEN = {
   }
 };
 /* Einstellungen als Menü, Anleitung, „Was ist neu?“, Testbereich, Excel, Druck und Termine für den Kalender. */
-const NEWSID = 'neu:2026-12-24';
+const NEWSID = 'neu:2026-12-24b';
 const SETT = {
   monat: ['Mein Monat beginnt', () => `<label><span>Beginn</span><select id="startDay">${payRec(S) ? `<option value="pay" ${typeof startOf(S) === 'number' ? '' : 'selected'}>mit dem Gehalt, etwa am ${payRec(S).day}.</option>` : ''}${Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}" ${startOf(S) === i + 1 ? 'selected' : ''}>immer am ${i + 1}.</option>`).join('')}</select></label><p class="sub gap">${payRec(S) ? 'Kommt das Gehalt früher oder später, richtet sich der Monat nach dem Datum der Buchung. „Noch frei“ reicht so genau bis zum nächsten Gehalt.' : 'Trag dein Gehalt unter Fixkosten ein, dann kann der Monat mit dem Gehalt beginnen.'}</p>`],
   cats: ['Eigene Kategorien', () => catSettings()],
@@ -3886,7 +4201,9 @@ function settingsSheet(k) {
 const HELP = [
   ['Die ersten fünf Minuten', '<p>Lies zuerst einen Kontoauszug ein oder trag Gehalt, Miete und Verträge von Hand ein. Dann noch den Kontostand von heute. Ab da rechnet die App von selbst weiter.</p>'],
   ['Was heißt „Noch frei“?', '<p>Alles, was in diesem Monat reinkommt, minus Fixkosten, Sparraten, Reserve und das, was du schon ausgegeben hast. Auch Zahlungen, die erst noch abgehen, sind schon abgezogen.</p><p>Die gestrichelte Linie im Kopf zeigt, wie es bei gleichmäßigem Ausgeben aussähe.</p>'],
-  ['Ausgaben schnell eintragen', '<p>Tippe auf das Plus. Häufige Ausgaben stehen als Vorschlag oben. Du kannst auch alles in eine Zeile schreiben, zum Beispiel <b>12,50 Rewe gestern</b>.</p><p>Eine Zahlung auf mehrere Kategorien aufteilen oder für andere auslegen geht unter <b>Mehr Optionen</b>.</p>'],
+  ['Ausgaben schnell eintragen', '<p>Auf der Übersicht steht unter <b>Schnell eintragen</b>, was du oft kaufst. Kostet es immer gleich viel, genügt ein Tipp. Sonst fragt die App nur nach dem Betrag. Vertippt? Unten steht <b>Rückgängig</b>.</p><p>Über das Plus geht auch alles in einer Zeile, sogar mehrere Zahlungen: <b>12,50 Rewe und 4,20 Bäcker</b>. Mit dem Mikrofon auf der iPhone-Tastatur kannst du den Satz sprechen.</p><p>Eine Zahlung auf mehrere Kategorien aufteilen oder für andere auslegen geht unter <b>Mehr Optionen</b>.</p>'],
+  ['Kann ich mir das leisten?', '<p>Schon beim Tippen steht unter dem Betrag, was danach noch frei ist und was das pro Tag heißt. Bei größeren Beträgen führt <b>Kauf durchrechnen</b> weiter: jetzt kaufen, nächsten Monat oder ansparen. Du findest es auch auf der Übersicht unter <b>Mehr zum Monat</b> und bei den Rechnern.</p>'],
+  ['Wischen und Ziehen', '<p>Wisch im dunklen Kopf nach links oder rechts, um den Monat zu wechseln. Ein Fenster schließt sich, wenn du es oben nach unten ziehst. Hattest du schon etwas getippt, holt <b>Weiter eintragen</b> es zurück.</p>'],
   ['Fixkosten und Verträge', '<p>Die App trägt sie am Fälligkeitstag selbst ein. Mit Laufzeit und Kündigungsfrist erinnert sie dich rechtzeitig und schreibt dir auf Wunsch die Kündigung.</p><p>Ist eine Rate nur einmal anders, nimm <b>Nur beim nächsten Mal anders</b>.</p>'],
   ['Dateien einlesen', '<p>Kontoauszug, Gehaltsabrechnung, Lohnsteuerbescheinigung, Wertpapierabrechnung und Kassenbon. Die App erkennt selbst, was es ist, und zeigt dir alles, bevor sie etwas einträgt. Was schon drinsteht, kommt nicht doppelt.</p><p>PDF und CSV sind genauer als ein Foto.</p>'],
   ['Mehrere Buchungen auf einmal ändern', '<p>Tippe unter Buchungen auf <b>Mehrere ändern</b>. Dann bekommen alle dieselbe Kategorie, dasselbe Projekt oder werden gelöscht.</p>'],
@@ -3899,7 +4216,8 @@ const HELP = [
 ];
 const helpSheet = () => sheet('Anleitung', `<p class="sub">Tippe auf ein Thema.</p>${HELP.map(([t, h]) => `<details><summary>${t}</summary>${h}</details>`).join('')}${PREVIEW || TEST ? '' : '<button class="btn sec" data-a="settings" data-v="test">Im Testbereich ausprobieren</button>'}`);
 const NEWS = [
-  ['24. Dezember 2026', ['Neues Aussehen: eine Zahl, ein Satz, darunter die Details. Drei Farben zur Wahl.', 'Jahresansicht, Gehaltsübersicht und eigene Kategorien', 'Buchungen aufteilen, mehrere auf einmal ändern, Geld für andere auslegen', 'Käufe, Verkäufe und Dividenden mit Rendite, Verteilung und 13 Rechnern', 'Kapitalerträge mit Pauschbetrag, Vorabpauschale und Verlusttöpfen', 'Steuer in drei Schritten, auch für die Jahre ab 2022', 'Wertpapierabrechnung und Kassenbon einlesen', 'Excel-Datei, Monatsbericht, Termine für den Kalender, Testbereich']],
+  ['24. Dezember 2026, Nachmittag', ['Schnell eintragen: Was du oft kaufst, ist mit einem Tipp gebucht', 'Beim Tippen steht sofort da, was danach noch frei ist', 'Kauf durchrechnen: jetzt, nächsten Monat oder ansparen', 'Der Betrag für heute auf der Übersicht', 'Mehrere Zahlungen in einem Satz, getippt oder diktiert', 'Speichern liegt jetzt über der Tastatur', 'Monat wechseln durch Wischen, Fenster schließen durch Ziehen']],
+  ['24. Dezember 2026, Vormittag', ['Neues Aussehen: eine Zahl, ein Satz, darunter die Details. Drei Farben zur Wahl.', 'Jahresansicht, Gehaltsübersicht und eigene Kategorien', 'Buchungen aufteilen, mehrere auf einmal ändern, Geld für andere auslegen', 'Käufe, Verkäufe und Dividenden mit Rendite, Verteilung und 13 Rechnern', 'Kapitalerträge mit Pauschbetrag, Vorabpauschale und Verlusttöpfen', 'Steuer in drei Schritten, auch für die Jahre ab 2022', 'Wertpapierabrechnung und Kassenbon einlesen', 'Excel-Datei, Monatsbericht, Termine für den Kalender, Testbereich']],
   ['23. Dezember 2026', ['Kontoauszug und Gehaltsabrechnung einlesen', 'Mehrere Konten, Bargeld und Umbuchungen', 'Kündigungsschreiben und Fristen', 'Sperre mit Code und Face ID']]
 ];
 const newsSheet = () => { if (!S.dismissed[NEWSID]) { S.dismissed[NEWSID] = 1; save(); render(); } sheet('Was ist neu?', NEWS.map(([d, l]) => `<section><h2>${d}</h2><ul class="news">${l.map(t => `<li>${t}</li>`).join('')}</ul></section>`).join('')); };
@@ -3936,6 +4254,91 @@ const A_HILFE = {
   druck: () => { const m = $('#druckM')?.value || ymNow(); give(`monatsbericht-${m}.html`, monthDoc(m), 'text/html'); },
   'ics-tax': () => give('steuerfristen.ics', icsOf(taxDates()), 'text/calendar'),
   'ics-month': () => give('kontoauszug.ics', icsOf(remindDates(+$('#icsDay').value)), 'text/calendar')
+};
+/* Oberfläche für jeden Tag: Schnell eintragen, Wirkung beim Tippen, Kauf durchrechnen, mehrere Zahlungen in einem Satz. Gerechnet wird in kauf.js. */
+const monthTo = d => df({ day: 'numeric', month: 'long' })(d);
+
+/* ---- Schnell eintragen ---- */
+/* Mit Preis: Ein Tipp trägt ein. Ohne Preis schwankt der Betrag, dann fragt das Blatt danach. */
+const habChip = (x, a = x.amount) => `<button type="button" data-a="hab" data-v="${esc(x.key)}">${esc(x.name)}${a ? `<small>${eur(a)}</small>` : ''}</button>`;
+function quickRow(s) { const l = s.current ? habits(S, today()) : []; return l.length ? `<section class="quick"><p class="sub" id="quickL">Schnell eintragen</p><div class="chips" role="group" aria-labelledby="quickL">${l.map(x => habChip(x)).join('')}</div></section>` : ''; }
+/* extra: das Projekt, in dessen Zeitraum der Tag fällt */
+function putTx(l) { const c = Date.now(); l.forEach((x, i) => { const p = setFor(S, x.date); S.tx.push({ id: uid(), date: x.date, amount: x.amount, note: x.note, cat: x.cat, c: c + i, ...(x.acc ? { acc: x.acc } : {}), ...(p ? { set: p.id } : {}) }); }); return l.length === 1 ? S.tx.at(-1).id : ''; }
+function putHabit(x, a) {
+  const T = today(), f = D().open && $('#entry'), date = F?.touched?.date && validIso($('#entry').date.value) ? $('#entry').date.value : T, back0 = UI.ck; let id;
+  change('Gespeichert', () => { id = putTx([{ date, amount: -a, note: x.name, cat: x.cat, acc: x.acc }]); }); MO.aim = MO.goal = id; sayFrom(f ? f.amount : MO.src, -a); close();
+  toast(`${x.name}, ${eur(a)}${date === T ? '' : `, ${dShort(date)}`}`, true, `<button data-a="edit-tx" data-v="${id}">Ändern</button>`); backToCheck(back0);
+}
+function habit(key) {
+  const f = D().open && $('#entry'), typed = f && !F.obj ? parseAmount(f.amount.value) : null, x = habits(S, today(), 99, typed || 1).find(x => x.key === key); if (!x) return;
+  if (typed || x.amount) return putHabit(x, typed || x.amount);
+  if (!f) entry({ note: x.name, cat: x.cat, touched: { cat: 1 } }); else { f.note.value = x.name; F.touched.cat = 1; setInc(false, x.cat); setCatLab('Kategorie'); accSync(f); taxSync(); suggest(x.name); }
+  $('#entry').amount.focus();
+}
+/* Vorschläge im Blatt: ohne Text deine Gewohnheiten, mit Text alles, was so anfängt. */
+function suggest(q) {
+  const box = $('#sug'), f = $('#entry'); if (!box) return; const n = norm(q), a = parseAmount(f.amount.value), T = today(), old = {};
+  let l = habits(S, T, n ? 99 : 8, a);
+  if (n) { l = l.filter(x => x.key.startsWith(n) && x.key !== n); for (const t of S.tx) if (isFree(t) && t.amount < 0 && t.note) { const k = norm(t.note); if (k.startsWith(n) && k !== n && !(old[k]?.date > t.date)) old[k] = t; } for (const x of l) delete old[x.key]; }
+  const html = (F.inc ? [] : l.slice(0, 7)).map(x => habChip(x, a ? null : x.amount)).join('') + (n && !F.inc ? Object.values(old).slice(0, 7).map(t => `<button type="button" data-a="sug" data-v="${t.id}">${esc(t.note)}</button>`).join('') : '');
+  if (box.old !== html) { box.innerHTML = html; box.old = html; box.hidden = !html; }
+}
+
+/* ---- Was der Betrag mit dem Monat macht, schon beim Tippen ---- */
+function effect() {
+  const box = $('#eff'); if (!box) return; const f = $('#entry'), T = today(), a = F.multi ? sumBy(F.multi, x => x.amount < 0 ? -x.amount : 0) : parseAmount(f.amount.value), d = f.date.value, s = summary(S, cur(), T), old = F.mode === 'tx' && F.obj.amount < 0 && F.obj.date >= s.from && F.obj.date <= s.to ? -F.obj.amount : 0;
+  let h = ''; const on = a && !(old && a === old && f.cat.value === F.obj.cat && d === F.obj.date) && !F.inc && s.current && d >= s.from && d <= s.to && !f.freq?.value && !f.ref?.checked && f.cat?.value !== 'sparen';
+  if (on) {
+    const left = s.free + old - a, b = !F.multi && budgetsOf(S, cur(), T).find(b => b.c === f.cat.value), bl = b && b.left + (F.obj?.cat === b.c ? old : 0) - a;
+    h = left < 0 ? `<span class="neg">Danach fehlen ${eur0(-left)} bis ${monthTo(s.to)}.</span>` : `Danach noch <b>${eur0(left)}</b> frei${s.daysLeft > 1 ? `, ab morgen ${eur0(perNext(left, s.daysLeft))} am Tag` : ''}.`;
+    if (b) h += bl < 0 ? ` <span class="neg">Budget ${esc(CATS[b.c])} ${eur0(-bl)} drüber.</span>` : ` Budget ${esc(CATS[b.c])}: ${eur0(bl)} übrig.`;
+    if (F.mode === 'new' && !F.multi && a >= 2000 && (left < 0 || a > (s.free + old) * .2)) h += ' <button type="button" class="link" data-a="buy">Kauf durchrechnen</button>';
+  }
+  if (box.old !== h) { box.innerHTML = h; box.old = h; }
+}
+
+/* ---- Kauf durchrechnen ---- */
+function buySheet(a, note = '') {
+  UI.ck = null; F = { buy: 1, months: 3, note, cat: '' };
+  sheet('Kauf durchrechnen', `<form id="buyF" class="f" novalidate><label class="bigamt"><input class="amt" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Preis in Euro" value="${a ? plain(a) : ''}"><span aria-hidden="true">€</span></label>
+  <label><span>Was möchtest du kaufen?</span><input name="note" autocomplete="off" maxlength="60" enterkeyhint="done" value="${esc(note)}" placeholder="z. B. Kopfhörer"></label><div id="buyO"></div>${ERR}</form>`);
+  buyDraw(); if (!a) $('#buyF').amount.focus();
+}
+function buyDraw() {
+  const f = $('#buyF'), T = today(), a = parseAmount(f.amount.value), box = $('#buyO'); if (!a) { box.innerHTML = '<p class="sub gap">Trag den Preis ein. Dann siehst du, was er mit deinem Monat macht.</p>'; F.at = null; return; }
+  const x = buyCheck(S, a, T), w = x.now, pot = Math.max(1, w.free + a), was = F.at ?? 100, now = Math.max(0, Math.min(100, w.free / pot * 100)), rate = buyRate(a, F.months), end = shiftMonth(T.slice(0, 7), F.months), less = Math.round(rate / 30);
+  const row = (t, sub, v, cls = '') => `<li><div><span>${t}<small>${sub}</small></span><b class="${cls}">${v}</b></div></li>`;
+  box.innerHTML = `<h2 class="${x.fit === 'nein' ? 'neg' : ''}">${{ ja: 'Passt in diesen Monat.', knapp: 'Geht, danach wird es knapp.', nein: 'Passt nicht in diesen Monat.' }[x.fit]}</h2>
+  <div class="bar kauf"><i style="width:${now.toFixed(1)}%"></i></div>
+  <ul class="sum">${row('Jetzt kaufen', w.free < 0 ? `bis ${monthTo(w.to)} zu wenig` : w.days > 1 ? `ab morgen ${eur0(w.per)} am Tag statt ${eur0(w.was)}, bis ${monthTo(w.to)}` : `bis ${monthTo(w.to)}`, w.free < 0 ? `${eur0(-w.free)} fehlen` : `${eur0(w.free)} frei`, w.free < 0 ? 'neg' : '')}
+  ${w.low ? row('Dein Konto', `tiefster Stand der nächsten sechs Wochen, am ${dShort(w.low.date)}, ohne andere Einkäufe`, eur0(w.low.b), w.low.b < 0 ? 'neg' : '') : ''}
+  ${x.next ? row(`Ab ${monthTo(x.next.from)} kaufen`, `${eur0(x.next.pot)} sind im ${monthOf(x.next.ym)} nach den Fixkosten frei`, x.next.free < 0 ? `${eur0(-x.next.free)} fehlen` : `${eur0(x.next.free)} frei`, x.next.free < 0 ? 'neg' : '') : ''}</ul>
+  <section><h3>Oder ansparen</h3><div class="seg vier">${[2, 3, 6, 12].map(m => `<button type="button" data-a="buy-m" data-v="${m}" aria-pressed="${m === F.months}">${m} Monate</button>`).join('')}</div>
+  <p class="gap"><b>${eur0(rate)}</b> im Monat, fertig im ${mName(end)}.</p><p class="sub">Dein Tagesbetrag sinkt um etwa ${eur(less)}.${x.rest !== null ? ` Zuletzt blieben im Schnitt ${x.rest < 0 ? 'keine Reserven' : eur0(x.rest)} im Monat übrig.` : ''}</p></section>
+  <button type="button" class="btn" data-a="buy-goal">Als Sparziel anlegen</button><button type="button" class="btn sec" data-a="buy-now">Gekauft, jetzt eintragen</button>`;
+  if (Math.abs(was - now) > .5) MO.run($('.kauf i', box), [{ width: `${was}%` }, { width: `${now}%` }], 420); F.at = now;
+}
+
+/* ---- Mehrere Zahlungen in einem Satz ---- */
+function saidList(l) {
+  return l.map(p => { const w = payWith(S, p.note), g = guessCat(w.note, S.rules), inc = p.plus || INCOME.includes(g); return { amount: inc ? p.amount : -p.amount, date: p.date || (F.touched.date && validIso($('#entry').date.value) ? $('#entry').date.value : today()), note: w.note.slice(0, 80), acc: w.acc || lastAcc(S, w.note), cat: inc ? INCOME.includes(g) ? g : 'einnahme' : g && !INCOME.includes(g) ? g : 'sonst' }; });
+}
+function drawMulti() {
+  const f = $('#entry'), l = F.multi; f.classList.toggle('multi', !!l); $('#multiL').innerHTML = l ? `<ul class="list">${l.map(x => `<li><div class="row">${tile(x.cat)}<span class="m"><b>${esc(x.note || CATS[x.cat])}</b><small>${esc(CATS[x.cat])}, ${x.date === today() ? 'heute' : dShort(x.date)}</small></span>${signed(x.amount)}</div></li>`).join('')}</ul>` : '';
+  $('.btn:not([type])', f).textContent = l ? `${l.length} Buchungen speichern` : 'Speichern';
+}
+
+const A_TAG = {
+  hab: habit,
+  buy: () => { const f = D().open && $('#entry'); buySheet(f ? parseAmount(f.amount.value) : null, f ? noteNow() : ''); },
+  'buy-m': v => { F.months = +v; F.note = $('#buyF').note.value; buyDraw(); },
+  'buy-now': () => { const f = $('#buyF'), n = f.note.value.trim(); entry({ amount: parseAmount(f.amount.value), note: n, cat: guessCat(n, S.rules) || 'shopping', touched: { amount: 1, cat: 1 } }); },
+  'buy-goal': () => {
+    const f = $('#buyF'), a = parseAmount(f.amount.value), name = f.note.value.trim(), rate = buyRate(a, F.months), day = Math.min(28, payRec(S)?.day || 1);
+    if (!name) { showErr(f, 'Gib dem Ziel einen Namen, zum Beispiel Kopfhörer.'); return f.note.focus(); }
+    close(); change(`Sparziel ${name} angelegt`, () => { const id = uid(); S.goals.push({ id, name, target: a, start: 0 }); S.rec.push({ id: uid(), name, amount: -rate, cat: 'sparen', freq: 'm1', day, next: nextDay(day), goal: id }); });
+  },
+  again: () => { const d = UI.draft; UI.draft = null; if (!d) return; $('#toast').hidden = true; entry(d); if (d.raw) quickSync(); }
 };
 /* Oberfläche. Alle Daten liegen nur in localStorage dieses Geräts, mit Sperre verschlüsselt (siehe schutz.js). */
 const KEY = 'monatsblick.v1', PREVIEW = document.documentElement.hasAttribute('data-preview');
@@ -3996,22 +4399,23 @@ function save() {
 }
 function change(msg, fn) {
   const before = JSON.stringify(S);
-  fn(); S.settings.changes++;
+  fn(); S.settings.changes++; if (typeof msg === 'function') msg = msg();
   postDue(S, today());
   undo = before;
   if (save() || PREVIEW || TEST) toast(msg, true);
   render();
 }
-function toast(msg, canUndo) {
+/* more: ein weiterer Knopf vor „Rückgängig“ */
+function toast(msg, canUndo, more = '') {
   const t = $('#toast'); clearTimeout(toastT);
-  t.innerHTML = `<span>${esc(msg)}</span>${canUndo ? '<button data-a="undo">Rückgängig</button>' : ''}`;
+  t.innerHTML = `<span>${esc(msg)}</span>${more}${canUndo ? '<button data-a="undo">Rückgängig</button>' : ''}`;
   t.hidden = false; toastT = setTimeout(() => { t.hidden = true; }, 6000);
 }
 const cur = () => periodOf(today(), startOf(S)), ymNow = () => UI.ym || cur();
 
 /* ---- Ansichten ---- */
 function render() {
-  const root = document.documentElement; root.classList.toggle('still', HIDE); root.dataset.farbe = S.settings.farbe;
+  beforeDraw(); const root = document.documentElement; root.classList.toggle('still', HIDE); root.dataset.farbe = S.settings.farbe;
   const on = !LOCKED && S.settings.onboarded; $('nav').hidden = !on;
   $('main').innerHTML = on ? { home: vHome, year: vYear, list: vList, cal: vCal, rec: vRec, pay: vPay, wealth: vWealth, trades: vTrades, ana: vAna, goals: vGoals, calcs: vCalcs, tax: vTax, kap: vKap }[UI.tab]() : LOCKED ? vLock() : vHello();
   /* Alles unter dem dunklen Teil bekommt eine eigene Spalte, sobald der Platz reicht (siehe app.css). */
@@ -4019,7 +4423,7 @@ function render() {
   if (on) { const p = $('main>.panel'), r = document.createElement('div'); r.className = 'rest'; while (p.nextSibling) r.append(p.nextSibling); $('main').append(r); }
   const top = areaOf(UI.tab);
   $$('nav [data-tab]').forEach(b => b.dataset.tab === top ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  if (on) drawAll();
+  if (on) { drawAll(); afterDraw(); }
 }
 const demoBar = () => TEST ? '<div class="demo"><span>Testbereich, nichts wird gespeichert</span><button class="link" data-a="test-end">Beenden</button></div>' : S.settings.demo ? '<div class="demo"><span>Erfundene Beispieldaten</span><button class="link" data-a="clear-demo">Selbst starten</button></div>' : '';
 const monthHead = () => { const p = period(ymNow(), startOf(S));
@@ -4037,17 +4441,18 @@ function homeHints() {
   });
   l.push(...bonusHints(h));
   for (const x of taxHints()) l.push(h(x.id, tile(x.k), x.t, `<button class="do" data-a="${x.a}">${x.b}</button>`));
-  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Die App hat ein neues Aussehen und viele neue Funktionen.', '<button class="do" data-a="news">Ansehen</button>'));
+  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Neu: Gewohntes mit einem Tipp eintragen und Käufe vorher durchrechnen.', '<button class="do" data-a="news">Ansehen</button>'));
   const pay = payRec(S); if (pay && S.settings.payday === null && typeof startOf(S) === 'number') l.push(h('zahltag', tile('gehalt'), `Dein Gehalt kommt am ${pay.day}. Soll dein Monat dann beginnen? „Noch frei“ reicht so genau bis zum nächsten Gehalt.`, '<button class="do" data-a="payday">Ja, umstellen</button>'));
   const st = S.settings, old = staleAssets(S, today()), oid = 'werte:' + today().slice(0, 7);
   if (old.length && !S.dismissed[oid]) l.push(h(oid, tile('wealth'), `${old.length === 1 ? `Der Wert von <b>${esc(old[0].name)}</b> ist` : `<b>${old.length} Werte</b> in deinem Vermögen sind`} älter als einen Monat.`, '<button class="do" data-a="asset-all">Aktualisieren</button>'));
   if (!st.demo && !PREVIEW && !TEST && st.changes >= 15 && (!st.lastBackup || daysBetween(st.lastBackup, today()) >= 14)) l.unshift(`<div class="hint"><div class="m">${tile('sparen')}<p>Deine Daten liegen nur auf diesem Gerät. Sichere sie jetzt einmal.</p></div><div class="acts"><button class="do" data-a="export">Sicherung speichern</button></div></div>`);
+  if (!st.imp && !st.demo && !S.dismissed.auszug && S.tx.some(isFree)) l.push(h('auszug', tile('up'), 'Dein Kontoauszug lässt sich als PDF, CSV oder Foto einlesen. Dann musst du kaum noch tippen.', '<button class="do" data-a="scan">Einlesen</button>'));
   if (!st.demo && !PREVIEW && !TEST && !DEK && !S.dismissed.sperre) l.push(h('sperre', tile('lock'), 'Schütze deine Zahlen mit einem Code. Dann sind sie auf diesem Gerät verschlüsselt.', '<button class="do" data-a="lock-set">Code festlegen</button>'));
   return l;
 }
 function budgetBlock(s) {
   const l = budgetsOf(S, ymNow(), today());
-  if (!l.length) return s.current ? sec('Budgets', '<p class="sub">Ein Budget sagt dir früh, wenn es in einer Kategorie eng wird.</p><button class="btn sec" data-a="budgets">Budgets festlegen</button>') : '';
+  if (!l.length) return s.current && S.tx.filter(isFree).length >= 8 ? sec('Budgets', '<p class="sub">Ein Budget sagt dir früh, wenn es in einer Kategorie eng wird.</p><button class="btn sec" data-a="budgets">Budgets festlegen</button>') : '';
   return sec('Budgets', `${l.map(b => { const o = b.left < 0;
     return `<button class="bud" data-a="catsheet" data-v="${b.c}" data-m="${ymNow()}"><div class="l"><b>${esc(CATS[b.c])}</b><span class="${o ? 'neg' : ''}">${o ? `${eur0(-b.left)} drüber` : `${eur0(b.left)} übrig`}</span></div><div class="bar"><i style="${o ? '--c:var(--bad);' : ''}width:${b.total ? Math.min(100, b.used / b.total * 100).toFixed(1) : 100}%"></i>${s.current ? `<u style="left:${(b.time * 100).toFixed(1)}%"></u>` : ''}</div><small class="sub">${eur0(b.used)} von ${eur0(b.total)}${b.carry ? `, ${eur0(Math.abs(b.carry))} ${b.carry > 0 ? 'mitgenommen' : 'abgezogen'}` : ''}${b.shift ? `, ${eur0(Math.abs(b.shift))} umgeschichtet` : ''}</small></button>`; }).join('')}${s.current ? '<p class="sub">Der Strich steht auf heute.</p>' : ''}`, `<div class="pair">${l.length > 1 && s.current ? '<button class="link" data-a="shift">Umschichten</button>' : ''}<button class="link" data-a="budgets">Ändern</button></div>`);
 }
@@ -4067,11 +4472,13 @@ function drawLine() {
     $('#lineTxt').textContent = `${dShort(date)}: ${eur(v)}${p && p.date === date && p.n ? `, ${p.n}` : ''}`;
   };
 }
+const broken = () => { try { return !PREVIEW && !!localStorage.getItem(KEY + '.defekt'); } catch { return false; } };
 const isIOS = /iPhone|iPad/.test(navigator.userAgent), installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 function vHello() {
   /* Auf dem iPhone hat die App auf dem Home-Bildschirm einen anderen Speicher als Safari. Deshalb erst installieren, dann eintragen. */
   if (isIOS && !installed && !UI.skip && !PREVIEW) return `<div class="hello">${panel(`${logo()}<h1>Leg die App zuerst auf deinen Home-Bildschirm.</h1><p>Dann läuft sie im Vollbild und ohne Internet, und deine Daten bleiben erhalten.</p>`)}<section><ol><li>Tippe in Safari auf <b>Teilen</b>. Je nach iOS-Version steckt das hinter den drei Punkten.</li><li>Wähle <b>Zum Home-Bildschirm</b>.</li><li>Öffne die App über das neue Symbol und trag dort alles ein.</li></ol><p class="sub">Einträge aus Safari erscheinen später nicht in der App auf dem Home-Bildschirm.</p><button class="btn sec" data-a="skip">Nur im Browser ausprobieren</button></section></div>`;
   return `<div class="hello">${panel(`${logo()}<h1>Sieh sofort, was du noch ausgeben kannst.</h1><p>Trag ein, was du weißt. Den Rest kannst du später ergänzen. Alles bleibt auf diesem Gerät.</p>`)}
+  ${broken() ? `<section><p><b>Deine Einträge ließen sich nicht lesen.</b> Gelöscht ist nichts, die App hat sie beiseitegelegt. ${HASSNAPS ? 'Hol unten einen früheren Stand zurück.' : 'Lade unten deine letzte Sicherung.'}</p></section>` : ''}
   <section><form id="helloF"><label><span>Kontostand heute</span><input name="bal" inputmode="decimal" placeholder="z. B. 1.240,50"></label>
   <div class="two"><label><span>Gehalt, netto</span><input name="inc" inputmode="decimal" placeholder="z. B. 2.100"></label><label><span>Kommt am</span><select name="incDay">${dayOpts(1)}</select></label></div>
   <div class="two"><label><span>Miete</span><input name="rent" inputmode="decimal" placeholder="z. B. 650"></label><label><span>Geht ab am</span><select name="rentDay">${dayOpts(1)}</select></label></div>
@@ -4082,8 +4489,16 @@ const dayOpts = (v, max = 31) => Array.from({ length: max }, (_, i) => `<option 
 
 /* ---- Eingabeblätter ---- */
 const D = () => $('#sheet');
-function sheet(title, html) { D().innerHTML = `<div class="body"><header class="top"><h1>${title}</h1><button type="button" class="ib" data-a="close" aria-label="Schließen">${ic('x')}</button></header>${html}</div>`; if (!D().open) D().showModal(); D().scrollTop = 0; }
-const close = () => { F = null; if (D().open) D().close(); };
+/* head: Umschalter an der Stelle des Titels. Den Titel liest dann nur noch die Sprachausgabe. */
+function sheet(title, html, head = '') {
+  const d = D(), was = d.open, h = was ? d.offsetHeight : 0, name = () => $$('.top h1,.body>h2:first-of-type', d).map(e => e.textContent).join('|'), t0 = was ? name() : '';
+  d.innerHTML = `<div class="body"><header class="top">${head ? `<h1 class="vh">${title}</h1>${head}` : `<h1>${title}</h1>`}<button type="button" class="ib" data-a="close" aria-label="Schließen">${ic('x')}</button></header>${html}</div>`;
+  if (!was) { d.showModal(); d.focus({ preventScroll: true }); } d.scrollTop = 0;
+  if (was) { if (t0 !== name()) swapped(h, MO.src?.closest('.back')); } else if (MO.quit) { const q = MO.quit; MO.ghost.remove(); MO.ghost = null; swapped(q); } else grown();
+}
+const close = () => { F = null; if (D().open) { leaving(); D().close(); } };
+/* Selbst geschlossen: Ein schon getippter Betrag ist nicht verloren. */
+function dropSheet() { const d = draftOf(); close(); if (d) { UI.draft = d; toast('Nicht gespeichert', false, '<button data-a="again">Weiter eintragen</button>'); } }
 const showErr = (f, t) => { const p = $('.err', f), d = p.closest('details'); if (d) d.open = true; p.textContent = t; p.hidden = false; p.scrollIntoView({ block: 'nearest' }); };
 
 function budgetSheet() {
@@ -4122,7 +4537,7 @@ const A = {
   month: v => { UI.ym = shiftMonth(ymNow(), +v); UI.sel = null; render(); },
   drill: v => { UI.tab = 'list'; UI.kind = v; UI.cat = UI.q = ''; render(); scrollTo(0, 0); },
   cat: v => { UI.tab = 'list'; UI.cat = v; UI.kind = UI.q = ''; render(); scrollTo(0, 0); },
-  close, balance: balanceSheet, budgets: budgetSheet, goal: v => goalSheet(v),
+  close: dropSheet, balance: balanceSheet, budgets: budgetSheet, goal: v => goalSheet(v),
   'edit-tx': v => { const t = S.tx.find(t => t.id === v); entry({ mode: 'tx', obj: { ...t }, note: t.note, amount: t.amount, cat: t.cat, date: t.date, inc: INCOME.includes(t.cat), goal: t.goal, touched: { cat: 1 } }); },
   'edit-rec': v => { const r = S.rec.find(r => r.id === v); if (r.goal) return goalSheet(r.goal); entry({ mode: 'rec', obj: { ...r }, note: r.name, amount: r.amount, cat: r.cat, date: r.next, freq: r.freq, inc: INCOME.includes(r.cat), touched: { cat: 1 } }); },
   'new-rec': v => { const [n, c] = v.split('|'); entry({ mode: 'rec', note: n, cat: c, inc: INCOME.includes(c), freq: 'm1', touched: c ? { cat: 1 } : {} }); (n ? $('#entry').amount : $('#entry').note).focus(); },
@@ -4144,15 +4559,15 @@ const A = {
   export: async () => { if (!S.settings.bk) return passSheet(); const t = today(), pics = {}, { bk, ...rest } = S.settings; for (const { id } of docRefs(S)) { try { const d = await docs.get(id); if (d) pics[id] = { type: d.type, d: await toB64(d.buf) }; } catch {} }
     if (await give(`finanzen-sicherung-${t}.json`, await packBackup(bk, JSON.stringify({ ...S, settings: { ...rest, lastBackup: t, changes: 0 }, docs: pics })), 'application/json')) { S.settings.lastBackup = t; S.settings.changes = 0; save(); close(); render(); toast('Sicherung erstellt'); } },
   csv: () => { const q = s => '"' + String(s).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"'; give(`finanzen-${today()}.csv`, '\ufeffDatum;Betrag;Text;Kategorie;Konto\r\n' + [...S.tx, ...S.moves.flatMap(m => [{ ...m, amount: -m.amount, acc: m.from }, { ...m, acc: m.to }])].sort((a, b) => a.date < b.date ? -1 : 1).map(t => [t.date.split('-').reverse().join('.'), (t.amount < 0 ? '-' : '') + plain(t.amount), q(t.note), q(CATS[t.cat] || 'Umbuchung'), q(accName(t.acc))].join(';')).join('\r\n'), 'text/csv'); },
-  ...A_START, ...A_LISTEN, ...A_EINTRAG, ...A_TAX, ...A_SONDER, ...A_WEALTH, ...A_DEPOT, ...A_LOCK, ...A_EINBLICK, ...A_LESEN, ...A_KONTEN, ...A_HILFE,
+  ...A_START, ...A_LISTEN, ...A_EINTRAG, ...A_TAX, ...A_SONDER, ...A_WEALTH, ...A_DEPOT, ...A_LOCK, ...A_EINBLICK, ...A_LESEN, ...A_KONTEN, ...A_HILFE, ...A_TAG,
   payday: () => change('Dein Monat beginnt jetzt mit dem Gehalt', () => { UI.ym = null; S.settings.payday = true; })
 };
 const SUBMITS = { ...SUB_START, ...SUB_LISTEN, ...SUB_EINTRAG, ...SUB_TAX, ...SUB_WEALTH, ...SUB_DEPOT, ...SUB_LOCK, ...SUB_EINBLICK, ...SUB_LESEN, ...SUB_KONTEN };
 document.addEventListener('click', e => {
-  if (e.target === D()) return close();
+  if (e.target === D()) return A.close();
   const b = e.target.closest('[data-a]'); if (!b) return;
   if (TEST && NOTEST.has(b.dataset.a)) return toast('Im Testbereich geht das nicht. Beende ihn zuerst.');
-  A[b.dataset.a](b.dataset.v, b);
+  const slide = pill(b); MO.src = b; try { A[b.dataset.a](b.dataset.v, b); } finally { MO.src = null; } slide?.();
 });
 $$('nav [data-tab]').forEach(b => { b.onclick = () => A.tab(b.dataset.tab); });
 document.addEventListener('input', e => {
@@ -4163,6 +4578,7 @@ document.addEventListener('input', e => {
   else if (t.dataset.sel) { UI.sel[t.checked ? 'add' : 'delete'](t.dataset.sel); const n = UI.sel.size, b = $('.selbar'); $('b', b).textContent = n === 1 ? '1 ausgewählt' : `${n} ausgewählt`; $('[data-a=sel-edit]', b).disabled = !n; }
   else if (t.dataset.card) { UI.cards = t.checked ? [...UI.cards, t.dataset.card] : UI.cards.filter(k => k !== t.dataset.card); cardsSheet(); }
   else if (t.form?.id === 'entry') entryInput(t);
+  else if (t.form?.id === 'buyF') { if (t.name === 'amount') buyDraw(); }
   else if (t.form?.id === 'cancelF') briefSync();
   else if (t.name === 'gacc') $('#goalS').hidden = !!t.value;
   else if (t.form?.id === 'wayF') wayPreview();
@@ -4176,7 +4592,7 @@ async function loadBackup(raw, bk) {
   change('Sicherung geladen', () => { bk = S.settings.bk || bk; adopt(o); S.settings.onboarded = true; if (bk) S.settings.bk = bk; else delete S.settings.bk; });
 }
 document.addEventListener('change', async e => {
-  if (e.target.name === 'note' && e.target.form?.id === 'entry') quickSync(true);
+  if (e.target.name === 'note' && e.target.form?.id === 'entry') { const f = e.target.form; settle(() => { if (D().open && $('#entry') === f) quickSync(true); }); }
   if (e.target.id === 'fCat') { UI.cat = e.target.value; keepY(render); }
   if (e.target.id === 'fAcc') { if (e.target.value === '-') delete UI.acc; else UI.acc = e.target.value; keepY(render); }
   if (e.target.id === 'startDay') { const v = e.target.value; UI.ym = null; change('Gespeichert', () => { S.settings.payday = v === 'pay'; if (v !== 'pay') S.settings.startDay = +v; }); }
@@ -4231,11 +4647,15 @@ document.addEventListener('submit', e => {
     startCheck(); save(); navigator.storage?.persist?.(); render(); scrollTo(0, 0);
   }
 });
+/* Taste Esc oder die Zurück-Geste: genau wie der Knopf. */
+D().addEventListener('cancel', e => { if (e.target === D()) { e.preventDefault(); A.close(); } });
 /* Das Ereignis kommt verzögert. Ist inzwischen das nächste Blatt offen, bleibt dessen Zustand. */
 D().addEventListener('close', () => { if (!D().open) { F = null; UI.ck = null; SC = null; } });
+/* Sagt, was von selbst dazukam, statt nur eine Anzahl zu nennen. */
+const dueText = (l, n) => l.length === 1 ? `Eingetragen: ${l[0].note}, ${eur(l[0].amount)}` : l.length ? `Eingetragen: ${l.slice(0, 3).map(t => t.note).join(', ')}${l.length > 3 ? ` und ${l.length - 3} weitere` : ''}` : `${n} fällige Zahlungen geprüft`;
 /* Beim Öffnen und beim Zurückkehren Zwischenstand merken und fällige Zahlungen eintragen. */
 let lastDay = today();
-function wake() { if (LOCKED) return; snap(); if (startCheck()) save(); if (S.settings.onboarded) { const n = postDue(S, today()); if (n) { save(); toast(n === 1 ? '1 fällige Zahlung eingetragen' : `${n} fällige Zahlungen eingetragen`); } if ((n || lastDay !== today()) && !D().open) render(); } lastDay = today(); }
+function wake() { if (LOCKED) return; snap(); if (startCheck()) save(); if (S.settings.onboarded) { const k = S.tx.length, n = postDue(S, today()); if (n) { save(); toast(dueText(S.tx.slice(k), n)); } if ((n || lastDay !== today()) && !D().open) render(); } lastDay = today(); }
 /* Zweites Fenster auf demselben Gerät: Daten übernehmen. Wird dort die Sperre ein- oder ausgeschaltet, neu laden. */
 addEventListener('storage', async e => {
   if (e.key === LOCKKEY && !e.newValue !== !(DEK || LOCKED)) return location.reload();
