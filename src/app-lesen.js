@@ -38,13 +38,13 @@ const checkLine = (ok, t) => `<p class="prf ${ok === null ? '' : ok ? 'ok' : 'no
 
 /* ---- Kontoauszug ---- */
 function stmtSheet(o) {
-  const rows = SC.rows = matchRows(S, o.rows, today()), T = today(); F = { scan: 1 };
-  const guess = guessOf(S, o), neu = rows.filter(r => r.st !== 'da'), ask = {}, inn = rows.filter(r => r.amount > 0), out = rows.filter(r => r.amount < 0), sum = l => Math.abs(l.reduce((a, r) => a + r.amount, 0)); for (const r of neu) if (!r.cat) (ask[norm(r.note)] ||= []).push(r);
-  const opt = (r, none) => (none ? '<option value="">Bitte wählen</option>' : '') + (r.amount > 0 ? [...INCOME, ...EXPENSE] : EXPENSE).map(c => `<option value="${c}" ${c === r.cat ? 'selected' : ''}>${CATS[c]}</option>`).join('');
+  const acc = SC.acc || null, rows = SC.rows = matchRows(S, o.rows, today(), acc), T = today(); F = { scan: 1 };
+  const guess = acc ? null : guessOf(S, o), neu = rows.filter(r => r.st !== 'da'), ask = {}, inn = rows.filter(r => r.amount > 0), out = rows.filter(r => r.amount < 0), sum = l => Math.abs(l.reduce((a, r) => a + r.amount, 0)); for (const r of neu) if (!r.cat) (ask[norm(r.note)] ||= []).push(r);
+  const opt = (r, none) => (none ? '<option value="">Bitte wählen</option>' : '') + (r.amount > 0 ? [...INCOME, ...EXPENSE] : EXPENSE).map(c => `<option value="${c}" ${c === r.cat ? 'selected' : ''}>${CATS[c]}</option>`).join('') + [null, ...accountsOf(S).map(a => a.id)].filter(k => k !== acc).map(k => `<option value=">${k || ''}" ${r.cat === '>' + (k || '') ? 'selected' : ''}>Umbuchung ${r.amount < 0 ? 'nach' : 'von'} ${esc(accName(k))}</option>`).join('');
   const name = r => `<input class="nm" data-i="${r.i}" aria-label="Name" maxlength="60" value="${esc(r.note)}">`, li = r => `<li class="imp" data-r="${r.i}"><input type="checkbox" class="on" data-i="${r.i}" ${r.on ? 'checked' : ''} aria-label="${esc(r.note)} übernehmen"><div class="m">${name(r)}${r.st === 'neu' ? `<div class="wh"><small>${dShort(r.date)}</small><select data-i="${r.i}" aria-label="Kategorie">${opt(r)}</select></div>` : `<small>${dShort(r.date)}${r.st === 'anders' ? `, bisher ${eur(S.tx.find(t => t.id === r.tx).amount)}` : r.st === 'plan' ? ', gehört zum Vertrag' : ''}</small>`}</div>${signed(r.amount)}</li>`;
   const asks = Object.values(ask).sort((a, b) => sum(b) - sum(a)), rest = neu.filter(r => r.cat), da = rows.filter(r => r.st === 'da');
   const proof = o.diff === 0 ? checkLine(true, `Geprüft: Alle Buchungen zusammen ergeben genau den Kontostand von ${eur(o.end)}.`) : o.diff ? checkLine(false, `Bis zum Kontostand auf dem Auszug fehlen ${eur(Math.abs(o.diff))}. Wahrscheinlich ist eine Buchung nicht richtig gelesen. Vergleiche kurz, dein Kontostand in der App bleibt unverändert.`) : checkLine(null, `Eingänge ${eur(sum(inn))}, Ausgänge ${eur(sum(out))}. ${o.ocr || !o.skipped && o.start === null && o.end === null ? 'Ein Kontostand zum Gegenprüfen steht nicht dabei.' : ''}`);
-  sheet('Kontoauszug', `<form id="stmtF" class="f">${headOf()}<p><b>${dSpan(o.from, o.to)}</b><br><span class="sub">${nTx(rows.length)}, ${neu.length} neu${da.length ? `, ${da.length === 1 ? 'eine steht' : `${da.length} stehen`} schon drin` : ''}</span></p>${proof}
+  sheet('Kontoauszug', `<form id="stmtF" class="f">${headOf()}<p><b>${dSpan(o.from, o.to)}</b><br><span class="sub">${nTx(rows.length)}, ${neu.length} neu${da.length ? `, ${da.length === 1 ? 'eine steht' : `${da.length} stehen`} schon drin` : ''}</span></p>${accountsOf(S).length ? `<label><span>Auszug von</span><select id="stmtAcc">${accOpts(acc)}</select></label>` : ''}${proof}
   ${asks.length ? `<section><h2>Kurz zuordnen</h2><p class="sub">Die App merkt sich deine Wahl. Was offen bleibt, landet unter Sonstiges.</p><ul class="list">${asks.map(l => `<li class="imp ask" data-r="${l[0].i}"><input type="checkbox" class="on" data-i="${l[0].i}" data-g="1" checked aria-label="${esc(l[0].note)} übernehmen"><div class="m">${name(l[0])}<small>${l.length === 1 ? dShort(l[0].date) : `${l.length} Buchungen`}</small><select data-i="${l[0].i}" aria-label="Kategorie">${opt(l[0], true)}</select></div>${signed(l.reduce((a, r) => a + r.amount, 0))}</li>`).join('')}</ul></section>` : ''}
   ${rest.length ? `<section><h2>${asks.length ? 'Schon zugeordnet' : 'Neu'}</h2><ul class="list">${rest.map(li).join('')}</ul></section>` : ''}
   ${da.length ? `<details ${neu.length ? '' : 'open'}><summary>Steht schon drin (${da.length})</summary><p class="sub">Diese Beträge gibt es in der App schon. Setz einen Haken, wenn es doch eine weitere Buchung ist.</p><ul class="list">${da.map(li).join('')}</ul></details>` : ''}
@@ -52,8 +52,9 @@ function stmtSheet(o) {
   stmtCount();
 }
 const groupOf = r => SC.rows.filter(x => x.st !== 'da' && !x.cat0 && norm(x.note0 ?? x.note) === norm(r.note0 ?? r.note));
-function stmtCount() { const n = SC.rows.filter(r => r.on).length, o = SC.cur.o, b = $('#stmtGo'); b.textContent = n ? `${nTx(n)} übernehmen` : o.end !== null && !o.diff && o.to >= (S.settings.balance?.date || '') ? 'Nur Kontostand übernehmen' : 'Fertig'; }
+function stmtCount() { const n = SC.rows.filter(r => r.on).length, o = SC.cur.o, b = $('#stmtGo'); b.textContent = n ? `${nTx(n)} übernehmen` : o.end !== null && !o.diff && o.to >= (SC.acc ? S.assets.find(a => a.id === SC.acc).vals.reduce((m, v) => v.d > m ? v.d : m, '') : S.settings.balance?.date || '') ? 'Nur Kontostand übernehmen' : 'Fertig'; }
 function stmtInput(t) {
+  if (t.id === 'stmtAcc') { SC.acc = t.value || null; return real(() => stmtSheet(SC.cur.o)); }
   const r = SC.rows[+t.dataset.i]; if (!r) return; const li = t.closest('.imp'), l = li.classList.contains('ask') ? groupOf(r) : [r];
   if (t.classList.contains('on')) l.forEach(x => { x.on = t.checked; });
   else if (t.classList.contains('nm')) l.forEach(x => { x.note0 ??= x.note; x.note = t.value.trim() || x.note0; x.own = true; });
@@ -65,8 +66,8 @@ function stmtInput(t) {
   stmtCount();
 }
 function stmtSave() {
-  const { o } = SC.cur, rows = SC.rows, ym = periodOf(o.to, S.settings.startDay), n = rows.filter(r => r.on).length, drop = $('#stmtF').drop?.checked ? guessOf(S, o)?.id : null;
-  change(n ? `${nTx(n)} übernommen` : 'Gespeichert', () => applyRows(S, o, rows, Date.now(), drop)); UI.tab = 'list'; UI.ym = ym === cur() ? null : ym; UI.cat = UI.q = ''; render(); scrollTo(0, 0); scanNext();
+  const { o } = SC.cur, rows = SC.rows, ym = periodOf(o.to, startOf(S)), n = rows.filter(r => r.on).length, acc = SC.acc || null, drop = $('#stmtF').drop?.checked ? guessOf(S, o)?.id : null;
+  change(n ? `${nTx(n)} übernommen` : 'Gespeichert', () => applyRows(S, o, rows, Date.now(), drop, acc)); UI.tab = 'list'; UI.ym = ym === cur() ? null : ym; UI.cat = UI.q = ''; delete UI.acc; render(); scrollTo(0, 0); scanNext();
 }
 
 /* ---- Gehaltsabrechnung ---- */

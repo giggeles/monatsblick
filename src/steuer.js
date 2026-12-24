@@ -78,7 +78,6 @@ function taxAsk(state, year) {
 
 /* ---- Arbeitstage ---- */
 const LAENDER = { BW: 'Baden-Württemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg', HE: 'Hessen', MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen' };
-function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, e = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - d - c % 4) % 7, f = d + e - 7 * Math.floor((a + 11 * d + 22 * e) / 451) + 114; return `${y}-${pad(Math.floor(f / 31))}-${pad(f % 31 + 1)}`; }
 function holidays(y, land) {
   const e = easter(y), l = [`${y}-01-01`, addDays(e, -2), addDays(e, 1), `${y}-05-01`, addDays(e, 39), addDays(e, 50), `${y}-10-03`, `${y}-12-25`, `${y}-12-26`], on = (s, d) => { if (s.split(' ').includes(land)) l.push(d); };
   on('BW BY ST', `${y}-01-06`); on('BE MV', `${y}-03-08`); on('BW BY HE NW RP SL', addDays(e, 60)); on('SL', `${y}-08-15`); on('TH', `${y}-09-20`);

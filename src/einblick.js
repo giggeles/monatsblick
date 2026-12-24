@@ -10,7 +10,7 @@ function paceOf(state, ym, today) {
 }
 /* Feste Zahlungen je Tag des Monats, für die Marken am Zifferblatt und den Kalender. */
 function daysOf(state, ym, today) {
-  const { from, to } = period(ym, state.settings.startDay), out = [], at = {};
+  const { from, to } = period(ym, startOf(state)), out = [], at = {};
   for (let d = from; d <= to; d = addDays(d, 1)) out.push(at[d] = { date: d, spent: 0, in: 0, tx: [], open: [] });
   for (const t of state.tx) if (at[t.date]) { const o = at[t.date]; o.tx.push(t); if (isIn(t)) o.in += t.amount; else if (!isSave(t)) o.spent -= t.amount; }
   for (const u of upcoming(state, today > from ? today : from, to)) if (at[u.date]) at[u.date].open.push(u.r);
@@ -19,7 +19,7 @@ function daysOf(state, ym, today) {
 
 /* ---- Verlauf der freien Ausgaben, dazu der Schnitt der letzten bis zu drei Monate ---- */
 function monthCurve(state, ym, today) {
-  const start = state.settings.startDay, line = m => { const p = period(m, start), n = daysBetween(p.from, p.to) + 1, a = Array(n).fill(0); let any = 0; for (const t of state.tx) if (isFree(t) && between(t, p.from, p.to)) { a[daysBetween(p.from, t.date)] -= t.amount; any++; } for (let i = 1; i < n; i++) a[i] += a[i - 1]; return any ? a : null; };
+  const start = startOf(state), line = m => { const p = period(m, start), n = daysBetween(p.from, p.to) + 1, a = Array(n).fill(0); let any = 0; for (const t of state.tx) if (isFree(t) && between(t, p.from, p.to)) { a[daysBetween(p.from, t.date)] -= t.amount; any++; } for (let i = 1; i < n; i++) a[i] += a[i - 1]; return any ? a : null; };
   const p = period(ym, start), n = daysBetween(p.from, p.to) + 1, now = Math.min(n, daysBetween(p.from, today) + 1), own = line(ym) || Array(n).fill(0), past = [1, 2, 3].map(i => line(shiftMonth(ym, -i))).filter(Boolean);
   const usual = past.length ? Array.from({ length: n }, (_, i) => Math.round(sumBy(past, a => a[Math.min(a.length - 1, i)]) / past.length)) : null;
   return { from: p.from, n, now, own: own.slice(0, now), usual, months: past.length, diff: usual && now > 0 ? own[now - 1] - usual[now - 1] : null };
@@ -54,16 +54,16 @@ function openDays(state, today) {
 /* Was sich oft wiederholt, mit dem mittleren Betrag. Gleicher Wochentag zählt mehr, heute schon Eingetragenes fällt weg. */
 function usual(state, today, n = 4) {
   const o = {}, wd = d => toDate(d).getDay();
-  for (const t of state.tx) if (isFree(t) && t.note && t.amount < 0 && !t.set && Math.abs(daysBetween(t.date, today)) <= 90) { const k = norm(t.note), x = o[k] ||= { key: k, name: t.note, cat: t.cat, last: '', l: [], score: 0 }; x.l.push(-t.amount); x.score += (wd(t.date) === wd(today) ? 2 : 1) * (daysBetween(t.date, today) <= 30 ? 2 : 1); if (t.date === today) x.on = true; if (t.date >= x.last) { x.last = t.date; x.cat = t.cat; x.name = t.note; } }
-  return Object.values(o).filter(x => x.l.length >= 3 && !x.on).sort((a, b) => b.score - a.score).slice(0, n).map(x => { const l = x.l.sort((a, b) => a - b); return { key: x.key, name: x.name, cat: x.cat, amount: l[l.length >> 1] }; });
+  for (const t of state.tx) if (isFree(t) && t.note && t.amount < 0 && !t.set && Math.abs(daysBetween(t.date, today)) <= 90) { const k = norm(t.note), x = o[k] ||= { key: k, name: t.note, cat: t.cat, last: '', l: [], score: 0 }; x.l.push(-t.amount); x.score += (wd(t.date) === wd(today) ? 2 : 1) * (daysBetween(t.date, today) <= 30 ? 2 : 1); if (t.date === today) x.on = true; if (t.date >= x.last) { x.last = t.date; x.cat = t.cat; x.name = t.note; x.acc = t.acc || null; } }
+  return Object.values(o).filter(x => x.l.length >= 3 && !x.on).sort((a, b) => b.score - a.score).slice(0, n).map(x => { const l = x.l.sort((a, b) => a - b); return { key: x.key, name: x.name, cat: x.cat, acc: x.acc && accountsOf(state).some(a => a.id === x.acc) ? x.acc : null, amount: l[l.length >> 1] }; });
 }
 
 /* Mehrere Zeilen auf einmal, je Zeile eine Buchung. dup: steht genau so schon drin, auch weiter oben im Text. */
 function parseLines(text, today, state) {
   const seen = new Set();
   return text.split(/\r?\n/).map(s => s.replace(/,?\s*(um\s+)?\d{1,2}:\d\d(:\d\d)?(\s*Uhr)?/i, ' ').replace(/[;|\t]+/g, ' ').trim()).filter(Boolean).slice(0, 200).map(line => {
-    const p = parseQuick(line, today), g = guessCat(p.note, state.rules), inc = p.plus || INCOME.includes(g), date = p.date || today, amount = p.amount ? inc ? p.amount : -p.amount : null, key = `${date} ${amount} ${norm(p.note)}`, dup = amount !== null && (seen.has(key) || state.tx.some(t => t.date === date && t.amount === amount && norm(t.note) === norm(p.note)));
-    seen.add(key); return { amount, date, note: p.note.slice(0, 80), cat: inc ? INCOME.includes(g) ? g : 'einnahme' : g && !INCOME.includes(g) ? g : 'sonst', dup };
+    const p = parseQuick(line, today), w = payWith(state, p.note), g = guessCat(w.note, state.rules), inc = p.plus || INCOME.includes(g), date = p.date || today, amount = p.amount ? inc ? p.amount : -p.amount : null, key = `${date} ${amount} ${norm(w.note)}`, dup = amount !== null && (seen.has(key) || state.tx.some(t => t.date === date && t.amount === amount && norm(t.note) === norm(w.note)));
+    seen.add(key); return { amount, date, note: w.note.slice(0, 80), acc: w.acc || lastAcc(state, w.note), cat: inc ? INCOME.includes(g) ? g : 'einnahme' : g && !INCOME.includes(g) ? g : 'sonst', dup };
   });
 }
 
@@ -78,6 +78,11 @@ function carryOf(state, c, ym, today) {
 function budgetsOf(state, ym, today) {
   const s = summary(state, ym, today), len = daysBetween(s.from, s.to) + 1, time = s.current ? (daysBetween(s.from, today) + 1) / len : 1;
   return Object.entries(state.budgets).map(([c, base]) => { const carry = carryOf(state, c, ym, today), shift = shiftOf(state, ym, c), total = Math.max(0, base + carry + shift), used = Math.max(0, s.cats[c] || 0); return { c, base, carry, shift, total, used, left: total - used, time }; });
+}
+/* Was von „Noch frei“ schon für Budgets gedacht ist. Verträge, die noch kommen, sind dort bereits abgezogen. */
+function reservedOf(state, ym, today) {
+  const open = {}; for (const { r } of summary(state, ym, today).open) if (r.amount < 0) open[r.cat] = (open[r.cat] || 0) - r.amount;
+  return sumBy(budgetsOf(state, ym, today), b => Math.max(0, b.left - (open[b.c] || 0)));
 }
 
 /* ---- Verträge: Preisänderungen ---- */
@@ -109,7 +114,7 @@ function report(state, ym, today) {
 }
 /* Letzter abgeschlossener Monat mit Buchungen, dessen Bericht noch nicht angesehen ist. */
 function dueReport(state, today) {
-  const ym = shiftMonth(periodOf(today, state.settings.startDay), -1), s = summary(state, ym, today);
+  const ym = shiftMonth(periodOf(today, startOf(state)), -1), s = summary(state, ym, today);
   return s.tx.some(t => !t.auto) && !state.closed[ym] ? ym : null;
 }
 function yearReport(state, y, today) {
@@ -130,7 +135,7 @@ function future(state, today, { years = 10, extra = 0, ret = 0 } = {}) {
 }
 /* Notgroschen: Wie viele Monate reicht das verfügbare Geld bei den Ausgaben der letzten Monate? */
 function runway(state, today) {
-  const cash = sumBy(wealthAt(state, today).filter(x => LIQUID.includes(x.kind)), x => Math.max(0, x.v)), ym = periodOf(today, state.settings.startDay), l = [1, 2, 3].map(i => summary(state, shiftMonth(ym, -i), today)).filter(s => s.tx.length); if (!l.length) return null;
+  const cash = sumBy(wealthAt(state, today).filter(x => LIQUID.includes(x.kind)), x => Math.max(0, x.v)), ym = periodOf(today, startOf(state)), l = [1, 2, 3].map(i => summary(state, shiftMonth(ym, -i), today)).filter(s => s.tx.length); if (!l.length) return null;
   const month = sumBy(l, s => s.fix + s.spent) / l.length; return month > 0 && cash > 0 ? { cash, month: Math.round(month), n: cash / month } : null;
 }
 
@@ -141,4 +146,4 @@ function checkInsight(o) {
   for (const [ym, l] of Object.entries(o.shift || {})) if (YM.test(ym) && l) { const x = Object.entries(l).filter(([k, v]) => Object.hasOwn(CATS, k) && okAmt(v)); if (x.length) shift[ym] = Object.fromEntries(x); }
   return { check: c && validIso(c.done) && validIso(c.since) ? { done: c.done, since: c.since } : null, sets, shift, closed: Object.fromEntries(Object.keys(o.closed || {}).filter(k => /^\d{4}(-\d\d)?$/.test(k)).map(k => [k, 1])) };
 }
-if (typeof module !== 'undefined') { module.exports = { paceOf, daysOf, monthCurve, flow, shops, openDays, usual, parseLines, carryOf, budgetsOf, priceChanges, setFor, setInfo, report, dueReport, yearReport, future, runway, checkInsight }; Object.assign(globalThis, module.exports); }
+if (typeof module !== 'undefined') { module.exports = { paceOf, daysOf, monthCurve, flow, shops, openDays, usual, parseLines, carryOf, budgetsOf, reservedOf, priceChanges, setFor, setInfo, report, dueReport, yearReport, future, runway, checkInsight }; Object.assign(globalThis, module.exports); }

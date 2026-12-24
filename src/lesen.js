@@ -247,7 +247,9 @@ function importCat(state, r) {
   return g && !INCOME.includes(g) ? g : null;
 }
 /* st: neu, da = steht schon drin, anders = steht mit anderem Betrag drin, plan = kommt laut Vertrag erst noch. */
-function matchRows(state, rows, today) {
+/* acc: Zu welchem Konto gehört der Auszug? Verglichen wird nur mit dem, was über dieses Konto lief, Umbuchungen eingeschlossen. */
+function matchRows(all, rows, today, acc = null) {
+  const state = { ...all, tx: flowsOf(all, acc), rec: all.rec.filter(r => (r.acc || null) === acc) }, cash = accountsOf(all).find(a => a.kind === 'bar' && a.id !== acc);
   const used = new Set(), out = rows.map((r, i) => ({ ...r, i })), order = [...out].sort((a, b) => a.date < b.date ? -1 : 1), dist = (r, t) => Math.abs(daysBetween(r.date, t.date));
   const take = (r, l, st) => { const t = l.filter(t => !used.has(t.id)).sort((a, b) => dist(r, a) - dist(r, b) - (alike(r.note, a.note) ? 2 : 0) + (alike(r.note, b.note) ? 2 : 0))[0]; if (!t) return false; used.add(t.id); r.st = st; r.tx = t.id; return true; };
   for (const r of order) take(r, state.tx.filter(t => t.amount === r.amount && (dist(r, t) <= 1 || (dist(r, t) <= 6 && (t.auto || t.rid || alike(r.note, t.note) || alike(r.raw, t.note)))) ), 'da');
@@ -256,26 +258,31 @@ function matchRows(state, rows, today) {
   for (const r of order) if (!r.st && r.amount > 0) { const l = state.tx.filter(t => t.amount > 0 && !used.has(t.id) && dist(r, t) <= 6 && (t.cat === 'gehalt' || t.bonus)); if (l.length > 1 && l.reduce((a, t) => a + t.amount, 0) === r.amount) { l.forEach(t => used.add(t.id)); r.st = 'da'; r.tx = l[0].id; } }
   for (const r of order) if (!r.st) take(r, state.tx.filter(t => t.rid && Math.sign(t.amount) === Math.sign(r.amount) && dist(r, t) <= 8 && Math.abs(t.amount - r.amount) < .5 * Math.abs(t.amount) && ((t.cat === 'gehalt' && r.note === 'Gehalt') || alike(r.note, t.note) || alike(r.raw, t.note))), 'anders');
   /* Von Hand gerundet eingetragen: gleicher Name, fast gleicher Tag, höchstens 15 % daneben. */
-  for (const r of order) if (!r.st) take(r, state.tx.filter(t => !t.rid && !t.slip && Math.sign(t.amount) === Math.sign(r.amount) && dist(r, t) <= 2 && Math.abs(t.amount - r.amount) <= .15 * Math.abs(r.amount) && (alike(r.note, t.note) || alike(r.raw, t.note))), 'anders');
+  for (const r of order) if (!r.st) take(r, state.tx.filter(t => !t.rid && !t.slip && !t.mv && Math.sign(t.amount) === Math.sign(r.amount) && dist(r, t) <= 2 && Math.abs(t.amount - r.amount) <= .15 * Math.abs(r.amount) && (alike(r.note, t.note) || alike(r.raw, t.note))), 'anders');
   for (const r of order) if (!r.st) { const v = state.rec.find(x => !x.until && !used.has(x.id) && Math.sign(x.amount) === Math.sign(r.amount) && x.next > r.date && daysBetween(r.date, x.next) <= 6 && Math.abs(x.amount - r.amount) < .5 * Math.abs(x.amount) && ((x.cat === 'gehalt' && r.note === 'Gehalt') || alike(r.note, x.name) || alike(r.raw, x.name))); if (v) { used.add(v.id); r.st = 'plan'; r.rid = v.id; } }
-  for (const r of out) { r.st ||= 'neu'; r.cat = r.tx ? state.tx.find(t => t.id === r.tx).cat : r.rid ? state.rec.find(x => x.id === r.rid).cat : importCat(state, r); r.on = r.st !== 'da' && r.date <= today; }
+  for (const r of out) { r.st ||= 'neu'; r.cat = r.tx ? state.tx.find(t => t.id === r.tx).cat : r.rid ? state.rec.find(x => x.id === r.rid).cat : r.note === 'Bargeld' && cash ? '>' + cash.id : importCat(state, r); r.on = r.st !== 'da' && r.date <= today; }
   return out;
 }
 /* Übernehmen. Der Kontostand am Ende des Auszugs gilt, wenn er neuer ist als der bekannte. */
 /* Beim ersten Start schätzt die App, was im Monat schon weg ist. Deckt der Auszug diese Zeit ab, ist die Schätzung doppelt. */
 const START = 'Vor dem Start ausgegeben';
-const guessOf = (state, o) => state.tx.find(t => t.note === START && !t.rid && o.from <= addDays(period(periodOf(t.date, state.settings.startDay), state.settings.startDay).from, 3) && o.to >= addDays(t.date, -3)) || null;
-function applyRows(state, o, rows, now = Date.now(), drop = null) {
+const guessOf = (state, o) => state.tx.find(t => t.note === START && !t.rid && o.from <= addDays(period(periodOf(t.date, startOf(state)), startOf(state)).from, 3) && o.to >= addDays(t.date, -3)) || null;
+function applyRows(state, o, rows, now = Date.now(), drop = null, acc = null) {
   let n = 0; if (drop) state.tx = state.tx.filter(t => t.id !== drop);
   for (const r of rows) {
+    /* Das Gehalt hat die App am vereinbarten Tag gebucht, der Auszug kennt den echten. Danach richtet sich der Monat. */
+    if (r.st === 'da' && !r.on) { const t = state.tx.find(t => t.id === r.tx); if (t?.auto && t.cat === 'gehalt') t.date = r.date; continue; }
+    /* „>id“ ist eine Umbuchung auf ein eigenes Konto, „>“ allein das Girokonto. */
+    if (r.on && r.cat?.[0] === '>') { const other = r.cat.slice(1) || null; state.moves.push({ id: uid(), date: r.date, amount: Math.abs(r.amount), from: r.amount < 0 ? acc : other, to: r.amount < 0 ? other : acc, note: '', c: now - 1 }); n++; continue; }
     if (!r.on) continue; const cat = r.cat || (r.amount > 0 ? 'einnahme' : 'sonst');
     if (r.st === 'anders') { const t = state.tx.find(t => t.id === r.tx); if (t) { t.amount = r.amount; t.date = r.date; n++; } continue; }
     const v = r.st === 'plan' && state.rec.find(x => x.id === r.rid);
-    state.tx.push({ id: uid(), date: r.date, amount: r.amount, note: v ? v.name : r.note, cat, c: now - 1, ...(v ? { rid: v.id, auto: true, ...(v.goal ? { goal: v.goal } : {}) } : {}) }); n++;
+    state.tx.push({ id: uid(), date: r.date, amount: r.amount, note: v ? v.name : r.note, cat, c: now - 1, ...(acc ? { acc } : {}), ...(v ? { rid: v.id, auto: true, ...(v.goal ? { goal: v.goal } : {}) } : {}) }); n++;
     if (v) v.next = advance(v.next, v.freq, v.day); else if (r.own && r.cat) state.rules[norm(r.note)] = cat;
   }
-  const b = state.settings.balance;
-  if (o.end !== null && o.to && !o.diff && (!b || o.to >= b.date)) state.settings.balance = { amount: o.end, date: o.to, ts: now };
+  const b = state.settings.balance, a = acc && state.assets.find(a => a.id === acc);
+  if (a) { if (o.end !== null && o.to && !o.diff && a.vals.every(v => v.d <= o.to)) a.vals = [...a.vals.filter(v => v.d !== o.to), { d: o.to, v: o.end, t: now }]; }
+  else if (o.end !== null && o.to && !o.diff && (!b || o.to >= b.date)) state.settings.balance = { amount: o.end, date: o.to, ts: now };
   if (state.check && o.to > state.check.done) state.check.done = o.to;
   return n;
 }

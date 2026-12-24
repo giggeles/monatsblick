@@ -1,12 +1,13 @@
 # Monatsblick
 Finanz-App fürs Handy. Läuft ohne Server. Einträge liegen im localStorage, Belege und Zwischenstände in der IndexedDB des Geräts, mit eingeschalteter Sperre verschlüsselt. Die App baut keine Verbindung nach außen auf (CSP `connect-src 'none'`).
 
-- `src/core.js` Rechenlogik, Tests: `cd src && node --test core.test.js steuer.test.js sonder.test.js schutz.test.js einblick.test.js lesen.test.js lohn.test.js`
+- `src/core.js` Rechenlogik, Tests: `cd src && node --test core.test.js steuer.test.js sonder.test.js schutz.test.js einblick.test.js lesen.test.js lohn.test.js konten.test.js`
 - `src/steuer.js` erkennt Absetzbares, zählt Arbeitstage und schätzt die Erstattung, `src/vermoegen.js` rechnet Vermögen und Verlauf
 - `src/sonder.js` Sonderzahlungen und offene Erstattungen, `src/app-sonder.js` die Oberfläche dazu und die verborgenen Beträge
 - `src/belege.js` Fotos, PDFs und ZIP, `src/app-steuer.js` und `src/app-vermoegen.js` die Oberfläche dazu
 - `src/schutz.js` Verschlüsselung, `src/app-schutz.js` Sperre, Face ID, Abdeckung und Zwischenstände
 - `src/lesen.js` Kontoauszüge, `src/lohn.js` Gehaltsabrechnungen, `src/scan.js` öffnet PDF und Fotos, `src/app-lesen.js` die Oberfläche dazu
+- `src/vertrag.js` Kündigungsschreiben und Fristen als Kalenderdatei, `src/app-konten.js` die Oberfläche dazu, für weitere Konten und Umbuchungen
 - `src/app.js`, `app.css`, `template.html` Oberfläche
 - `cd src && node build.js` baut `docs/` (App zum Veröffentlichen über https) und `vorschau/` (Beispieldaten)
 - Schrift: Hanken Grotesk, Lizenz in `src/font-LICENSE.txt`
@@ -72,3 +73,22 @@ Gelten für Arbeitnehmer in Einzelveranlagung ohne Kinder. Das Ergebnis ist eine
 - Soli: [TK](https://www.tk.de/firmenkunden/service/fachthemen/fachthema-beitraege/solidaritaetszuschlag-bundesfinanzhof-2075802), Gewerkschaft ab 2026: [lohnsteuer-kompakt.de](https://www.lohnsteuer-kompakt.de/steuerwissen/gewerkschaftsbeitraege-absetzen-ab-2026-zusaetzlich-zum-arbeitnehmer-pauschbetrag/)
 - Haushalt und Handwerker: [lohnsteuer-kompakt.de](https://www.lohnsteuer-kompakt.de/texte/2026/84/haushaltsnahe_aufwendungen), Belastungsgrenze: [steuertipps.de](https://www.steuertipps.de/lexikon/z/zumutbare-belastung)
 - Fristen: [finanz.de](https://www.finanz.de/news/termine-steuererklaerung-fristen-2027-11001/), Zeilen 2025: [Anlage N](https://www.buhl.de/steuer/wp-content/uploads/sites/31/2026/02/Anlage_N_2025.pdf)
+
+## Konten, Bargeld und Umbuchungen
+- Das Girokonto ist der Kontostand in den Einstellungen. Weitere Konten und Bargeld sind Posten im Vermögen (`giro`, `tag`, `bar`). Eine Buchung mit `acc` läuft über dieses Konto, ohne `acc` über das Girokonto.
+- Umbuchungen liegen in `moves`, nicht bei den Buchungen. Deshalb zählen sie nirgends als Einnahme oder Ausgabe.
+- „8 Bäcker bar“ bucht vom Bargeld. Bei bekannten Empfängern schlägt die App das zuletzt benutzte Konto vor.
+- Beim Einlesen eines Auszugs wählt man das Konto, verglichen wird nur mit diesem. Abhebungen werden zur Umbuchung, sobald es Bargeld gibt.
+
+## Gehaltsmonat
+- Der Monat beginnt mit dem Tag, an dem das Gehalt gebucht ist (`startOf` in `core.js`). Das gilt von selbst, wenn der feste Tag schon der Gehaltstag war, sonst über die Einstellungen. Fehlt eine Zahlung, zählt der vereinbarte Tag.
+- Am Gehalt lässt sich wählen, ob es vor oder nach einem Wochenende oder Bankfeiertag kommt. Ein eingelesener Auszug rückt das automatisch gebuchte Gehalt auf den echten Tag.
+- „Noch frei“ nennt dazu, wie viel davon noch für Budgets gedacht ist.
+
+## Kündigen
+- Zu jedem Vertrag gibt es ein Schreiben zum Teilen oder Kopieren. Name, Adresse und Kundennummer bleiben auf dem Gerät.
+- Kündigungsfristen lassen sich als Kalenderdatei mit Erinnerung speichern, ohne Beträge.
+
+## Bildschirmgrößen
+- Unter 740 px eine Spalte mit Leiste unten. Ab 740 px und beim quer gehaltenen Handy steht die Leiste links, der dunkle Teil fest daneben und rechts läuft der Inhalt. Ab 1180 px teilt er sich in zwei Spalten.
+- Jedes Gerät hat seine eigenen Daten. Von einem zum anderen kommen sie nur über eine Sicherung.

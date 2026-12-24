@@ -42,8 +42,8 @@ const norm = s => (s || '').toLowerCase().replace(/[^a-zäöüß0-9&.+ -]/g, ' '
 /* Farben des Zifferblatts. */
 const DIALS = ['oliv', 'anthrazit', 'nachtblau'];
 function freshState() {
-  return { v: 1, settings: { onboarded: false, demo: false, startDay: 1, balance: null, lastBackup: null, changes: 0, dial: 'oliv', roll: null },
-    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {}, backs: {}, check: null, sets: [], shift: {}, closed: {}, pays: {}, assets: [], tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
+  return { v: 1, settings: { onboarded: false, demo: false, startDay: 1, payday: null, balance: null, lastBackup: null, changes: 0, dial: 'oliv', roll: null },
+    tx: [], rec: [], budgets: {}, goals: [], rules: {}, dismissed: {}, backs: {}, check: null, sets: [], shift: {}, closed: {}, pays: {}, assets: [], moves: [], me: null, tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
 }
 
 /* ---- Eingabe verstehen ---- */
@@ -98,6 +98,34 @@ function guessCat(note, rules = {}) {
   return best;
 }
 
+/* ---- Konten: Das Girokonto ist der Kontostand, weitere Konten und Bargeld sind Posten im Vermögen. ---- */
+/* acc an einer Buchung ist die id des Postens, ohne acc zählt sie zum Girokonto.
+   Umbuchungen liegen in moves und nicht bei den Buchungen. So sind sie nie Einnahme oder Ausgabe. from und to: null ist das Girokonto. */
+const ACCT = ['giro', 'tag', 'bar'];
+const accountsOf = state => state.assets.filter(a => ACCT.includes(a.kind) && !a.gone);
+function flowsOf(state, acc = null) {
+  const out = state.tx.filter(t => (t.acc || null) === acc);
+  for (const m of state.moves || []) { const s = (m.to || null) === acc ? 1 : (m.from || null) === acc ? -1 : 0; if (s) out.push({ id: m.id, date: m.date, amount: s * m.amount, note: m.note || 'Umbuchung', cat: 'sonst', c: m.c, mv: true }); }
+  return out;
+}
+/* „8 Bäcker bar“: bezahlt mit Bargeld. Nur klein geschrieben und am Ende, damit „Rote Bar“ eine Kneipe bleibt. */
+function payWith(state, note) {
+  const b = accountsOf(state).find(a => a.kind === 'bar'), m = b && note.match(/^(.+?)\s+(?:in )?bar$/);
+  return m ? { note: m[1], acc: b.id } : { note, acc: null };
+}
+/* Womit wurde dieser Empfänger zuletzt bezahlt? */
+function lastAcc(state, note) {
+  const n = norm(note), t = n ? state.tx.reduce((m, t) => !t.rid && norm(t.note) === n && (!m || t.date >= m.date) ? t : m, null) : null;
+  return t?.acc && accountsOf(state).some(a => a.id === t.acc) ? t.acc : null;
+}
+const checkMoves = (l, fail) => { const id = x => /^[a-z0-9]+$/i.test(x); if (l == null) return []; if (!Array.isArray(l)) fail(); for (const m of l) if (!m || !id(m.id) || !validIso(m.date) || !Number.isSafeInteger(m.amount) || m.amount <= 0 || (m.from != null && !id(m.from)) || (m.to != null && !id(m.to)) || (m.from || null) === (m.to || null) || typeof m.note !== 'string') fail(); return l; };
+
+/* ---- Bankarbeitstage: An Wochenenden und diesen Feiertagen bucht keine Bank in Europa. ---- */
+function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, e = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - d - c % 4) % 7, f = d + e - 7 * Math.floor((a + 11 * d + 22 * e) / 451) + 114; return `${y}-${pad(Math.floor(f / 31))}-${pad(f % 31 + 1)}`; }
+function bankOff(d) { const e = easter(+d.slice(0, 4)); return [0, 6].includes(toDate(d).getDay()) || ['01-01', '05-01', '12-25', '12-26'].includes(d.slice(5)) || d === addDays(e, -2) || d === addDays(e, 1); }
+/* r.wd: fällt der Tag auf ein Wochenende oder einen Feiertag, kommt das Geld davor oder danach. r.next bleibt der vereinbarte Tag. */
+function dueOn(r, d) { if (r.wd) while (bankOff(d)) d = addDays(d, r.wd === 'vor' ? -1 : 1); return d; }
+
 /* ---- Wiederkehrende Zahlungen ---- */
 function advance(date, freq, day) {
   if (freq[0] === 'w') return addDays(date, 7 * +freq.slice(1));
@@ -109,8 +137,9 @@ function postDue(state, today, now = Date.now()) {
   let n = 0;
   for (const r of state.rec) {
     let guard = 0;
-    while (r.next <= today && !stopped(r, r.next) && guard++ < 1000) {
-      if (!state.tx.some(t => t.rid === r.id && t.date === r.next)) state.tx.push({ id: uid(), date: r.next, amount: r.amount, note: r.name, cat: r.cat, rid: r.id, ...(r.goal ? { goal: r.goal } : {}), auto: true, c: now });
+    while (dueOn(r, r.next) <= today && !stopped(r, r.next) && guard++ < 1000) {
+      const date = dueOn(r, r.next);
+      if (!state.tx.some(t => t.rid === r.id && t.date === date)) state.tx.push({ id: uid(), date, amount: r.amount, note: r.name, cat: r.cat, rid: r.id, ...(r.acc ? { acc: r.acc } : {}), ...(r.goal ? { goal: r.goal } : {}), auto: true, c: now });
       r.next = advance(r.next, r.freq, r.day); n++;
     }
   }
@@ -120,7 +149,7 @@ function upcoming(state, from, to) {
   const out = [];
   for (const r of state.rec) {
     let d = r.next, guard = 0;
-    while (d <= to && !stopped(r, d) && guard++ < 1000) { if (d >= from) out.push({ date: d, r }); d = advance(d, r.freq, r.day); }
+    while (dueOn(r, d) <= to && !stopped(r, d) && guard++ < 1000) { const date = dueOn(r, d); if (date >= from) out.push({ date, r }); d = advance(d, r.freq, r.day); }
   }
   return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.r.amount - b.r.amount);
 }
@@ -136,8 +165,8 @@ function cancelBy(r, today) {
 function forecast(state, today, days = 42) {
   let b = balanceNow(state, today);
   if (b === null) return null;
-  const end = addDays(today, days), ev = [...upcoming(state, addDays(today, 1), end).map(u => ({ date: u.date, a: u.r.amount, n: u.r.name })),
-    ...state.tx.filter(t => t.date > today && t.date <= end).map(t => ({ date: t.date, a: t.amount, n: t.note }))].sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0);
+  const end = addDays(today, days), ev = [...upcoming(state, addDays(today, 1), end).filter(u => !u.r.acc).map(u => ({ date: u.date, a: u.r.amount, n: u.r.name })),
+    ...flowsOf(state).filter(t => t.date > today && t.date <= end).map(t => ({ date: t.date, a: t.amount, n: t.note }))].sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0);
   const pts = [{ date: today, b }];
   for (const e of ev) { b += e.a; const l = pts[pts.length - 1]; if (l.date === e.date) { l.b = b; if (e.n) l.n = l.n ? l.n + ', ' + e.n : e.n; } else pts.push({ date: e.date, b, n: e.n }); }
   return { pts, end, low: pts.reduce((m, p) => p.b < m.b ? p : m) };
@@ -145,17 +174,33 @@ function forecast(state, today, days = 42) {
 
 /* ---- Monat ---- */
 /* Beginnt der Monat erst am 15. oder später, heißt er nach dem Folgemonat (27.11. bis 26.12. = Dezember). */
-function period(ym, startDay = 1) {
-  const s = startDay > 14 ? shiftMonth(ym, -1) : ym;
-  return { from: onDay(s, startDay), to: addDays(onDay(shiftMonth(s, 1), startDay), -1) };
+/* start ist ein fester Tag oder das Ergebnis von startOf: dann beginnt der Monat mit dem Tag, an dem das Gehalt wirklich kam. */
+const beginOf = (ym, start) => typeof start === 'number' ? onDay(ym, start) : start.at[ym] || dueOn(start.r, onDay(ym, start.r.day));
+function period(ym, start = 1) {
+  const s = (typeof start === 'number' ? start : start.r.day) > 14 ? shiftMonth(ym, -1) : ym;
+  return { from: beginOf(s, start), to: addDays(beginOf(shiftMonth(s, 1), start), -1) };
 }
-function periodOf(date, startDay = 1) {
+const payRec = state => state.rec.filter(r => r.cat === 'gehalt' && r.amount > 0 && r.freq === 'm1' && !r.until).sort((a, b) => b.amount - a.amount)[0] || null;
+/* payday: true mit dem Gehalt, false fester Tag, null von selbst, wenn der feste Tag ohnehin der Gehaltstag ist. */
+function startOf(state) {
+  const { payday, startDay } = state.settings, r = payday === false ? null : payRec(state);
+  if (!r || (!payday && Math.min(r.day, 28) !== startDay)) return startDay;
+  const at = {}, own = {};
+  for (const t of state.tx) {
+    if (t.cat !== 'gehalt' || t.bonus || (t.rid ? t.rid !== r.id : t.amount * 2 < r.amount)) continue;
+    const ym = t.date.slice(0, 7), far = k => Math.abs(daysBetween(onDay(k, r.day), t.date)), k = [ym, shiftMonth(ym, 1), shiftMonth(ym, -1)].sort((a, b) => far(a) - far(b))[0];
+    /* Mehr als zehn Tage daneben ist es eine Nachzahlung oder ein anderer Arbeitgeber. Die Zahlung aus dem Vertrag geht vor. */
+    if (far(k) <= 10 && (!at[k] || (t.rid && !own[k]))) { at[k] = t.date; own[k] = !!t.rid; }
+  }
+  return { r, at };
+}
+function periodOf(date, start = 1) {
   const ym = date.slice(0, 7);
-  for (const k of [ym, shiftMonth(ym, 1), shiftMonth(ym, -1)]) { const p = period(k, startDay); if (date >= p.from && date <= p.to) return k; }
+  for (const k of [ym, shiftMonth(ym, 1), shiftMonth(ym, -1)]) { const p = period(k, start); if (date >= p.from && date <= p.to) return k; }
   return ym;
 }
 function summary(state, ym, today) {
-  const p = period(ym, state.settings.startDay), s = { ...p, income: 0, incomeOpen: 0, fix: 0, fixOpen: 0, spent: 0, saved: 0, savedOpen: 0, cats: {}, tx: [], open: [] };
+  const p = period(ym, startOf(state)), s = { ...p, income: 0, incomeOpen: 0, fix: 0, fixOpen: 0, spent: 0, saved: 0, savedOpen: 0, cats: {}, tx: [], open: [] };
   for (const t of state.tx) {
     if (t.date < p.from || t.date > p.to) continue;
     s.tx.push(t);
@@ -178,7 +223,7 @@ function summary(state, ym, today) {
 function balanceNow(state, today) {
   const b = state.settings.balance;
   if (!b) return null;
-  return state.tx.reduce((a, t) => t.date <= today && (t.date > b.date || (t.date === b.date && t.c > b.ts)) ? a + t.amount : a, b.amount);
+  return flowsOf(state).reduce((a, t) => t.date <= today && (t.date > b.date || (t.date === b.date && t.c > b.ts)) ? a + t.amount : a, b.amount);
 }
 /* Durchschnitt der letzten bis zu 3 abgeschlossenen Monate, in denen es Buchungen gab. */
 function averages(state, ym, today) {
@@ -213,7 +258,7 @@ function detect(state) {
 
 /* ---- Hinweise: nur was eine Entscheidung braucht ---- */
 function hints(state, today) {
-  const out = [], ym = periodOf(today, state.settings.startDay), s = summary(state, ym, today);
+  const out = [], ym = periodOf(today, startOf(state)), s = summary(state, ym, today);
   for (const r of state.rec) {
     const c = cancelBy(r, today)?.by;
     if (c && c >= today && daysBetween(today, c) <= 45 && !state.dismissed['frist:' + r.id + c]) out.push({ type: 'frist', id: 'frist:' + r.id + c, r, date: c });
@@ -248,12 +293,12 @@ function checkBackup(o) {
   const amt = Number.isSafeInteger, str = x => typeof x === 'string', cat = c => Object.hasOwn(CATS, c), safeId = x => /^[a-z0-9]+$/i.test(x);
   const fail = () => { throw new Error('Die Datei ist keine gültige Sicherung.'); };
   if (!o || o.v !== 1 || !Array.isArray(o.tx) || !Array.isArray(o.rec) || !Array.isArray(o.goals) || !o.settings) fail();
-  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t) || (t.set != null && !safeId(t.set)) || (t.slip != null && !/^20\d\d-\d\d$/.test(t.slip))) fail();
-  for (const r of o.rec) if (!safeId(r.id) || !validIso(r.next) || !amt(r.amount) || !cat(r.cat) || !Object.hasOwn(FREQ, r.freq) || !str(r.name) || !(r.day >= 1 && r.day <= 31) || (r.end && !validIso(r.end)) || (r.until && !validIso(r.until))) fail();
+  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t) || (t.set != null && !safeId(t.set)) || (t.acc != null && !safeId(t.acc)) || (t.slip != null && !/^20\d\d-\d\d$/.test(t.slip))) fail();
+  for (const r of o.rec) if (!safeId(r.id) || !validIso(r.next) || !amt(r.amount) || !cat(r.cat) || !Object.hasOwn(FREQ, r.freq) || !str(r.name) || !(r.day >= 1 && r.day <= 31) || (r.end && !validIso(r.end)) || (r.until && !validIso(r.until)) || (r.acc != null && !safeId(r.acc)) || (r.wd != null && !['vor', 'nach'].includes(r.wd)) || (r.no != null && !str(r.no))) fail();
   for (const g of o.goals) if (!safeId(g.id) || !str(g.name) || !amt(g.target) || !amt(g.start)) fail();
   for (const [c, b] of Object.entries(o.budgets || {})) if (!cat(c) || !amt(b)) fail();
   const f = freshState(), d = +o.settings.startDay;
-  return { ...f, ...o, settings: { ...f.settings, ...o.settings, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1, dial: DIALS.includes(o.settings.dial) ? o.settings.dial : 'oliv', roll: /^\d{4}-\d\d$/.test(o.settings.roll) ? o.settings.roll : null }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, backs: Object.fromEntries(Object.entries(o.backs || {}).filter(([, v]) => typeof v === 'boolean')), ...checkInsight(o), pays: checkPays(o.pays), assets: checkAssets(o.assets, fail), tax: checkTax(o.tax, fail) };
+  return { ...f, ...o, settings: { ...f.settings, ...o.settings, payday: typeof o.settings.payday === 'boolean' ? o.settings.payday : null, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1, dial: DIALS.includes(o.settings.dial) ? o.settings.dial : 'oliv', roll: /^\d{4}-\d\d$/.test(o.settings.roll) ? o.settings.roll : null }, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, backs: Object.fromEntries(Object.entries(o.backs || {}).filter(([, v]) => typeof v === 'boolean')), ...checkInsight(o), moves: checkMoves(o.moves, fail), me: o.me && str(o.me.name) && str(o.me.addr) ? { name: o.me.name, addr: o.me.addr } : null, pays: checkPays(o.pays), assets: checkAssets(o.assets, fail), tax: checkTax(o.tax, fail) };
 }
 
 /* ---- Beispieldaten (erfunden), immer passend zum heutigen Datum ---- */
@@ -300,10 +345,13 @@ function demoState(today) {
     { id: uid(), name: 'Welt-ETF', kind: 'depot', feed, vals: line([7420, 7690, 7610, 7985, 8240, 8390]), paid: { d: back(5), v: 640000 } },
     { id: uid(), name: 'Auto', kind: 'sach', vals: line([6800, 6720, 6640, 6560, 6480, 6400]) },
     { id: uid(), name: 'Studienkredit', kind: 'schuld', vals: line([4300, 4200, 4100, 4000, 3900, 3800]) }];
+  /* Bargeld: am letzten Monatsende gezählt, seitdem einmal abgehoben, der Bäcker wird bar bezahlt. */
+  const bar = uid(); st.assets.push({ id: bar, name: 'Bargeld', kind: 'bar', vals: [{ d: back(0), v: 4500, t: 1 }] });
+  st.moves.push({ id: uid(), date: `${ym}-01`, amount: 6000, from: null, to: bar, note: '', c }); st.tx.forEach(t => { if (t.note === 'Café Lotte') t.acc = bar; });
   const y = today.slice(0, 4);
   st.tax.way = { km: 24, car: true, days: [1, 2, 3, 4, 5], ho: 1, off: 28, land: 'BW', from: '', until: '' };
   st.tax.trips = [{ id: uid(), name: 'Schulung in Mannheim', date: `${y}-01-19`, n: 2, multi: true, km: 110, long: true, other: 8900, back: 0 }];
   st.tax.years[y] = { ill: 4, pay: { month: true, n: 12, gross: 375000, lst: 45400, soli: 0, kist: 0, rv: null, kv: null, pv: null, av: null, extra: 0 }, cap: { gain: 6400, tax: 0, abroad: false } };
   return st;
 }
-if (typeof module !== 'undefined') module.exports = { DIALS, pad, iso, toDate, daysBetween, norm, uid, onDay, CATS, INCOME, EXPENSE, FREQ, freshState, parseAmount, parseQuick, guessCat, advance, perMonth, postDue, upcoming, cancelBy, period, periodOf, summary, balanceNow, averages, detect, hints, forecast, goalInfo, checkBackup, demoState, shiftMonth, addDays, validIso };
+if (typeof module !== 'undefined') module.exports = { ACCT, accountsOf, flowsOf, payWith, lastAcc, checkMoves, easter, bankOff, dueOn, payRec, startOf, DIALS, pad, iso, toDate, daysBetween, norm, uid, onDay, CATS, INCOME, EXPENSE, FREQ, freshState, parseAmount, parseQuick, guessCat, advance, perMonth, postDue, upcoming, cancelBy, period, periodOf, summary, balanceNow, averages, detect, hints, forecast, goalInfo, checkBackup, demoState, shiftMonth, addDays, validIso };

@@ -7,12 +7,12 @@ function drawAll() { if ($('#line')) drawLine(); if ($('#wline')) drawWealth(); 
 /* ---- Startseite: der Monat als Zifferblatt ---- */
 let LASTU = null;
 function homeDial(none) {
-  const T = today(), ym = ymNow(), p = paceOf(S, ym, T), s = p.s, D = daysOf(S, ym, T), now = D.findIndex(d => d.date === T), over = s.free < 0, inc = s.income + s.incomeOpen, bal = balanceNow(S, T);
+  const T = today(), ym = ymNow(), p = paceOf(S, ym, T), s = p.s, D = daysOf(S, ym, T), now = D.findIndex(d => d.date === T), over = s.free < 0, inc = s.income + s.incomeOpen, bal = balanceNow(S, T), plan = s.current && s.free > 0 ? reservedOf(S, ym, T) : 0, bars = accountsOf(S).filter(a => a.kind === 'bar'), cash = bars.length ? sumBy(bars, a => assetValue(S, a, T)) : null;
   const per = s.current && s.free > 0 ? Math.floor(s.free / s.daysLeft / 100) * 100 : 0, num = eur0(Math.abs(s.free)), lab = over ? 'Zu viel verplant' : s.daysLeft ? 'Noch frei' : 'Übrig', left = !s.daysLeft ? 'abgeschlossen' : !s.current ? nDays(s.daysLeft) : s.daysLeft === 1 ? 'letzter Tag' : `noch ${s.daysLeft} Tage`;
   const say = none ? 'Mit diesen Schritten rechnet die App los.' : !inc && s.current ? 'Für diesen Monat fehlt noch ein Einkommen.' : over ? (s.daysLeft ? `<b>${num}</b> mehr verplant, als reinkommt.` : `Es hat <b>${num}</b> mehr gekostet, als reinkam.`) : !s.current ? '' : Math.abs(p.ahead) < Math.max(500, p.pot * .02) ? 'Du liegst <b>genau im Plan</b>.' : p.ahead > 0 ? `Du liegst <b>${eur0(p.ahead)} unter Plan</b>.` : `Du gibst schneller aus, als der Monat vergeht. Mit <b>${eur0(per)} am Tag</b> kommst du bis ${dShort(s.to)} aus.`;
   const marks = D.flatMap((d, i) => d.open.length ? [[i, d.open.some(r => INCOME.includes(r.cat))]] : []);
   return `<button class="dial" data-a="tab" data-v="cal" aria-label="${lab} ${num}${per ? `, ${eur0(per)} am Tag` : ''}, ${left}. Kalender öffnen">${dialSvg({ days: D.map(d => +d.date.slice(8)), now, used: none ? 0 : p.used, marks, over })}<span class="in"><span class="lab">${lab}</span><span class="big num" style="--n:${num.length}">${num}</span>${per ? `<span class="per">${eur0(per)} am Tag</span>` : ''}<span class="win">${left}</span></span></button>
-  ${say ? `<p class="say">${say}</p>` : ''}${bal !== null && s.current ? `<p class="sub mitte-t">Kontostand heute ${eur(bal)}</p>` : ''}`;
+  ${say ? `<p class="say">${say}</p>` : ''}${plan ? `<p class="sub mitte-t">${plan <= s.free ? `${eur0(plan)} davon sind für deine Budgets gedacht${s.free - plan >= 100 ? `, <b>${eur0(s.free - plan)}</b> sind ganz frei` : ''}.` : `Deine Budgets würden noch ${eur0(plan)} brauchen, das ist mehr als frei ist.`}</p>` : ''}${bal !== null && s.current ? `<p class="sub mitte-t">Kontostand heute ${eur(bal)}${cash === null ? '' : `, Bargeld ${eur(cash)}`}</p>` : ''}`;
 }
 /* Einmalige Erklärung, zählt nicht zu den höchstens drei Hinweisen. */
 const dialIntro = () => S.dismissed.blatt ? '' : `<div class="hint"><div class="m">${tile('home', 'messing')}<p>So liest du das Blatt: Messing ist dein freies Geld, der Zeiger steht auf heute. Liegt der Zeiger auf Messing, gibst du langsamer aus, als der Monat vergeht.</p></div><div class="acts"><button class="link" data-a="dismiss" data-v="blatt">Verstanden</button></div></div>`;
@@ -72,8 +72,8 @@ function vCal() {
   ${open.length ? `<section><div class="hd"><h2>Kommt noch</h2><span class="sub">${eur(sumBy(open, o => o.r.amount))}</span></div><ul class="list">${open.map(({ d, r }) => `<li><button class="row" data-a="edit-rec" data-v="${r.id}">${dw(d)}<span class="m"><b>${esc(r.name)}</b><small>${CATS[r.cat]}</small></span>${signed(r.amount)}</button></li>`).join('')}</ul></section>` : ''}`;
 }
 function daySheet(d) {
-  const T = today(), tx = S.tx.filter(t => t.date === d).sort((a, b) => a.amount - b.amount), up = d >= T ? upcoming(S, d, d).map(u => u.r) : [];
-  sheet(dDay(d), `${tx.length ? `<ul class="list">${tx.map(rowTx).join('')}</ul>` : up.length ? '' : `<p class="empty">${d > T ? 'Für diesen Tag ist nichts geplant.' : 'An diesem Tag ist nichts eingetragen.'}</p>`}${up.length ? `<section><h3>Wird automatisch gebucht</h3><ul class="list">${up.map(r => rowRec(r, CATS[r.cat])).join('')}</ul></section>` : ''}<button class="btn" data-a="day-add" data-v="${d}">Für diesen Tag eintragen</button>`);
+  const T = today(), tx = S.tx.filter(t => t.date === d).sort((a, b) => a.amount - b.amount), mv = S.moves.filter(m => m.date === d), up = d >= T ? upcoming(S, d, d).map(u => u.r) : [];
+  sheet(dDay(d), `${tx.length || mv.length ? `<ul class="list">${tx.map(rowTx).join('')}${mv.map(rowMove).join('')}</ul>` : up.length ? '' : `<p class="empty">${d > T ? 'Für diesen Tag ist nichts geplant.' : 'An diesem Tag ist nichts eingetragen.'}</p>`}${up.length ? `<section><h3>Wird automatisch gebucht</h3><ul class="list">${up.map(r => rowRec(r, CATS[r.cat])).join('')}</ul></section>` : ''}<button class="btn" data-a="day-add" data-v="${d}">Für diesen Tag eintragen</button>`);
 }
 
 /* ---- Auswertung ---- */
@@ -89,7 +89,7 @@ function drawCurve() {
   svg.onpointermove = svg.onpointerdown = e => { const i = Math.max(0, Math.min(c.n - 1, Math.round((e.clientX - svg.getBoundingClientRect().left - 2) / (w - 10) * c.n) - 1)), p = $('#cx'); p.setAttribute('visibility', 'visible'); p.setAttribute('d', `M${x(i)} 14V${h - 28}`); $('#curveTxt').textContent = `${dShort(addDays(c.from, i))}: ${i < c.own.length ? eur0(c.own[i]) : 'noch offen'}${c.usual ? `, sonst ${eur0(c.usual[i])}` : ''}`; };
 }
 function flowBlock(ym) {
-  const yr = UI.fl === 'y', y = ym.slice(0, 4), p = yr ? { from: `${y}-01-01`, to: `${y}-12-31` } : period(ym, S.settings.startDay), f = flow(S, p.from, p.to); if (!f.total && !f.out) return '';
+  const yr = UI.fl === 'y', y = ym.slice(0, 4), p = yr ? { from: `${y}-01-01`, to: `${y}-12-31` } : period(ym, startOf(S)), f = flow(S, p.from, p.to); if (!f.total && !f.out) return '';
   return `<section><div class="hd"><h2>Geldfluss</h2><div class="pair mini"><button data-a="fl" data-v="" aria-pressed="${!yr}">${df({ month: 'short' })(ym + '-15')}</button><button data-a="fl" data-v="y" aria-pressed="${yr}">${y}</button></div></div>
   <p class="sub">${f.inc.length ? f.inc.slice(0, 4).map(([k, v]) => `${esc(k)} ${eur0(v)}`).join(', ') : 'Noch keine Einnahmen'}${f.left < 0 ? `. ${eur0(-f.left)} kamen aus Erspartem.` : ''}</p><svg id="flow" data-v="${p.from},${p.to}" role="img" aria-label="Geldfluss: Einnahmen ${eur0(f.total)}, ausgegeben ${eur0(f.out)}, gespart ${eur0(f.save)}, übrig ${eur0(Math.max(0, f.left))}"></svg>
   <div class="key"><span><i class="s-fix"></i>Fixkosten</span><span><i class="s-spent"></i>Ausgaben</span>${f.save ? '<span><i class="s-saved"></i>Gespart</span>' : ''}${f.left > 0 ? '<span><i class="s-free"></i>Übrig</span>' : ''}</div></section>`;
@@ -103,7 +103,7 @@ function drawFlow() {
   svg.innerHTML = `<rect width="${gx}" y="${ly}" height="${own}" rx="1" fill="var(--messing)"/>${own < H0 ? `<rect width="${gx}" y="${ly + own + 2}" height="${H0 - own - 2}" rx="1" fill="var(--bad)"/>` : ''}` + R.map(r => { const h = Math.max(1.5, r[1] / tot * H0), s = slot(r) - 6, y = ry + (s - h) / 2, m = (gx + rx) / 2, o = `<path d="M${gx + 2} ${ly}C${m} ${ly} ${m} ${y} ${rx} ${y}V${y + h}C${m} ${y + h} ${m} ${ly + h} ${gx + 2} ${ly + h}Z" fill="var(--b-${r[2]})" opacity=".26"/><rect x="${rx}" y="${y}" width="6" height="${h}" rx="1" fill="var(--b-${r[2]})"/><text x="${rx + 14}" y="${y + h / 2 + 5}">${r[0]}</text><text class="v" x="${w}" y="${y + h / 2 + 5}" text-anchor="end">${eur0(r[1])}</text>`; ly += r[1] / tot * H0; ry += s + 6; return o; }).join('');
 }
 function shopBlock(ym) {
-  const p = period(ym, S.settings.startDay), l = shops(S, p.from, p.to).slice(0, 5); if (l.length < 2) return '';
+  const p = period(ym, startOf(S)), l = shops(S, p.from, p.to).slice(0, 5); if (l.length < 2) return '';
   return `<section><div class="hd"><h2>Wo es geblieben ist</h2></div><ul class="list">${l.map(x => `<li><button class="row" data-a="shop" data-v="${esc(x.name)}"><span class="m"><b>${esc(x.name)}</b><small>${x.n === 1 ? 'einmal' : `${x.n} mal, im Schnitt ${eur(Math.round(x.sum / x.n))}`}</small></span><span class="a">${eur(x.sum)}</span></button></li>`).join('')}</ul></section>`;
 }
 
@@ -200,7 +200,7 @@ function linesSheet() {
 }
 function linesPreview() {
   const l = parseLines($('#linesF').t.value, today(), S);
-  $('#linesP').innerHTML = l.length ? `<ul class="list">${l.map(x => `<li><div class="row">${tile(x.cat)}<span class="m"><b>${esc(x.note || CATS[x.cat])}</b><small>${x.amount === null ? 'Betrag fehlt, wird übersprungen' : x.dup ? 'steht schon drin, wird übersprungen' : `${dShort(x.date)}, ${CATS[x.cat]}`}</small></span>${x.amount === null ? '' : signed(x.amount)}</div></li>`).join('')}</ul>` : '';
+  $('#linesP').innerHTML = l.length ? `<ul class="list">${l.map(x => `<li><div class="row">${tile(x.cat)}<span class="m"><b>${esc(x.note || CATS[x.cat])}</b><small>${x.amount === null ? 'Betrag fehlt, wird übersprungen' : x.dup ? 'steht schon drin, wird übersprungen' : `${dShort(x.date)}, ${CATS[x.cat]}${x.acc ? `, ${esc(accName(x.acc))}` : ''}`}</small></span>${x.amount === null ? '' : signed(x.amount)}</div></li>`).join('')}</ul>` : '';
 }
 
 /* ---- Einstellungen ---- */
@@ -211,13 +211,13 @@ const remindSettings = () => `<section><h2>Erinnern lassen</h2><p class="sub">Di
 
 const A_EINBLICK = {
   check: () => checkSheet(), day: daySheet, report: reportSheet, year: yearSheet, set: setSheet, 'set-edit': setEdit, shift: shiftSheet, lines: linesSheet,
-  'ck-add': v => { const d = UI.ck, x = usual(S, d, 6).find(x => x.key === v); if (x) change('Eingetragen', () => { S.tx.push({ id: uid(), date: d, amount: -x.amount, note: x.name, cat: x.cat, c: Date.now(), ...(setFor(S, d) ? { set: setFor(S, d).id } : {}) }); }); checkSheet(d); },
+  'ck-add': v => { const d = UI.ck, x = usual(S, d, 6).find(x => x.key === v); if (x) change('Eingetragen', () => { S.tx.push({ id: uid(), date: d, amount: -x.amount, note: x.name, cat: x.cat, c: Date.now(), ...(x.acc ? { acc: x.acc } : {}), ...(setFor(S, d) ? { set: setFor(S, d).id } : {}) }); }); checkSheet(d); },
   'ck-other': () => entry({ date: UI.ck, touched: { date: 1 } }),
   'ck-next': () => { const T = today(); if (daysBetween(S.check.done, T) > 15) S.check.since = addDays(T, -14); S.check.done = UI.ck; save(); render(); checkSheet(); },
   'ck-rest': () => { S.check.done = addDays(today(), -1); save(); render(); checkSheet(); },
   'ck-balok': () => { const b = balanceNow(S, today()); setBalance(b); checkSheet(); },
   'day-add': v => entry({ date: v, touched: { date: 1 } }),
-  usual: v => { const x = usual(S, today(), 3).find(x => x.key === v), s = setFor(S, today()); close(); if (x) change(`${x.name} eingetragen`, () => { S.tx.push({ id: uid(), date: today(), amount: -x.amount, note: x.name, cat: x.cat, c: Date.now(), ...(s ? { set: s.id } : {}) }); }); },
+  usual: v => { const x = usual(S, today(), 3).find(x => x.key === v), s = setFor(S, today()); close(); if (x) change(`${x.name} eingetragen`, () => { S.tx.push({ id: uid(), date: today(), amount: -x.amount, note: x.name, cat: x.cat, c: Date.now(), ...(x.acc ? { acc: x.acc } : {}), ...(s ? { set: s.id } : {}) }); }); },
   fl: v => { UI.fl = v; const y = scrollY; render(); scrollTo(0, y); },
   shop: v => { UI.tab = 'list'; UI.cat = ''; UI.q = v; render(); scrollTo(0, 0); },
   'set-add': () => { const x = S.sets.find(s => s.id === F.setId), T = today(), d = x.from && (T < x.from || (x.to && T > x.to)) ? x.to || x.from : T; entry({ set: x.id, date: d, touched: d === T ? {} : { date: 1 } }); },
@@ -235,7 +235,7 @@ const SUB_EINBLICK = {
     close(); change('Sammlung gespeichert', () => { let x = S.sets.find(x => x.id === id); if (!x) S.sets.push(x = { id: uid() }); Object.assign(x, { name, from, to, limit: limit || null }); if (all && from) for (const t of S.tx) if (isFree(t) && !t.set && t.date >= from && (!to || t.date <= to)) t.set = x.id; });
   },
   shiftF: f => { const a = parseAmount(f.sum.value), x = f.from.value, y = f.to.value, ym = ymNow(); if (!a) return showErr(f, 'Gib einen Betrag ein, zum Beispiel 20.'); if (x === y) return showErr(f, 'Wähle zwei verschiedene Budgets.'); if (a > budgetsOf(S, ym, today()).find(b => b.c === x).total) return showErr(f, `So viel steckt im Budget ${CATS[x]} nicht.`); close(); change('Umgeschichtet', () => { const o = S.shift[ym] ||= {}; o[x] = (o[x] || 0) - a; o[y] = (o[y] || 0) + a; }); },
-  linesF: f => { const l = parseLines(f.t.value, today(), S).filter(x => x.amount !== null && !x.dup); if (!l.length) return showErr(f, 'In keiner Zeile steht ein neuer Betrag.'); close(); change(l.length === 1 ? '1 Buchung eingetragen' : `${l.length} Buchungen eingetragen`, () => { l.forEach((x, i) => { const s = setFor(S, x.date); S.tx.push({ id: uid(), date: x.date, amount: x.amount, note: x.note, cat: x.cat, c: Date.now() + i, ...(s ? { set: s.id } : {}) }); }); }); }
+  linesF: f => { const l = parseLines(f.t.value, today(), S).filter(x => x.amount !== null && !x.dup); if (!l.length) return showErr(f, 'In keiner Zeile steht ein neuer Betrag.'); close(); change(l.length === 1 ? '1 Buchung eingetragen' : `${l.length} Buchungen eingetragen`, () => { l.forEach((x, i) => { const s = setFor(S, x.date); S.tx.push({ id: uid(), date: x.date, amount: x.amount, note: x.note, cat: x.cat, c: Date.now() + i, ...(x.acc ? { acc: x.acc } : {}), ...(s ? { set: s.id } : {}) }); }); }); }
 };
 document.addEventListener('input', e => {
   const t = e.target, k = { fx: 'extra', fr: 'ret', fy: 'years' }[t.id];
