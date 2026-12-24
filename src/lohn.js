@@ -1,7 +1,7 @@
 /* Gehaltsabrechnung und Lohnsteuerbescheinigung lesen und verbuchen. Ohne Oberfläche. Nutzt die Zeilen aus lesen.js.
    Jeder Anbieter setzt die Abrechnung anders. Gesucht werden daher die Beschriftungen, der Wert steht rechts daneben oder darunter.
    Die Gegenprobe Brutto minus Abzüge gleich Netto zeigt, ob alles richtig gelesen ist. */
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./steuer.js'), require('./sonder.js'), require('./lesen.js'));
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./steuer.js'), require('./sonder.js'), require('./lesen.js'), require('./bon.js'));
 const SLIP = {
   gross: [/gesamt[-\s]?brutto|brutto[-\s]?gesamt|summe (der )?brutto\w*/i, /brutto[-\s]?(lohn|gehalt|entgelt|verdienst)\b/i, /(?<![a-zäöü-])brutto(?=\s{2}|\s+[\d€]|\s*$)/i],
   tgross: [/steuer(pflichtiges|pfl\.?|liches|l\.)?[-\s]?brutto|lohnsteuer[-\s]?brutto|(?<![a-z])(l?st)\.?[-\s]?brutto/i],
@@ -95,8 +95,10 @@ function readPages(pages, today) {
     if (by.length > 1) return by.map(b => b.s); const s = readSlip(pages, today); return s ? [s] : by.map(b => b.s);
   };
   const st = () => { const o = readStatement(pages, today); return o ? [o] : []; };
-  for (const f of pay && !(bank && /buchungstag|alter (saldo|kontostand)/i.test(txt)) ? [slips, st] : [st, slips]) { const r = f(); if (r.length) return r; }
-  return [];
+  /* Wertpapierabrechnung: jede Seite mit eigenem Papier einzeln, sonst alles zusammen. */
+  const isTrade = !pay && /wertpapier|isin|\bwkn\b|dividende|vorabpauschale/i.test(txt) && !(bank && /buchungstag|(alter|neuer) (saldo|kontostand)/i.test(txt)), trades = () => { const one = pages.length > 1 ? pages.map(p => readTrade([p], today)).filter(Boolean) : []; if (one.length > 1) return one; const t = readTrade(pages, today); return t ? [t] : one; };
+  for (const f of isTrade ? [trades, st, slips] : pay && !(bank && /buchungstag|alter (saldo|kontostand)/i.test(txt)) ? [slips, st] : [st, slips]) { const r = f(); if (r.length) return r; }
+  const bon = readBon(pages, today); return bon ? [bon] : [];
 }
 
 /* ---- Verbuchen ---- */

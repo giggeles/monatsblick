@@ -1,0 +1,96 @@
+/* Einstellungen als Menü, Anleitung, „Was ist neu?“, Testbereich, Excel, Druck und Termine für den Kalender. */
+const NEWSID = 'neu:2026-12-24';
+const SETT = {
+  monat: ['Mein Monat beginnt', () => `<label><span>Beginn</span><select id="startDay">${payRec(S) ? `<option value="pay" ${typeof startOf(S) === 'number' ? '' : 'selected'}>mit dem Gehalt, etwa am ${payRec(S).day}.</option>` : ''}${Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}" ${startOf(S) === i + 1 ? 'selected' : ''}>immer am ${i + 1}.</option>`).join('')}</select></label><p class="sub gap">${payRec(S) ? 'Kommt das Gehalt früher oder später, richtet sich der Monat nach dem Datum der Buchung. „Noch frei“ reicht so genau bis zum nächsten Gehalt.' : 'Trag dein Gehalt unter Fixkosten ein, dann kann der Monat mit dem Gehalt beginnen.'}</p>`],
+  cats: ['Eigene Kategorien', () => catSettings()],
+  einlesen: ['Einlesen', () => scanSettings()],
+  sicherung: ['Sicherung', () => { const st = S.settings; return `<p class="sub">Deine Daten und Belege liegen nur auf diesem Gerät. Geht es verloren, hilft nur eine Sicherung. ${st.lastBackup ? `Letzte Sicherung: ${dLong(st.lastBackup)}.` : 'Bisher gibt es keine.'} Die Datei ist mit deinem Passwort verschlüsselt.</p>${PREVIEW ? '<p class="sub">In dieser Vorschau lassen sich keine Dateien speichern.</p>' : '<button class="btn" data-a="export">Sicherung speichern</button>'}<button class="btn sec" data-a="import">Sicherung laden</button>${st.bk ? '<button class="btn sec" data-a="pass-change">Passwort ändern</button>' : ''}
+  ${PREVIEW ? '' : '<section><h2>Frühere Stände</h2><p class="sub">Etwas Falsches gelöscht? Die App hebt die letzten 14 Tage auf, an denen du sie benutzt hast.</p><button class="btn sec" data-a="snaps">Früheren Stand zurückholen</button></section>'}`; }],
+  export: ['Excel und Drucken', () => PREVIEW ? '<p class="sub">In dieser Vorschau lassen sich keine Dateien speichern.</p>' : `<p class="sub">Diese Dateien sind nicht verschlüsselt. Jeder, der sie bekommt, kann sie lesen.</p><section><h2>Excel</h2><p class="sub">Alles in einer Datei: Buchungen, Monate, Fixkosten, Gehalt, Vermögen, Depot und Sparziele.</p><button class="btn sec" data-a="xlsx">Excel-Datei speichern</button><button class="btn sec" data-a="csv">Nur Buchungen als CSV</button></section><section><h2>Drucken</h2><p class="sub">Eine Seite mit Einnahmen, Ausgaben und Fixkosten. Öffne sie und wähle dort Drucken.</p><label><span>Monat</span><select id="druckM">${Array.from({ length: 24 }, (_, i) => shiftMonth(cur(), -i)).filter((m, i) => !i || S.tx.some(t => periodOf(t.date, startOf(S)) === m)).map(m => `<option value="${m}">${mName(m)}</option>`).join('')}</select></label><button class="btn sec" data-a="druck">Monatsbericht speichern</button></section>`],
+  farben: ['Farben', () => lookSettings()],
+  verbergen: ['Beträge verbergen', () => hideSettings()],
+  sperre: ['Sperre', () => lockSettings()],
+  erinnern: ['Erinnern lassen', () => remindSettings()],
+  test: ['Testbereich', () => '<p>Hier probierst du alles aus, ohne dass sich an deinen Einträgen etwas ändert.</p><p class="sub">Nichts davon wird gespeichert. Beendest du den Testbereich oder schließt die App, ist alles wieder wie vorher.</p><button class="btn" data-a="test-start" data-v="">Mit einer Kopie meiner Daten</button><button class="btn sec" data-a="test-start" data-v="1">Mit erfundenen Beispieldaten</button>'],
+  weg: ['Alles löschen', () => '<p>Entfernt alle Einträge, Belege und früheren Stände von diesem Gerät. Das lässt sich nicht rückgängig machen.</p><p class="sub">Speichere vorher eine Sicherung, wenn du die Daten noch einmal brauchst.</p><button class="btn del" data-a="wipe">Alle Daten löschen</button>']
+};
+/* Was im Testbereich nicht geht, weil es die echten Daten berührt. */
+const NOTEST = new Set(['export', 'import', 'wipe', 'snaps', 'snap-load', 'lock-set', 'lock-change', 'lock-off', 'face-set', 'face-off', 'pass-change']);
+function settingsSheet(k) {
+  if (SETT[k]) return sheet(SETT[k][0], `<button class="link back" data-a="settings">${ic('l')}<span>Alle Einstellungen</span></button><div class="sett">${SETT[k][1]()}</div>`);
+  const st = S.settings, b = balanceNow(S, today()), go = (i, t, s, k, v = '') => infoRow(i, '', t, s, v, 'settings', k), grp = (t, l) => `<section><h3>${t}</h3><ul class="list">${l.join('')}</ul></section>`;
+  sheet('Einstellungen', `${grp('Dein Geld', [
+    infoRow('gehalt', '', 'Kontostand', b === null ? 'noch nicht eingetragen' : 'abgleichen, wenn er nicht mehr stimmt', b === null ? '' : eur(b), 'balance'),
+    go('home', 'Mein Monat beginnt', typeof startOf(S) === 'number' ? `immer am ${startOf(S)}.` : 'mit dem Gehalt', 'monat'),
+    infoRow('sparen', '', 'Reserve', 'bleibt immer auf dem Konto', st.reserve ? eur0(st.reserve) : 'keine', 'reserve'),
+    infoRow('stat', '', 'Budgets', 'Grenzen je Kategorie', String(Object.keys(S.budgets).length || 'keine'), 'budgets'),
+    go('shopping', 'Eigene Kategorien', 'mit eigenem Namen und Symbol', 'cats', String(S.cats.length || 'keine'))])}
+  ${grp('Daten', [
+    go('up', 'Einlesen', 'Kontoauszug, Gehalt, Depot, Kassenbon', 'einlesen'),
+    TEST ? '' : go('down', 'Sicherung', st.lastBackup ? `zuletzt am ${dShort(st.lastBackup)}` : 'noch keine gespeichert', 'sicherung'),
+    go('list', 'Excel und Drucken', 'Tabelle oder Monatsbericht', 'export')])}
+  ${grp('App', [
+    go('sun', 'Farben', { tinte: 'Tinte', graphit: 'Graphit', kiefer: 'Kiefer' }[st.farbe] || 'Tinte', 'farben'),
+    infoRow('stat', '', 'Übersicht anpassen', 'Karten wählen und sortieren', '', 'cards'),
+    go('eye', 'Beträge verbergen', st.stillStart ? 'bei jedem Öffnen' : 'nur mit dem Auge oben', 'verbergen'),
+    PREVIEW || TEST ? '' : go('lock', 'Sperre', DEK ? `an${lockMeta()?.face ? `, mit ${bio()}` : ''}` : 'aus', 'sperre'),
+    go('bell', 'Erinnern lassen', 'Kalender und Kurzbefehle', 'erinnern')])}
+  ${grp('Hilfe', [infoRow('help', '', 'Anleitung', 'Kurz erklärt, was wo geht', '', 'help'), infoRow('gift', '', 'Was ist neu?', NEWS[0][0], '', 'news'), PREVIEW || TEST ? '' : go('cube', 'Testbereich', 'Alles ausprobieren, nichts wird gespeichert', 'test')])}
+  ${TEST ? '' : `<section><ul class="list">${infoRow('x', 'rot', 'Alles löschen', 'Entfernt alle Einträge von diesem Gerät', '', 'settings', 'weg')}</ul></section>`}<p class="sub gap">Monatsblick, Stand ${NEWS[0][0]}. Kein Konto, kein Server, keine Werbung.</p>`);
+}
+
+/* ---- Anleitung ---- */
+const HELP = [
+  ['Die ersten fünf Minuten', '<p>Lies zuerst einen Kontoauszug ein oder trag Gehalt, Miete und Verträge von Hand ein. Dann noch den Kontostand von heute. Ab da rechnet die App von selbst weiter.</p>'],
+  ['Was heißt „Noch frei“?', '<p>Alles, was in diesem Monat reinkommt, minus Fixkosten, Sparraten, Reserve und das, was du schon ausgegeben hast. Auch Zahlungen, die erst noch abgehen, sind schon abgezogen.</p><p>Die gestrichelte Linie im Kopf zeigt, wie es bei gleichmäßigem Ausgeben aussähe.</p>'],
+  ['Ausgaben schnell eintragen', '<p>Tippe auf das Plus. Häufige Ausgaben stehen als Vorschlag oben. Du kannst auch alles in eine Zeile schreiben, zum Beispiel <b>12,50 Rewe gestern</b>.</p><p>Eine Zahlung auf mehrere Kategorien aufteilen oder für andere auslegen geht unter <b>Mehr Optionen</b>.</p>'],
+  ['Fixkosten und Verträge', '<p>Die App trägt sie am Fälligkeitstag selbst ein. Mit Laufzeit und Kündigungsfrist erinnert sie dich rechtzeitig und schreibt dir auf Wunsch die Kündigung.</p><p>Ist eine Rate nur einmal anders, nimm <b>Nur beim nächsten Mal anders</b>.</p>'],
+  ['Dateien einlesen', '<p>Kontoauszug, Gehaltsabrechnung, Lohnsteuerbescheinigung, Wertpapierabrechnung und Kassenbon. Die App erkennt selbst, was es ist, und zeigt dir alles, bevor sie etwas einträgt. Was schon drinsteht, kommt nicht doppelt.</p><p>PDF und CSV sind genauer als ein Foto.</p>'],
+  ['Mehrere Buchungen auf einmal ändern', '<p>Tippe unter Buchungen auf <b>Mehrere ändern</b>. Dann bekommen alle dieselbe Kategorie, dasselbe Projekt oder werden gelöscht.</p>'],
+  ['Depot, Käufe und Verkäufe', '<p>Leg den Posten unter Vermögen an. Mit eingetragenen Käufen, Verkäufen und Dividenden kennt die App deine Stückzahl, deinen Gewinn und die Rendite im Jahr. Den Kurs trägst du selbst ein, weil die App keine Verbindung ins Netz aufbaut.</p>'],
+  ['Kapitalerträge und Pauschbetrag', '<p>Unter Steuer, Kapitalerträge steht, wie viel von deinem Pauschbetrag noch frei ist und wie du ihn auf deine Banken verteilt hast. Gewinne aus Verkäufen rechnet die App nach dem Prinzip „zuerst gekauft, zuerst verkauft“.</p>'],
+  ['Steuererklärung', '<p>Drei Schritte: Lohn eintragen, Fragen mit Ja oder Nein beantworten, Werte bei Mein ELSTER abtippen. Alles Absetzbare aus deinen Buchungen sammelt die App im Lauf des Jahres. Freiwillig geht das vier Jahre rückwirkend.</p>'],
+  ['Sind meine Daten sicher?', '<p>Alles liegt nur auf diesem Gerät. Die App baut keine Verbindung nach außen auf, das verbietet ihr sogar der Browser. Mit einem Code sind die Daten zusätzlich verschlüsselt.</p><p>Speichere ab und zu eine Sicherung. Lösche die App nicht vom Home-Bildschirm, sonst sind die Einträge weg.</p>'],
+  ['Die Zahl stimmt nicht mit der Bank überein', '<p>Öffne Einstellungen, Kontostand, und trag den Stand aus deiner Banking-App ein. Den Unterschied bucht die App als „Nicht zugeordnet“, ab da stimmt es wieder.</p>'],
+  ['iPhone und Mac', '<p>Beide haben einen eigenen Speicher und gleichen sich nicht ab. Mit einer Sicherung bringst du die Daten vom einen aufs andere Gerät. Dabei ersetzt sie dort alles.</p>']
+];
+const helpSheet = () => sheet('Anleitung', `<p class="sub">Tippe auf ein Thema.</p>${HELP.map(([t, h]) => `<details><summary>${t}</summary>${h}</details>`).join('')}${PREVIEW || TEST ? '' : '<button class="btn sec" data-a="settings" data-v="test">Im Testbereich ausprobieren</button>'}`);
+const NEWS = [
+  ['24. Dezember 2026', ['Neues Aussehen: eine Zahl, ein Satz, darunter die Details. Drei Farben zur Wahl.', 'Jahresansicht, Gehaltsübersicht und eigene Kategorien', 'Buchungen aufteilen, mehrere auf einmal ändern, Geld für andere auslegen', 'Käufe, Verkäufe und Dividenden mit Rendite, Verteilung und 13 Rechnern', 'Kapitalerträge mit Pauschbetrag, Vorabpauschale und Verlusttöpfen', 'Steuer in drei Schritten, auch für die Jahre ab 2022', 'Wertpapierabrechnung und Kassenbon einlesen', 'Excel-Datei, Monatsbericht, Termine für den Kalender, Testbereich']],
+  ['23. Dezember 2026', ['Kontoauszug und Gehaltsabrechnung einlesen', 'Mehrere Konten, Bargeld und Umbuchungen', 'Kündigungsschreiben und Fristen', 'Sperre mit Code und Face ID']]
+];
+const newsSheet = () => { if (!S.dismissed[NEWSID]) { S.dismissed[NEWSID] = 1; save(); render(); } sheet('Was ist neu?', NEWS.map(([d, l]) => `<section><h2>${d}</h2><ul class="news">${l.map(t => `<li>${t}</li>`).join('')}</ul></section>`).join('')); };
+
+/* ---- Testbereich: TEST hält den echten Stand fest, solange er läuft. save() schreibt dann nichts (siehe app.js). ---- */
+function testStart(demo) {
+  save(); TEST = JSON.stringify(S); undo = null; close();
+  if (demo) { adopt(demoState(today())); S.settings.demo = false; S.settings.farbe = JSON.parse(TEST).settings.farbe; }
+  UI = freshUI(); render(); scrollTo(0, 0); toast('Der Testbereich läuft');
+}
+function testEnd() { if (!TEST) return; const s = TEST; TEST = null; undo = null; if (D().open) close(); adopt(checkBackup(JSON.parse(s))); UI = freshUI(); render(); wake(); scrollTo(0, 0); toast('Testbereich beendet, alles ist wie vorher'); }
+
+/* ---- Bericht zum Drucken ---- */
+function monthDoc(ym) {
+  const T = today(), s = summary(S, ym, T), row = (a, b, c = '') => `<tr class="${c}"><td>${a}</td><td>${b}</td></tr>`, cats = Object.entries(s.cats).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), tx = [...s.tx].sort((a, b) => a.date < b.date ? -1 : 1), inc = s.income + s.incomeOpen, sv = s.saved + s.savedOpen;
+  return real(() => `<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Monatsbericht ${mName(ym)}</title><style>body{font:15px/1.45 system-ui,sans-serif;color:#15202c;max-width:760px;margin:32px auto;padding:0 18px}h1{color:#15283f;margin:0}h2{font-size:17px;margin:28px 0 6px}p{color:#586575;margin:4px 0}table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid #dfe5eb;vertical-align:top}td:last-child{text-align:right;white-space:nowrap}.s td{font-weight:650;border-bottom:2px solid #15283f}@media print{body{margin:0;max-width:none}h2{break-after:avoid}tr{break-inside:avoid}}</style><h1>${mName(ym)}</h1><p>${dLong(s.from)} bis ${dLong(s.to)}</p>
+<h2>Was bleibt übrig?</h2><table>${row('Einnahmen', eur(inc))}${row('Fixkosten', eur(s.fix + s.fixOpen))}${row('Sonst ausgegeben', eur(s.spent))}${sv ? row('Gespart', eur(sv)) : ''}${s.reserve ? row('Reserve', eur(s.reserve)) : ''}${row(s.free < 0 ? 'Es fehlen' : 'Frei', eur(Math.abs(s.free)), 's')}</table>
+${cats.length ? `<h2>Ausgaben nach Kategorie</h2><table>${cats.map(([k, v]) => row(esc(CATS[k] || k), eur(v))).join('')}</table>` : ''}
+${tx.length ? `<h2>Buchungen</h2><table>${tx.map(t => row(`${dShort(t.date)} ${esc(t.note || CATS[t.cat])}`, eur(t.amount))).join('')}</table>` : ''}</html>`);
+}
+
+/* ---- Termine für den Kalender ---- */
+function taxDates() {
+  const T = today(), now = +T.slice(0, 4), l = [];
+  for (let y = firstTaxYear; y <= now; y++) { const o = S.tax.years[y], p = taxParams(y), must = p.pflicht && T <= p.pflicht; if (o?.done || T > p.frei || (y < now - 1 && !o?.pay && !S.tx.some(t => t.date.slice(0, 4) === String(y)))) continue; l.push({ id: 'steuer' + y, d: must ? p.pflicht : p.frei, s: `Steuererklärung ${y} abgeben`, t: must ? `Letzter Tag, wenn du abgeben musst. Freiwillig geht es bis ${deDate(p.frei)}.` : 'Letzter Tag für die freiwillige Steuererklärung.', alarm: ['-P27DT15H', '-P6DT15H'] }); }
+  return l;
+}
+const remindDates = day => [{ id: 'auszug', d: nextDay(day), s: 'Kontoauszug in Monatsblick einlesen', t: 'Dazu Gehaltsabrechnung und Depotabrechnungen vom letzten Monat.', every: 'FREQ=MONTHLY', alarm: ['PT18H'] }];
+
+const A_HILFE = {
+  settings: v => settingsSheet(v), help: helpSheet, news: newsSheet,
+  'test-start': v => testStart(!!v), 'test-end': testEnd,
+  xlsx: async () => { await give(`finanzen-${today()}.xlsx`, zip(xlsxFiles(bookOf(S, today()))), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
+  druck: () => { const m = $('#druckM')?.value || ymNow(); give(`monatsbericht-${m}.html`, monthDoc(m), 'text/html'); },
+  'ics-tax': () => give('steuerfristen.ics', icsOf(taxDates()), 'text/calendar'),
+  'ics-month': () => give('kontoauszug.ics', icsOf(remindDates(+$('#icsDay').value)), 'text/calendar')
+};

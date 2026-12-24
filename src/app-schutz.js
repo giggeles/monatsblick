@@ -28,9 +28,9 @@ async function lockOff() {
 }
 async function lock() {
   if (!DEK || LOCKED) return;
-  const f = $('#entry'), key = DEK, d = f && F && ['new', 'extra'].includes(F.mode) ? JSON.stringify({ ...F, note: f.note.value, amount: parseAmount(f.amount.value), date: f.date.value, cat: f.cat?.value || '', freq: f.freq?.value || '', acc: f.acc?.value || '', taxk: f.taxk?.value, backv: f.back?.checked, bon: $('#bonD') && bonusDraft(f), q: $('#q')?.value || '' }) : null;
+  const f = $('#entry'), key = DEK, d = !TEST && f && F && ['new', 'extra'].includes(F.mode) ? JSON.stringify({ ...F, note: f.note.value, amount: parseAmount(f.amount.value), date: f.date.value, cat: f.cat?.value || '', freq: f.freq?.value || '', acc: f.acc?.value || '', taxk: f.taxk?.value, backv: f.back?.checked, bon: $('#bonD') && bonusDraft(f), q: $('#q')?.value || '' }) : null;
   LOCKED = true; await WRITING; DRAFT = d && await sealText(key, d);
-  DEK = null; NEXT = null; S = freshState(); undo = null; READY = null; DOCCB = null; ASK = null; PASS = null; UI = { tab: 'home', ym: null, q: '', cat: '', stat: null };
+  DEK = null; NEXT = null; TEST = null; adopt(freshState()); undo = null; READY = null; DOCCB = null; ASK = null; PASS = null; UI = freshUI();
   for (const x of $$('dialog')) if (x.open) x.close(); D().innerHTML = ''; $('#view img').removeAttribute('src'); F = null; $('#toast').hidden = true; $('#toast').innerHTML = ''; render(); scrollTo(0, 0);
 }
 async function unlock(key) {
@@ -77,7 +77,7 @@ const faceFail = e => { const p = $('#faceErr'); if (p) { p.textContent = e.name
 /* ---- Ansichten ---- */
 function vLock() {
   const m = lockMeta(), c = m.code, inp = `<input name="code" type="password" ${c.num ? 'inputmode="numeric"' : ''} autocomplete="off" enterkeyhint="go" aria-label="Code">`;
-  return `<div class="hello lock">${panel(`${dialPlain()}<h1>Gesperrt</h1><p>Deine Daten sind verschlüsselt.</p>`)}
+  return `<div class="hello lock">${panel(`${logo()}<h1>Gesperrt</h1><p>Deine Daten sind verschlüsselt.</p>`)}
   <section>${m.face ? `<button class="btn" data-a="face-open" style="margin-top:4px">Mit ${bio()} öffnen</button>` : ''}<form id="lockF" novalidate><label><span>Code</span>${inp}</label><p class="err" role="alert" hidden></p><button class="btn${m.face ? ' sec' : ''}">Öffnen</button></form><button class="link" data-a="lock-lost">Code vergessen?</button></section></div>`;
 }
 const codeIn = (n, t, num) => `<label><span>${t}</span><input class="code" name="${n}" type="password" ${num ? 'inputmode="numeric"' : ''} autocomplete="off"></label>`;
@@ -100,9 +100,9 @@ function faceSheet() {
 function lockSettings() {
   if (PREVIEW) return '';
   const m = DEK && lockMeta();
-  return `<section><h2>Sperre</h2>${m ? `<p class="sub">Deine Einträge und Belege sind auf diesem Gerät verschlüsselt.</p><label><span>Sperren nach dem Verlassen</span><select id="lockAfter">${[[1, 'nach 1 Minute'], [5, 'nach 5 Minuten'], [15, 'nach 15 Minuten']].map(([v, t]) => `<option value="${v}" ${v === m.after ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+  return `${m ? `<p class="sub">Deine Einträge und Belege sind auf diesem Gerät verschlüsselt.</p><label><span>Sperren nach dem Verlassen</span><select id="lockAfter">${[[1, 'nach 1 Minute'], [5, 'nach 5 Minuten'], [15, 'nach 15 Minuten']].map(([v, t]) => `<option value="${v}" ${v === m.after ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
   ${m.face ? `<button class="btn sec" data-a="face-off">${bio()} ausschalten</button>` : FACEOK ? `<button class="btn sec" data-a="face-set">${bio()} einschalten</button>` : ''}<button class="btn sec" data-a="lock-now">Jetzt sperren</button><button class="btn sec" data-a="lock-change">Code ändern</button><button class="btn del" data-a="lock-off">Sperre ausschalten</button>`
-    : '<p class="sub">Mit einem Code verschlüsselt die App deine Einträge und Belege auf diesem Gerät. Ohne Code kann sie niemand öffnen.</p><button class="btn sec" data-a="lock-set">Code festlegen</button>'}</section>`;
+    : '<p class="sub">Mit einem Code verschlüsselt die App deine Einträge und Belege auf diesem Gerät. Ohne Code kann sie niemand öffnen.</p><button class="btn" data-a="lock-set">Code festlegen</button>'}`;
 }
 /* Passwort der Sicherung: einmal festlegen, danach schützt es jede weitere Datei von selbst. */
 function passSheet(change) {
@@ -113,7 +113,7 @@ const openSheet = () => sheet('Sicherung öffnen', `<form id="openF" class="f" n
 
 /* ---- Zwischenstände: täglich beim ersten Öffnen, die letzten 14 bleiben ---- */
 async function snap(force) {
-  const day = today(); if (LOCKED || PREVIEW || !S.settings.onboarded || S.settings.demo || (!force && SNAPDAY === day)) return;
+  const day = today(); if (LOCKED || PREVIEW || TEST || !S.settings.onboarded || S.settings.demo || (!force && SNAPDAY === day)) return;
   SNAPDAY = day; const buf = utf8(JSON.stringify(S)).buffer, refs = docRefs(S).map(d => d.id), n = new Date();
   try {
     const keys = await snaps.keys(); if (!force && keys.some(k => k.startsWith(day))) return;
@@ -121,10 +121,11 @@ async function snap(force) {
     const all = (await snaps.keys()).sort(); if (all.length > 14) await snaps.del(all.slice(0, -14)); HASSNAPS = true;
   } catch { SNAPDAY = ''; }
 }
-const snapState = async k => checkBackup(JSON.parse(text8((await snaps.get(k)).buf)));
+/* Beim Prüfen gelten kurz die Kategorien des alten Stands, danach wieder die eigenen. */
+const snapState = async k => { const raw = JSON.parse(text8((await snaps.get(k)).buf)); try { return checkBackup(raw); } finally { useCats(S.cats); } };
 async function snapSheet() {
   const l = []; for (const k of (await snaps.keys().catch(() => [])).sort().reverse()) try { l.push([k, await snapState(k)]); } catch {}
-  sheet('Frühere Stände', l.length ? `<p class="sub">Die App merkt sich jeden Tag beim ersten Öffnen, wie alles aussah. Tippe auf den Stand, den du zurückholen willst.</p><ul class="list">${l.map(([k, o]) => `<li><button class="row" data-a="snap-load" data-v="${esc(k)}">${tile('rec', 'oliv')}<span class="m"><b>${dLong(k.slice(0, 10))}</b><small>${k.slice(11, 16)} Uhr, ${o.tx.length === 1 ? '1 Buchung' : `${o.tx.length} Buchungen`}</small></span></button></li>`).join('')}</ul>` : '<p class="empty">Noch gibt es keinen früheren Stand. Der erste entsteht morgen beim Öffnen.</p>');
+  sheet('Frühere Stände', l.length ? `<p class="sub">Die App merkt sich jeden Tag beim ersten Öffnen, wie alles aussah. Tippe auf den Stand, den du zurückholen willst.</p><ul class="list">${l.map(([k, o]) => `<li><button class="row" data-a="snap-load" data-v="${esc(k)}">${tile('rec')}<span class="m"><b>${dLong(k.slice(0, 10))}</b><small>${k.slice(11, 16)} Uhr, ${o.tx.length === 1 ? '1 Buchung' : `${o.tx.length} Buchungen`}</small></span></button></li>`).join('')}</ul>` : '<p class="empty">Noch gibt es keinen früheren Stand. Der erste entsteht morgen beim Öffnen.</p>');
 }
 
 /* ---- Abdecken und automatisch sperren ---- */
@@ -157,10 +158,10 @@ const A_LOCK = {
   'face-open': () => faceOpen(false), 'face-set': () => { NEWFACE = null; faceSheet(); },
   'face-new': async () => { try { NEWFACE = await faceNew(); faceSheet(); } catch (e) { faceFail(e); } },
   'face-test': async () => { const p = NEWFACE; try { const out = await faceAsk(p); if (!DEK) return; patchMeta({ face: await facePart(p.id, p.salt, out, DEK) }); NEWFACE = null; close(); render(); toast(`Ab jetzt öffnest du mit ${bio()}`); } catch (e) { faceFail(e); } },
-  'face-off': () => { patchMeta({ face: null }); settingsSheet(); toast(isIOS ? 'Aus. Den Passkey kannst du in der Passwörter-App löschen' : 'Ausgeschaltet'); },
+  'face-off': () => { patchMeta({ face: null }); settingsSheet('sperre'); toast(isIOS ? 'Aus. Den Passkey kannst du in der Passwörter-App löschen' : 'Ausgeschaltet'); },
   'face-ask': async () => { const m = lockMeta(), then = ASK, f = $('#askF'); try { if (!await withFace(m, await faceAsk(m.face))) throw new Error(); ASK = null; then?.(); } catch { if (f.isConnected) showErr(f, `${bio()} hat nicht geklappt. Nimm deinen Code.`); } },
   'pass-change': () => passSheet(true), snaps: snapSheet,
-  'snap-load': async v => { let o; try { o = await snapState(v); } catch { return toast('Dieser Stand lässt sich nicht lesen.'); } await snap(true); close(); change(`Stand vom ${dLong(v.slice(0, 10))} geladen`, () => { const { bk, lastBackup } = S.settings; S = o; Object.assign(S.settings, { bk: bk || o.settings.bk, lastBackup: lastBackup || o.settings.lastBackup }); }); }
+  'snap-load': async v => { let o; try { o = await snapState(v); } catch { return toast('Dieser Stand lässt sich nicht lesen.'); } await snap(true); close(); change(`Stand vom ${dLong(v.slice(0, 10))} geladen`, () => { const { bk, lastBackup } = S.settings; adopt(o); Object.assign(S.settings, { bk: bk || o.settings.bk, lastBackup: lastBackup || o.settings.lastBackup }); }); }
 };
 const SUB_LOCK = {
   lockF: async f => { const key = await tryCode(f, f.code.value); if (key && LOCKED) await unlock(key); },

@@ -8,13 +8,15 @@ function cancelText(r, o, today) {
 }
 /* Verträge mit einer Frist, die noch läuft, die nächste zuerst. */
 const deadlines = (state, today) => state.rec.filter(r => r.amount < 0).map(r => ({ r, ...cancelBy(r, today) })).filter(x => x.by && x.by >= today).sort((a, b) => a.by < b.by ? -1 : 1);
-/* Ganztägige Termine am letzten Kündigungstag, Erinnerung zwei Wochen und zwei Tage vorher um 9 Uhr. Beträge stehen nicht drin. */
+/* Ganztägige Termine: Verträge am letzten Kündigungstag, Erinnerung zwei Wochen und zwei Tage vorher um 9 Uhr.
+   Oder frei als { id, d, s: Titel, t: Text, alarm: [Auslöser], every: Wiederholung }. Beträge stehen nicht drin. */
 function icsOf(list, now = new Date()) {
   const e = s => String(s).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n'), day = d => d.replace(/-/g, ''), stamp = now.toISOString().replace(/[-:]|\.\d+/g, ''), size = c => new TextEncoder().encode(c).length;
   /* Zeilen dürfen höchstens 75 Byte lang sein. */
   const fold = s => { let out = '', n = 0; for (const c of s) { if (n + size(c) > 73) { out += '\r\n '; n = 1; } out += c; n += size(c); } return out; };
   const alarm = (t, s) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(s)}`, `TRIGGER:${t}`, 'END:VALARM'];
-  const l = list.flatMap(({ r, by, end }) => { const s = `${r.name} kündigen`; return ['BEGIN:VEVENT', `UID:${r.id}-${day(by)}@monatsblick`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${day(by)}`, `DTEND;VALUE=DATE:${day(addDays(by, 1))}`, `SUMMARY:${e(s)}`, `DESCRIPTION:${e(`Letzter Tag für die Kündigung zum ${deDate(end)}.`)}`, 'TRANSP:TRANSPARENT', ...alarm('-P13DT15H', s), ...alarm('-P1DT15H', s), 'END:VEVENT']; });
+  const one = o => ['BEGIN:VEVENT', `UID:${o.id}-${day(o.d)}@monatsblick`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${day(o.d)}`, `DTEND;VALUE=DATE:${day(addDays(o.d, 1))}`, ...(o.every ? [`RRULE:${o.every}`] : []), `SUMMARY:${e(o.s)}`, `DESCRIPTION:${e(o.t)}`, 'TRANSP:TRANSPARENT', ...o.alarm.flatMap(t => alarm(t, o.s)), 'END:VEVENT'];
+  const l = list.flatMap(x => one(x.r ? { id: x.r.id, d: x.by, s: `${x.r.name} kündigen`, t: `Letzter Tag für die Kündigung zum ${deDate(x.end)}.`, alarm: ['-P13DT15H', '-P1DT15H'] } : x));
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Monatsblick//DE', 'CALSCALE:GREGORIAN', ...l, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
 }
 if (typeof module !== 'undefined') { module.exports = { cancelText, deadlines, icsOf }; Object.assign(globalThis, module.exports); }

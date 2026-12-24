@@ -62,7 +62,7 @@ test('Sicherung: neue Teile bleiben, Unsinn fällt weg', () => {
   const r = f({ check: { done: '2026-12-22', since: '2026-12-01' }, sets: [{ id: 'a1', name: 'Reise' }, { id: '"><b', name: 'x' }], shift: { '2026-12': { essen: 500, böse: 1 }, '<b>': {} }, closed: { '2026-11': 1, '2026': 1, '<i>': 1 } });
   a.deepEqual([r.check.done, r.sets.length, r.shift, r.closed], ['2026-12-22', 1, { '2026-12': { essen: 500 } }, { '2026-11': 1, 2026: 1 }]);
   const old = f({}); for (const k of ['check', 'sets', 'shift', 'closed']) delete old[k]; const o = C.checkBackup(old); a.deepEqual([o.check, o.sets, o.shift, o.closed], [null, [], {}, {}]);
-  a.throws(() => f({ tx: [tx('2026-01-01', -100, 'x', 'sonst', { set: '"><img>' })] })); a.equal(f({ settings: { ...s.settings, dial: '<b>', roll: 'x' } }).settings.dial, 'oliv');
+  a.throws(() => f({ tx: [tx('2026-01-01', -100, 'x', 'sonst', { set: '"><img>' })] })); a.equal(f({ settings: { ...s.settings, farbe: '<b>', roll: 'x' } }).settings.farbe, 'tinte');
 });
 test('Mehrere Zeilen: Uhrzeit, Doppelte, fehlender Betrag, Einnahme', () => {
   const s = st({ tx: [tx('2026-12-22', -1250, 'Rewe', 'lebensmittel')] }), l = E.parseLines('12,50 Rewe gestern\n4,20 € Bäcker 21.12.26, 14:05\n\nohne Betrag\n+50 Oma\n7 Kaffee\n7 Kaffee\n1.234,56 € MediaMarkt 20.12.2026 um 9:30 Uhr', '2026-12-23', s);

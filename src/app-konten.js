@@ -6,7 +6,7 @@ const accOpts = (v, more = []) => [['', 'Girokonto'], ...accountsOf(S).map(a => 
 const accField = () => F.goal || F.mode === 'extra' || (!accountsOf(S).length && !F.obj?.acc) ? '' : `<label><span>Konto</span><select name="acc">${accOpts(F.obj ? F.obj.acc : F.acc)}</select></label>`;
 const wdField = () => `<label><span>Fällt der Tag auf ein Wochenende oder einen Feiertag</span><select name="wd">${[['', 'bleibt das Datum gleich'], ['vor', 'kommt das Geld davor'], ['nach', 'kommt das Geld danach']].map(([k, t]) => `<option value="${k}" ${k === (F.obj?.wd || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 /* Schlüsselwort „bar“ und das zuletzt benutzte Konto, solange niemand selbst gewählt hat. */
-function accSync(f, w) { if (f?.acc && F.mode === 'new' && !F.touched.acc) f.acc.value = w?.acc || lastAcc(S, f.note.value) || F.acc || ''; }
+function accSync(f, w) { if (f?.acc && F.mode === 'new' && !F.touched.acc) f.acc.value = w?.acc || lastAcc(S, noteNow()) || F.acc || ''; }
 
 /* ---- Umbuchen ---- */
 const NEWACC = { '+bar': ['bar', 'Bargeld'], '+tag': ['tag', 'Tagesgeld'] };
@@ -18,8 +18,7 @@ function moveSheet(id, amount) {
   <label><span>Notiz, freiwillig</span><input name="note" autocomplete="off" maxlength="80" value="${esc(m?.note)}"></label>${ERR}<button class="btn">Speichern</button>${m ? '<button type="button" class="btn del" data-a="move-del">Löschen</button>' : ''}</form>`);
   if (!m && !amount) $('#moveF').amount.focus();
 }
-const rowMove = m => `<li><button class="row" data-a="move" data-v="${m.id}">${tile('move', 'stein')}<span class="m"><b>${esc(m.note || 'Umbuchung')}</b><small>${esc(accName(m.from))} nach ${esc(accName(m.to))}</small></span><span class="a">${eur(UI.acc !== undefined && (m.from || '') === UI.acc ? -m.amount : m.amount)}</span></button></li>`;
-const accChips = () => !accountsOf(S).length ? '' : `<div class="chips" role="group" aria-label="Konto">${[[undefined, 'Alle Konten'], ['', 'Girokonto'], ...accountsOf(S).map(a => [a.id, a.name])].map(([k, t]) => `<button data-a="acc" ${k === undefined ? '' : `data-v="${k}"`} aria-pressed="${UI.acc === k}">${esc(t)}${k === undefined || accBal(k) === null ? '' : `<small>${eur0(accBal(k))}</small>`}</button>`).join('')}</div>`;
+const rowMove = m => `<li><button class="row" data-a="move" data-v="${m.id}">${tile('move')}<span class="m"><b>${esc(m.note || 'Umbuchung')}</b><small>${esc(accName(m.from))} nach ${esc(accName(m.to))}</small></span><span class="a">${eur(UI.acc !== undefined && (m.from || '') === UI.acc ? -m.amount : m.amount)}</span></button></li>`;
 
 /* ---- Kündigen ---- */
 function cancelSheet(id) {

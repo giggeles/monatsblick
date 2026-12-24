@@ -11,7 +11,7 @@ const hideStart = () => { HIDE = !!(S.settings.still || S.settings.stillStart); 
 const real = fn => { const h = HIDE; HIDE = false; try { return fn(); } finally { HIDE = h; } };
 /* Zurück in der App: wieder verbergen. Offene Eingaben bleiben, reine Anzeigen schließen sich, weil ihre Beträge schon dastehen. */
 function hideAgain() { if (HIDE || !S.settings.stillStart || !S.settings.onboarded) return; HIDE = true; save(); if (D().open && !$('form', D())) close(); render(); }
-const hideSettings = () => `<section><h2>Beträge verbergen</h2><p class="sub">Mit dem Auge oben rechts machst du alle Beträge unkenntlich, zum Beispiel unterwegs oder wenn du die App jemandem zeigst. Das ist ein Sichtschutz, keine Sperre: Ein Tipp zeigt sie wieder.</p><label class="chk"><input type="checkbox" id="stillStart" ${S.settings.stillStart ? 'checked' : ''}><span class="t">Beim Öffnen immer verbergen</span></label></section>`;
+const hideSettings = () => `<p class="sub">Mit dem Auge oben rechts machst du alle Beträge unkenntlich, zum Beispiel unterwegs oder wenn du die App jemandem zeigst. Das ist ein Sichtschutz, keine Sperre: Ein Tipp zeigt sie wieder.</p><label class="chk"><input type="checkbox" id="stillStart" ${S.settings.stillStart ? 'checked' : ''}><span class="t">Beim Öffnen immer verbergen</span></label>`;
 
 /* ---- Felder im Blatt „Eintragen“ ---- */
 const monthOpts = v => { const l = Array.from({ length: 26 }, (_, i) => shiftMonth(cur(), 1 - i)); if (v && !l.includes(v)) l.push(v); return `<option value="">offen</option>${l.map(m => `<option value="${m}" ${m === v ? 'selected' : ''}>${df({ month: 'long', year: 'numeric' })(m + '-15')}</option>`).join('')}`; };
@@ -45,7 +45,7 @@ function bonusSync() {
   $('#bonSum').textContent = k ? BONUS[k].name : 'Sonderzahlung vom Arbeitgeber'; $('#bonX').hidden = !k; $('#bonHint').textContent = k ? BONUS[k].hint : '';
   if (!k) return;
   if (!F.bonOpen) { F.bonOpen = 1; d.open = true; }
-  if (F.bonK !== k) { if (F.bonK || !(F.bon || F.obj?.bonus)) f.btax.value = BONUS[k].tax; F.bonK = k; if (!F.touched.cat) f.cat.value = bonusCat(k); }
+  if (F.bonK !== k) { if (F.bonK || !(F.bon || F.obj?.bonus)) f.btax.value = BONUS[k].tax; F.bonK = k; if (!F.touched.cat) setCat(bonusCat(k)); }
   const way = BONUS[k].tax === 'weg', tax = way ? f.btax.value : BONUS[k].tax, a = parseAmount(f.amount.value) || 0, y = T.slice(0, 4);
   $('#bonTax').hidden = !way; $('#bonG').hidden = tax !== 'lohn'; if (way && tax !== 'weg') $('#bonHint').textContent = tax === 'lohn' ? 'Zählt wie Gehalt und steckt im Brutto deiner Abrechnung.' : 'Hat keine Folgen für deine Steuererklärung.';
   if ($('#bonPay')) $('#bonPay').hidden = tax !== 'lohn' || a <= salaryOf().amount;
@@ -68,10 +68,10 @@ const bonusDraft = f => F.bk ? { k: F.bk, tax: f.btax.value, gross: parseAmount(
 /* Wer eine Erstattung einträgt, bekommt diese Ausgabe offenbar erstattet. Die App merkt sich das. */
 const learnBack = b => { for (const id of b?.refs || []) { const n = norm(S.tx.find(t => t.id === id)?.note); if (isTicket(n)) S.backs[n] ??= true; } };
 
-/* ---- Startseite ---- */
+/* ---- Übersicht: vom Arbeitgeber und von anderen ---- */
 function claimBlock() {
-  const l = claims(S, today()); if (!l.length) return '';
-  return `<section><div class="hd"><h2>Bekommst du noch</h2><span class="sub">${eur(l.reduce((a, c) => a + c.expect, 0))}</span></div><ul class="list">${l.map(c => `<li><button class="row" data-a="claim" data-v="${esc(c.key)}">${tile(c.k === 'ticket' ? 'mobil' : 'einnahme')}<span class="m"><b>${esc(c.name)}</b><small>${nPay(c.items.length)}${c.items.length > 1 ? ` seit ${mName(c.from)}` : ` vom ${dShort(c.items[0].date)}`}${c.next && !c.late ? `, kommt etwa im ${mName(c.next)}` : ''}</small></span>${signed(c.expect)}</button></li>`).join('')}</ul></section>`;
+  const l = claims(S, today()), o = lentOpen(S); if (!l.length && !o.length) return '';
+  return sec('Bekommst du noch', `<ul class="list">${o.map(c => `<li><button class="row" data-a="lent" data-v="${esc(c.key)}">${tile('people')}<span class="m"><b>${esc(c.who)}</b><small>${c.items.length === 1 ? `${esc(c.items[0].note || CATS[c.items[0].cat])}, ${dShort(c.items[0].date)}` : `${c.items.length} mal ausgelegt`}</small></span>${signed(c.sum)}</button></li>`).join('')}${l.map(c => `<li><button class="row" data-a="claim" data-v="${esc(c.key)}">${tile(c.k === 'ticket' ? 'mobil' : 'einnahme')}<span class="m"><b>${esc(c.name)}</b><small>${nPay(c.items.length)}${c.items.length > 1 ? ` seit ${mName(c.from)}` : ` vom ${dShort(c.items[0].date)}`}${c.next && !c.late ? `, kommt etwa im ${mName(c.next)}` : ''}</small></span>${signed(c.expect)}</button></li>`).join('')}</ul>`, `<span class="sub">${eur(sumBy(l, c => c.expect) + sumBy(o, c => c.sum))}</span>`);
 }
 function claimSheet(key) {
   const c = claims(S, today()).find(c => c.key === key); if (!c) return close();
@@ -82,19 +82,19 @@ function claimSheet(key) {
 }
 function bonusHints(h) {
   const T = today(), now = T.slice(0, 7), l = [];
-  for (const { key, name } of backAsk(S).slice(0, 1)) l.push(`<div class="hint"><div class="m">${tile('mobil', 'messing')}<p>Bekommst du <b>${esc(name)}</b> vom Arbeitgeber erstattet? Dann zählt die App mit, wie viel noch offen ist.</p></div><div class="acts"><button class="do" data-a="back-set" data-v="${esc(key)}" data-k="1">Ja</button><button class="do" data-a="back-set" data-v="${esc(key)}">Nein</button></div></div>`);
+  for (const { key, name } of backAsk(S).slice(0, 1)) l.push(`<div class="hint"><div class="m">${tile('mobil')}<p>Bekommst du <b>${esc(name)}</b> vom Arbeitgeber erstattet? Dann zählt die App mit, wie viel noch offen ist.</p></div><div class="acts"><button class="do" data-a="back-set" data-v="${esc(key)}" data-k="1">Ja</button><button class="do" data-a="back-set" data-v="${esc(key)}">Nein</button></div></div>`);
   for (const c of claims(S, T)) { const id = `offen:${c.key}:${now}`; if (c.late && !S.dismissed[id]) l.push(h(id, tile('mobil', 'rot'), `Die Erstattung für <b>${esc(c.name)}</b> ist überfällig. Offen sind <b>${eur(c.expect)}</b> seit ${mName(c.from)}.`, `<button class="do" data-a="claim" data-v="${esc(c.key)}">Ansehen</button>`)); }
-  for (const x of bonusNext(S, T)) { const id = `bonus:${x.k}:${x.ym}`; if (x.ym <= now && (x.ym < now || T.slice(8) >= x.last.slice(8)) && !S.dismissed[id]) l.push(h(id, tile('gehalt', 'messing'), `<b>${esc(x.name)}</b> war im ${mName(x.ym)} zu erwarten. Ist das Geld da?`, `<button class="do" data-a="bonus-new" data-v="${x.k}">Eintragen</button>`)); }
+  for (const x of bonusNext(S, T)) { const id = `bonus:${x.k}:${x.ym}`; if (x.ym <= now && (x.ym < now || T.slice(8) >= x.last.slice(8)) && !S.dismissed[id]) l.push(h(id, tile('gehalt'), `<b>${esc(x.name)}</b> war im ${mName(x.ym)} zu erwarten. Ist das Geld da?`, `<button class="do" data-a="bonus-new" data-v="${x.k}">Eintragen</button>`)); }
   const t = S.tx.filter(t => t.bonus?.tax === 'lohn' && t.amount >= 10000 && t.date <= T && daysBetween(t.date, T) <= 10 && !S.dismissed['spar:' + t.id]).pop();
-  if (t) l.push(h('spar:' + t.id, tile('sparen', 'oliv'), `<b>${esc(t.note || BONUS[t.bonus.k].name)}</b> ist da: ${eur(t.amount)}. Willst du einen Teil zurücklegen?`, S.goals.length ? S.goals.slice(0, 2).map(g => `<button class="do" data-a="bonus-save" data-v="${g.id}">${esc(g.name)}</button>`).join('') : '<button class="do" data-a="goal">Sparziel anlegen</button>'));
+  if (t) l.push(h('spar:' + t.id, tile('sparen'), `<b>${esc(t.note || BONUS[t.bonus.k].name)}</b> ist da: ${eur(t.amount)}. Willst du einen Teil zurücklegen?`, S.goals.length ? S.goals.slice(0, 2).map(g => `<button class="do" data-a="bonus-save" data-v="${g.id}">${esc(g.name)}</button>`).join('') : '<button class="do" data-a="goal">Sparziel anlegen</button>'));
   return l;
 }
 
-/* ---- Verträge: alle Sonderzahlungen mit Zeitraum und Notiz ---- */
+/* ---- Gehalt: alle Sonderzahlungen mit Zeitraum und Notiz ---- */
 function bonusBlock() {
   const T = today(), y = T.slice(0, 4), l = S.tx.filter(t => t.bonus && t.date <= T).sort((a, b) => a.date < b.date ? 1 : -1), next = bonusNext(S, T).filter(x => x.ym >= T.slice(0, 7) && monthGap(T, x.ym) <= 6), sum = l.filter(t => t.date.slice(0, 4) === y).reduce((a, t) => a + t.amount, 0);
   const row = t => `<li><button class="row" data-a="edit-tx" data-v="${t.id}">${tile(BONUS[t.bonus.k].tax === 'weg' ? 'mobil' : 'gehalt')}<span class="m"><b>${esc(t.note || BONUS[t.bonus.k].name)}</b><small>${[dShort(t.date) + (t.date.slice(0, 4) === y ? '' : ` ${t.date.slice(0, 4)}`), span(t.bonus.from, t.bonus.to) && `für ${span(t.bonus.from, t.bonus.to)}`].filter(Boolean).join(', ')}${t.bonus.memo ? `<br>${esc(t.bonus.memo)}` : ''}</small></span>${signed(t.amount)}</button></li>`;
-  return `<section><div class="hd"><h2>Sonderzahlungen</h2>${sum ? `<span class="sub">${eur(sum)} in ${y}</span>` : ''}</div>${l.length || next.length ? `<ul class="list">${next.map(x => `<li><button class="row" data-a="bonus-new" data-v="${x.k}">${tile('gehalt', 'stein')}<span class="m"><b>${esc(x.name)}</b><small>erwartet im ${mName(x.ym)}, zählt noch nicht mit</small></span><span class="a sub">etwa ${eur0(x.amount)}</span></button></li>`).join('')}${l.slice(0, 12).map(row).join('')}</ul>` : '<p class="sub">Weihnachtsgeld, Bonus, Fahrtkosten oder Erstattungen. Die App merkt sich, wofür das Geld war, und rechnet es in der Steuer mit.</p>'}
+  return `<section><div class="hd"><h2>Sonderzahlungen</h2>${sum ? `<span class="sub">${eur(sum)} in ${y}</span>` : ''}</div>${l.length || next.length ? `<ul class="list">${next.map(x => `<li><button class="row" data-a="bonus-new" data-v="${x.k}">${tile('gehalt')}<span class="m"><b>${esc(x.name)}</b><small>erwartet im ${mName(x.ym)}, zählt noch nicht mit</small></span><span class="a sub">etwa ${eur0(x.amount)}</span></button></li>`).join('')}${l.slice(0, 12).map(row).join('')}</ul>` : '<p class="sub">Weihnachtsgeld, Bonus, Fahrtkosten oder Erstattungen. Die App merkt sich, wofür das Geld war, und rechnet es in der Steuer mit.</p>'}
   <div class="chips wrap">${Object.entries(BONUS).map(([k, b]) => `<button data-a="bonus-new" data-v="${k}">${b.name}</button>`).join('')}</div></section>`;
 }
 const backNote = t => !(t.amount < 0 && isBack(S, t)) ? '' : S.tx.some(x => x.bonus?.refs?.includes(t.id)) ? ', erstattet' : ', wird erstattet';

@@ -1,33 +1,35 @@
 # Monatsblick
 Finanz-App fürs Handy. Läuft ohne Server. Einträge liegen im localStorage, Belege und Zwischenstände in der IndexedDB des Geräts, mit eingeschalteter Sperre verschlüsselt. Die App baut keine Verbindung nach außen auf (CSP `connect-src 'none'`).
 
-- `src/core.js` Rechenlogik, Tests: `cd src && node --test core.test.js steuer.test.js sonder.test.js schutz.test.js einblick.test.js lesen.test.js lohn.test.js konten.test.js`
+- `src/core.js` Rechenlogik, Tests: `cd src && node --test *.test.js`
 - `src/steuer.js` erkennt Absetzbares, zählt Arbeitstage und schätzt die Erstattung, `src/vermoegen.js` rechnet Vermögen und Verlauf
+- `src/depot.js` Käufe, Verkäufe, Rendite und Kapitalerträge, `src/rechner.js` die Rechner
 - `src/sonder.js` Sonderzahlungen und offene Erstattungen, `src/app-sonder.js` die Oberfläche dazu und die verborgenen Beträge
-- `src/belege.js` Fotos, PDFs und ZIP, `src/app-steuer.js` und `src/app-vermoegen.js` die Oberfläche dazu
+- `src/belege.js` Fotos, PDFs und ZIP, `src/xlsx.js` die Excel-Datei
 - `src/schutz.js` Verschlüsselung, `src/app-schutz.js` Sperre, Face ID, Abdeckung und Zwischenstände
-- `src/lesen.js` Kontoauszüge, `src/lohn.js` Gehaltsabrechnungen, `src/scan.js` öffnet PDF und Fotos, `src/app-lesen.js` die Oberfläche dazu
-- `src/vertrag.js` Kündigungsschreiben und Fristen als Kalenderdatei, `src/app-konten.js` die Oberfläche dazu, für weitere Konten und Umbuchungen
-- `src/app.js`, `app.css`, `template.html` Oberfläche
+- `src/lesen.js` Kontoauszüge, `src/lohn.js` Gehaltsabrechnungen, `src/bon.js` Kassenbons und Wertpapierabrechnungen, `src/scan.js` öffnet PDF und Fotos, `src/app-lesen.js` die Oberfläche dazu
+- `src/vertrag.js` Kündigungsschreiben und Kalenderdateien, `src/app-konten.js` die Oberfläche dazu, für weitere Konten und Umbuchungen
+- Oberfläche: `app.js` Rahmen und Hinweise, `app-start.js` Übersicht und Jahr, `app-listen.js` Buchungen, Kalender, Fixkosten und Gehalt, `app-eintrag.js` das Eintragen, `app-vermoegen.js` und `app-depot.js` Vermögen, `app-steuer.js` Steuer, `app-einblick.js` Berichte und Kurven, `app-hilfe.js` Einstellungen, Anleitung, Testbereich und Monatsbericht, dazu `app.css` und `template.html`
 - `cd src && node build.js` baut `docs/` (App zum Veröffentlichen über https) und `vorschau/` (Beispieldaten)
-- Schrift: Hanken Grotesk, Lizenz in `src/font-LICENSE.txt`
+- Schrift: Hanken Grotesk, Lizenz in `src/font-LICENSE.txt`. App-Symbol: `src/icon.svg`, daraus sind die PNG in `docs/` gerechnet
 
-## Gestaltung: „Das Zifferblatt“
-Der Monat läuft wie auf einer Uhr, von Gehalt zu Gehalt. Das Blatt auf der Startseite ist das einzige gezeichnete Stück, alles andere besteht aus Linien, Skalen und Weißraum.
+## Gestaltung
+Ziel: sachlich, schnell zu lesen, mit einer Hand zu bedienen. Es gibt keine gezeichneten Objekte mehr.
 
-- Je Strich ein Tag, der Zeiger steht auf heute, vergangene Tage sind blasser. Der Messingbogen ist das freie Geld, das noch da ist. Liegt der Zeiger auf Messing, gibt man langsamer aus, als der Monat vergeht. Die Lücke dazwischen wird sonst rot.
-- Punkte am Rand sind Fixkosten, die noch kommen, Dreiecke Einnahmen. Ein Tipp auf das Blatt öffnet den Kalender.
-- Oliv (#364328) für Blatt und Knöpfe, Messing für Geld, das da ist, gebläuter Stahl für Sparen und Vergleiche, Rot nur für Warnungen. Die Diagrammfarben Oliv, Kupfer, Stahl und Messing sind auf Farbenblindheit geprüft und immer beschriftet.
-- Zeichnungen: `src/zifferblatt.js`. Schrift für Zahlen und Überschriften: Jost, Lizenz in `src/font-jost-LICENSE.txt`
+- Jede Seite hat denselben Aufbau: dunkler Kopf mit einer großen Zahl, einem Satz und höchstens drei Kennzahlen, darunter helle Blöcke mit einer Frage als Überschrift. Wer nur den Kopf liest, weiß Bescheid.
+- Vier Bereiche unten (Übersicht, Buchungen, Vermögen, Steuer) und das Plus. Innerhalb eines Bereichs wechselt ein Schalter im Kopf die Ansicht.
+- Eine Schrift, eine Akzentfarbe. Grün und Rot stehen nur für gut und Achtung. Diagrammfarben sind auf Farbenblindheit geprüft und immer beschriftet.
+- Drei Farben zur Wahl (`settings.farbe`): Tinte (#15283f, Standard), Graphit, Kiefer. Jede hell und dunkel, nach der Einstellung des Geräts.
+- Was selten gebraucht wird, liegt hinter „Mehr Optionen“ oder in den Einstellungen. Auf der Übersicht lassen sich Blöcke ein- und ausblenden (`settings.cards`).
 
 ## Einblicke
 Rechenteil `src/einblick.js` (Tests: `einblick.test.js`), Oberfläche `src/app-einblick.js`. Ausgangspunkt waren die Bezahlfunktionen anderer Apps, die ohne Bank und Server gehen:
 
 | Funktion | Vorbild |
 |---|---|
-| Tempo: Plan und Ist am Blatt, Verlauf gegen den Schnitt der Monate davor | [Copilot](https://help.copilot.money/en/articles/6045480-dashboard-tab-overview) |
+| Tempo: Plan und Ist als Kurve im Kopf, Verlauf gegen den Schnitt der Monate davor | [Copilot](https://help.copilot.money/en/articles/6045480-dashboard-tab-overview) |
 | Budgets mit Übertrag (`settings.roll` = Startmonat) und Umschichten (`state.shift`) | [Finanzguru Plus](https://reisetopia.de/guides/finanzen/finanzguru/), [Copilot](https://help.copilot.money/en/articles/3790828-budget-rollovers) |
-| Sammlungen (`state.sets`, `tx.set`) für Reisen und Projekte | [Finanzguru Plus](https://www.diefinanzarena.de/blog/finanzguru-anleitung) |
+| Projekte (`state.sets`, `tx.set`), zum Beispiel für Reisen | [Finanzguru Plus](https://www.diefinanzarena.de/blog/finanzguru-anleitung) |
 | Geldfluss, Zahlungskalender, Berichte zum Wischen, Zukunftsrechner | [Monarch](https://www.monarch.com/features/tracking) |
 | Abo-Check mit Preisänderungen, Notgroschen in Monaten | Finanzguru |
 
@@ -38,7 +40,7 @@ Rechenteil `src/einblick.js` (Tests: `einblick.test.js`), Oberfläche `src/app-e
 - Mitteilungen und Widgets gehen ohne Server nicht.
 
 ## Einlesen
-Kontoauszug als CSV oder PDF, Gehaltsabrechnung und Lohnsteuerbescheinigung als PDF, alles auch als Foto. Die App erkennt selbst, was es ist. Keine Datei verlässt das Gerät, Kontoauszüge werden nicht aufgehoben, Lohnunterlagen auf Wunsch bei den Steuerunterlagen.
+Kontoauszug als CSV oder PDF, Gehaltsabrechnung, Lohnsteuerbescheinigung und Wertpapierabrechnung als PDF, alles auch als Foto, dazu Kassenbons. Die App erkennt selbst, was es ist. Keine Datei verlässt das Gerät, Kontoauszüge werden nicht aufgehoben, Lohnunterlagen auf Wunsch bei den Steuerunterlagen.
 
 - PDF-Text liest [PDF.js](https://mozilla.github.io/pdf.js/), Fotos und Scans [Tesseract.js](https://github.com/naptha/tesseract.js). Beide liegen in `src/lib/` (7,4 MB, Lizenzen in `src/lib/LIZENZEN.txt`), laden erst beim ersten Einlesen und bleiben danach im Cache `monatsblick-lib`. In `ocr-worker-7.0.0.js` ist eine Stelle geändert, sie steht oben in der Datei. Neue Fassungen brauchen neue Dateinamen, weil der Cache Updates übersteht.
 - Die CSP erlaubt dafür `'self'`, `'wasm-unsafe-eval'` und Worker aus `blob:`. `connect-src 'none'` gilt weiter, auch für die Bibliotheken.
@@ -47,6 +49,29 @@ Kontoauszug als CSV oder PDF, Gehaltsabrechnung und Lohnsteuerbescheinigung als 
 - Abgleich (`matchRows`): schon da, anderer Betrag, geplanter Vertrag, neu. Zweimal einlesen bucht nichts doppelt. Selbst gewählte Kategorien merkt sich `state.rules`.
 - Gehaltsabrechnungen stehen je Monat in `state.pays`. Daraus rechnet `slipYear` das Steuerjahr hoch, bis die Lohnsteuerbescheinigung da ist. Weihnachtsgeld, Fahrtkosten und Ticket werden als Sonderzahlung mit Art getrennt gebucht. Das Netto einer Sonderzahlung ist geschätzt, die Summe stimmt mit der Auszahlung überein.
 - Getestet mit nachgebauten Dateien, nicht mit echten Auszügen und nicht auf einem iPhone. Nach veröffentlichten Mustern: [Volksbank](https://www.vr-memmingen.de/content/dam/f0203-0/cloud-transfer/banking/anleitungen/eka/Muster_eka.pdf), [Sparkasse](https://international.uni-koeln.de/sites/international/aaa/92/92pdf/REFUGEES_pdf/92pdf_ARS_Kontoauszug_Beispiel_2021_07.pdf), [ING](https://www.ing.de/binaries/content/assets/pdf/sparen-anlegen/extra-konto/kontoauszug_tagesgeld.pdf), [DKB-CSV](https://gist.github.com/pr130/5165ca90088ea1c7b873edf7ddb951e3), [DATEV](https://www.datev.de/dnlexom/v2/content/documents/1021475/pdf). Aus dem Gedächtnis: Commerzbank, comdirect, N26, Deutsche Bank, Trade Republic, Revolut.
+
+## Depot und Kapitalerträge
+Käufe, Verkäufe, Dividenden, Zinsen und Vorabpauschalen stehen in `state.trades`, Freistellungsaufträge in `state.fsa`. Kurse trägt man selbst ein, abgerufen wird nichts.
+
+- Verkauft wird rechnerisch immer zuerst, was zuerst gekauft wurde. Fehlt ein Kauf, sagt die App, dass der Gewinn unbekannt ist, statt ihn zu raten.
+- Die Rendite im Jahr ist der Zinssatz, zu dem Ein- und Auszahlungen genau den heutigen Wert ergeben.
+- Teilfreistellung: Aktienfonds 30 %, Mischfonds 15 %, Immobilienfonds 60 %, mit Schwerpunkt im Ausland 80 % (§ 20 InvStG). Basiszins für die Vorabpauschale: 2023 2,55 %, 2024 2,29 %, 2025 2,53 %, 2026 3,20 % (BMF, zuletzt 13.1.2026, nachgelesen bei haufe.de und finanz.de).
+- Verluste mit Aktien zählen nur gegen Gewinne mit Aktien. Das Bundesverfassungsgericht hat das am 17.11.2026 beanstandet (2 BvL 3/21), es gilt bis zu einer neuen Regel weiter, längstens bis 31.12.2027 (nachgelesen bei beck-aktuell.de und steuertipps.de).
+- Krypto: Verkäufe innerhalb eines Jahres mit Freigrenze, 1.000 € ab 2024, davor 600 €.
+
+## Rechner
+Zwölf Rechner in `src/rechner.js`, vorbelegt mit den eigenen Zahlen. Sie speichern nichts und empfehlen nichts.
+
+- Altersvorsorgedepot ab 2027 (BGBl. 2026 I Nr. 156, nachgelesen bei finanz.de und portora.de): 50 % Zulage auf die ersten 360 €, 25 % bis 1.800 €, zusammen höchstens 540 € im Jahr, je Kind bis 300 €, einmalig 200 € unter 25.
+- Vermögenswirksame Leistungen: Arbeitnehmersparzulage bis 40.000 € zu versteuerndem Einkommen, Fonds 20 % auf 400 €, Bausparen 9 % auf 470 € (steuerschroeder.de).
+
+## Export, Testbereich und Kalender
+- Excel-Datei mit Buchungen, Monaten, Fixkosten und Depot (`src/xlsx.js`, ohne fremde Bibliothek), Monatsbericht zum Drucken, Tabelle als CSV.
+- Testbereich: Der echte Stand bleibt im Arbeitsspeicher (`TEST`), `save()` schreibt solange nichts. Schließen oder Neuladen beendet ihn.
+- Kalenderdateien für Kündigungsfristen, Steuerfristen und eine monatliche Erinnerung an den Kontoauszug. Beträge stehen nicht darin.
+
+## Bewusst nicht dabei
+Bankabruf, Mitteilungen und Widgets brauchen eine Bank oder einen Server. Familienmodus, Vorführung, eine Startseite nur mit großen Knöpfen und die Zusammenveranlagung fehlen, weil die App für eine Person gedacht ist.
 
 ## Schutz
 - Ein zufälliger Schlüssel (AES-GCM, 256 Bit) verschlüsselt Einträge, Belege und Zwischenstände. Der Code gibt ihn über PBKDF2-SHA-256 mit 600.000 Runden frei ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)), Face ID über einen Passkey mit PRF ([ab iOS 18](https://www.corbado.com/blog/passkeys-prf-webauthn)). Code und Passwörter werden nie gespeichert.
@@ -66,7 +91,14 @@ Eine Sonderzahlung ist eine normale Einnahme mit dem Zusatz `bonus` (Art, Verste
 `HIDE` lässt `eur()` und `eur0()` überall dieselbe Maske liefern. Dateien entstehen über `real()` und enthalten echte Werte. Es ist ein Sichtschutz, keine Sperre: Balken und Verläufe bleiben ohne Zahlen sichtbar.
 
 ## Steuerwerte
-Gelten für Arbeitnehmer in Einzelveranlagung ohne Kinder. Das Ergebnis ist eine Schätzung, keine Steuerberatung. Jedes Jahr ist eine Zeile in `TAXYEARS` in `src/steuer.js`. Fehlt ein Jahr, rechnet die App mit dem letzten bekannten und sagt das. Stand 23.12.2026, die Einkommensteuerreform 2027 ist noch nicht beschlossen.
+Gelten für Arbeitnehmer in Einzelveranlagung ohne Kinder. Das Ergebnis ist eine Schätzung, keine Steuerberatung. Jedes Jahr ist eine Zeile in `TAXYEARS` in `src/steuer.js`. Fehlt ein Jahr, rechnet die App mit dem letzten bekannten und sagt das. Stand 24.12.2026, die Einkommensteuerreform 2027 ist noch nicht beschlossen.
+
+Die Seite führt in drei Schritten durch: Lohn, vierzehn kurze Fragen (`FRAGEN`), Unterlagen und ELSTER-Werte. Ab 2022 lassen sich frühere Jahre nachholen. Arbeitsweg und Arbeitszeitraum gelten je Jahr, wenn man sie nur dort ändert (`tax.years[y].way`, `from`, `until`).
+
+- Freiwillige Abgabe: 2022 bis 31.12.2026, 2023 bis 31.12.2027, 2024 bis 31.12.2028.
+- Tarife 2022 bis 2024: lohn-info.de und bmf-steuerrechner.de, Freigrenzen beim Soli: finanzverwaltung.nrw.de, Altersvorsorge 2022 und 2023: steuertipps.de.
+- Höchstbetrag der Altersvorsorge 2024: [lohnsteuer-kompakt.de](https://www.lohnsteuer-kompakt.de/fag/2024/384/bis_zu_welcher_hoehe_kann_ich_vorsorgeaufwendungen_absetzen), Homeoffice und Arbeitnehmer-Pauschbetrag 2022 und 2023: [vlh.de](https://www.vlh.de/presse/pressemitteilungen/2023-die-neue-deutlich-hoehere-homeoffice-pauschale.html), Pflichtfristen: [haufe.de](https://www.haufe.de/steuern/steuerwissen-tipps/abgabefristen-fuer-die-steuererklaerungen-2019-bis-2025_170_572872.html)
+- Sozialversicherung 2022: [lohn-info.de](https://lohn-info.de/sozialversicherungsbeitraege2022.html), 2023: [LfF Bayern](https://www.lff.bayern.de/media/r2an32ci/sozialversicherungsw_2023.pdf), 2024: [GKV-Spitzenverband](https://gkv-spitzenverband.de/media/dokumente/presse/zahlen_und_grafiken/20240101_Faktenblatt_Rechengroessen_Beitragsrecht.pdf). Die Pflege 2023 ist ein Mittelwert, weil sich der Satz zum 1. Juli geändert hat.
 
 - Tarif 2026: [§ 32a EStG](https://www.gesetze-im-internet.de/estg/__32a.html), 2025: [finanz-tools.de](https://www.finanz-tools.de/einkommensteuer/berechnung-formeln/2025)
 - Pauschalen und Höchstbeträge 2025 und 2026: [steuertipps.de](https://www.steuertipps.de/downloads/article/aav_11899642847/1/aav_cs_pauschbetraege-2025-2026.pdf)
@@ -90,5 +122,5 @@ Gelten für Arbeitnehmer in Einzelveranlagung ohne Kinder. Das Ergebnis ist eine
 - Kündigungsfristen lassen sich als Kalenderdatei mit Erinnerung speichern, ohne Beträge.
 
 ## Bildschirmgrößen
-- Unter 740 px eine Spalte mit Leiste unten. Ab 740 px und beim quer gehaltenen Handy steht die Leiste links, der dunkle Teil fest daneben und rechts läuft der Inhalt. Ab 1180 px teilt er sich in zwei Spalten.
+- Unter 740 px eine Spalte mit Leiste unten. Ab 740 px und beim quer gehaltenen Handy steht die Leiste links, der dunkle Teil fest daneben und rechts läuft der Inhalt. Ab 1180 px teilen sich lange Übersichten in zwei Spalten.
 - Jedes Gerät hat seine eigenen Daten. Von einem zum anderen kommen sie nur über eine Sicherung.

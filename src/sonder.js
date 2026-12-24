@@ -76,7 +76,7 @@ function bonusNext(state, today) {
 /* Lohnsteuer eines Jahres nach Tarif, nur mit Pauschbeträgen und Vorsorge. Zwei Aufrufe ergeben die Steuer auf eine Einmalzahlung. */
 function yearDeduct(gross, p, kist, land) {
   const [b0, b1] = p.bbg.map(b => b * 12), rv = Math.min(gross, b0) * p.sv.rv, av = Math.min(gross, b0) * p.sv.av, kv = Math.min(gross, b1) * p.sv.kv, pv = Math.min(gross, b1) * p.sv.pv;
-  const lst = incomeTax(Math.max(0, gross - FLAT.wk - FLAT.sa - rv - kv * .96 - pv) / 100, p) * 100, soli = soliOf(lst, p);
+  const lst = incomeTax(Math.max(0, gross - p.wk - FLAT.sa - rv - kv * .96 - pv) / 100, p) * 100, soli = soliOf(lst, p);
   return { lst, soli, kist: kist ? Math.floor(lst * (['BW', 'BY'].includes(land) ? .08 : .09)) : 0, sv: Math.round(rv + av + kv + pv) };
 }
 function bonusCut(base, extra, p, kist, land) { const a = yearDeduct(base, p, kist, land), b = yearDeduct(base + extra, p, kist, land), o = {}; for (const k in a) o[k] = b[k] - a[k]; return { ...o, net: extra - o.lst - o.soli - o.kist - o.sv }; }
@@ -84,7 +84,7 @@ const payBase = l => l?.month && l.gross ? Math.round(l.gross * (l.n || 12)) : 0
 /* Brutto aus dem, was auf dem Konto ankam. Geht nur mit eingetragenem Lohn. */
 function bonusGross(state, year, net, before = 0) {
   const l = state.tax.years[year]?.pay, base = payBase(l) + before; if (!payBase(l)) return null;
-  const p = taxParams(year), f = g => bonusCut(base, g, p, l.kist, state.tax.way?.land).net; let lo = net, hi = net * 4;
+  const p = taxParams(year), f = g => bonusCut(base, g, p, l.kist, (state.tax.years[year]?.way || state.tax.way)?.land).net; let lo = net, hi = net * 4;
   for (let i = 0; i < 40 && hi - lo > 1; i++) { const m = Math.round((lo + hi) / 2); if (f(m) < net) lo = m; else hi = m; }
   return hi;
 }

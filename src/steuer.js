@@ -4,12 +4,16 @@ if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'
 
 /* Werte je Steuerjahr. Quellen stehen im README. Für ein neues Jahr hier eine Zeile ergänzen. */
 const TAXYEARS = {
+  2022: { gf: 10347, a: [1088.67, 1400], z2: 14926, b: [206.43, 2397, 869.32], z3: 58596, c: 9336.45, z4: 277825, d: 17671.20, km: [30, 38], unionExtra: false, partei: 165000, uebung: 300000, ehren: 84000, rvMax: 2563900, rvPart: .94, soli: 1695600, bbg: [705000, 483750], sv: { rv: .093, av: .012, kv: .0795, pv: .01875 }, wk: 120000, ho: 500, hoDays: 120, saver: 80100, pflicht: '2023-10-02', frei: '2026-12-31' },
+  2023: { gf: 10908, a: [979.18, 1400], z2: 15999, b: [192.59, 2397, 966.53], z3: 62809, c: 9972.98, z4: 277825, d: 18307.73, km: [30, 38], unionExtra: false, partei: 165000, uebung: 300000, ehren: 84000, rvMax: 2652800, soli: 1754300, bbg: [730000, 498750], sv: { rv: .093, av: .013, kv: .081, pv: .021 }, pflicht: '2024-09-02', frei: '2027-12-31' },
+  2024: { gf: 11784, a: [954.80, 1400], z2: 17005, b: [181.19, 2397, 991.21], z3: 66760, c: 10636.31, z4: 277825, d: 18971.06, km: [30, 38], unionExtra: false, partei: 165000, uebung: 300000, ehren: 84000, rvMax: 2756600, soli: 1813000, bbg: [755000, 517500], sv: { rv: .093, av: .013, kv: .0815, pv: .023 }, pflicht: '2025-07-31', frei: '2028-12-31' },
   2025: { gf: 12096, a: [932.30, 1400], z2: 17443, b: [176.64, 2397, 1015.13], z3: 68480, c: 10911.92, z4: 277825, d: 19246.67, km: [30, 38], unionExtra: false, partei: 165000, uebung: 300000, ehren: 84000, rvMax: 2934400, soli: 1995000, bbg: [805000, 551250], sv: { rv: .093, av: .013, kv: .0855, pv: .024 }, pflicht: '2026-07-31', frei: '2029-12-31' },
   2026: { gf: 12348, a: [914.51, 1400], z2: 17799, b: [173.10, 2397, 1034.87], z3: 69878, c: 11135.63, z4: 277825, d: 19470.38, km: [38, 38], unionExtra: true, partei: 330000, uebung: 330000, ehren: 96000, rvMax: 3082600, soli: 2035000, bbg: [845000, 581250], sv: { rv: .093, av: .013, kv: .0875, pv: .024 }, pflicht: '2027-08-02', frei: '2030-12-31' }
 };
 const lastTaxYear = Math.max(...Object.keys(TAXYEARS)), firstTaxYear = Math.min(...Object.keys(TAXYEARS));
 /* Spätere Jahre rechnen mit den letzten bekannten Werten und sind als vorläufig markiert. */
-const taxParams = y => TAXYEARS[y] ? { ...TAXYEARS[y], y, prov: false } : { ...TAXYEARS[lastTaxYear], y, prov: true, pflicht: null, frei: `${+y + 4}-12-31` };
+const taxParams = y => ({ wk: FLAT.wk, ho: FLAT.ho, hoDays: FLAT.hoDays, saver: FLAT.saver, rvPart: 1, ...TAXYEARS[TAXYEARS[y] ? y : lastTaxYear], y, ...(TAXYEARS[y] ? { prov: false } : { prov: true, pflicht: null, frei: `${+y + 4}-12-31` }) });
+/* Pauschalen, die in allen Jahren gleich sind oder seit 2023 gelten. Abweichungen stehen oben im Jahr. */
 const FLAT = { wk: 123000, konto: 1600, ho: 600, hoDays: 210, trip: 30, meal: 1400, mealFull: 2800, notCar: 450000, phone: [.2, 2000], flat2: 100000, sa: 3600, saver: 100000, gwg: 95200, other: 190000, dienst: [.2, 400000], handwerk: [.2, 120000] };
 
 /* k: Anlage, Gruppe, Name, kurze Erklärung. line: Zeilen im Formular 2025. */
@@ -34,7 +38,7 @@ const TAX = {
   krankheit: { form: 'Außergewöhnliche Belastungen', grp: 'agb', name: 'Krankheitskosten', hint: 'Zählen erst über deiner zumutbaren Belastung. Für Medikamente brauchst du ein Rezept.' },
   haushalt: { form: 'Haushaltsnahe Aufwendungen', grp: 'dienst', name: 'Hilfe im Haushalt', hint: 'Putzhilfe, Hausmeister, auch aus der Nebenkostenabrechnung. Nur per Überweisung bezahlt.' },
   handwerk: { form: 'Haushaltsnahe Aufwendungen', grp: 'handwerk', name: 'Handwerker', hint: '20 Prozent der Arbeitskosten, ohne Material. Nur per Überweisung bezahlt.' },
-  kapital: { form: 'KAP', grp: 'kap', name: 'Zinsen und Dividenden', inc: true, hint: 'Bis 1.000 € im Jahr steuerfrei.' },
+  kapital: { form: 'KAP', grp: 'kap', name: 'Zinsen und Dividenden', inc: true, hint: 'Bis 1.000 € im Jahr steuerfrei, bis 2022 waren es 801 €.' },
   uebung: { form: 'N', grp: 'info', name: 'Übungsleiter und Ehrenamt', inc: true, hint: 'Bis zum Freibetrag steuerfrei, gehört trotzdem in die Erklärung.' }
 };
 /* Eindeutige Wörter ordnet die App selbst zu, bei den anderen fragt sie einmal und merkt sich die Antwort. */
@@ -87,11 +91,13 @@ function holidays(y, land) {
   return new Set(l);
 }
 /* Zählt die Arbeitstage und zieht Feiertage, Urlaub, Krankheit und Auswärtstage ab. */
+/* Der Arbeitsweg gilt für alle Jahre, außer ein Jahr hat einen eigenen. */
+const wayOf = (state, year) => state.tax.years[year]?.way || state.tax.way;
 function workDays(state, year) {
-  const w = state.tax.way, o = state.tax.years[year] || {}, trips = state.tax.trips.filter(t => t.date.slice(0, 4) === String(year)).reduce((a, t) => a + t.n, 0);
+  const w = wayOf(state, year), o = state.tax.years[year] || {}, trips = state.tax.trips.filter(t => t.date.slice(0, 4) === String(year)).reduce((a, t) => a + t.n, 0);
   if (!w) return null;
-  const free = holidays(+year, w.land); let d = w.from > `${year}-01-01` ? w.from : `${year}-01-01`, n = 0;
-  const end = w.until && w.until < `${year}-12-31` ? w.until : `${year}-12-31`;
+  const free = holidays(+year, w.land); let d = [w.from, o.from, `${year}-01-01`].filter(Boolean).sort().pop(), n = 0;
+  const end = [w.until, o.until, `${year}-12-31`].filter(Boolean).sort()[0];
   for (; d <= end; d = addDays(d, 1)) if (w.days.includes(toDate(d).getDay()) && !free.has(d)) n++;
   const all = n, off = o.off ?? w.off ?? 0, ill = o.ill || 0;
   n = Math.max(0, n - off - ill - trips);
@@ -152,7 +158,7 @@ function wages(state, year, p) {
   if (slips) { l = { ...slips, month: true, n: 1, extra: 0 }; bon = bonusYear({ ...state, tx: state.tx.filter(t => !t.bonus || !(t.slip || (slips.all ? t.date.slice(0, 7) <= slips.last : slips.list.includes(t.date.slice(0, 7))))) }, year); }
   const f = l.month ? l.n : 1, g = k => Math.round((l[k] || 0) * f), months = slips ? 12 : l.n || 12;
   /* Sonderzahlungen kommen aus den Buchungen, eine von Hand eingetragene Summe geht vor. In der Jahresbescheinigung stecken sie schon drin. */
-  const extra = l.month ? l.extra || bon.gross : 0, base = g('gross'), gross = base + extra, cut = extra ? bonusCut(base, extra, p, l.kist, state.tax.way?.land) : { lst: 0, soli: 0, kist: 0 };
+  const extra = l.month ? l.extra || bon.gross : 0, base = g('gross'), gross = base + extra, cut = extra ? bonusCut(base, extra, p, l.kist, wayOf(state, year)?.land) : { lst: 0, soli: 0, kist: 0 };
   const est = (k, bbg) => l[k] == null ? Math.round(Math.min(gross, bbg * months) * p.sv[k]) : g(k) + Math.round(Math.max(0, Math.min(gross, bbg * months) - Math.min(base, bbg * months)) * p.sv[k]);
   return { gross, extra, lst: g('lst') + cut.lst, soli: g('soli') + cut.soli, kist: g('kist') + cut.kist, rv: est('rv', p.bbg[0]), av: est('av', p.bbg[0]), kv: est('kv', p.bbg[1]), pv: est('pv', p.bbg[1]), way: l.way != null && !l.month ? l.way : all.way, slips, subst: g('subst'), final: !l.month, guessed: ['rv', 'av', 'kv', 'pv'].some(k => l[k] == null) };
 }
@@ -161,25 +167,25 @@ function taxYear(state, year) {
   for (const k in items) sum[k] = items[k].reduce((a, i) => a + i.v, 0);
   if (items.telefon) { const m = {}; let own = 0; for (const i of items.telefon) if (i.x.share != null) own += i.v; else { const k = i.t.date.slice(0, 7); m[k] = (m[k] || 0) + i.v; } sum.telefon = own + Object.values(m).reduce((a, v) => a + Math.min(FLAT.phone[1], Math.round(v * FLAT.phone[0])), 0); }
   if (items.zweit) { const m = {}; for (const i of items.zweit) { const k = i.t.date.slice(0, 7); m[k] = (m[k] || 0) + i.v; } sum.zweit = Object.values(m).reduce((a, v) => a + Math.min(FLAT.flat2, v), 0); }
-  const pay = r.pay = wages(state, year, p), w = state.tax.way, d = r.days = workDays(state, year);
+  const pay = r.pay = wages(state, year, p), w = wayOf(state, year), d = r.days = workDays(state, year);
   /* Arbeitsweg: Pauschale oder Tickets, was höher ist. */
   const flat = d && w.km ? Math.min(wayCost(w.km, d.office, p), w.car ? Infinity : FLAT.notCar) : 0, tick = sum.oepnv || 0;
   const back = pay ? pay.way : bonusYear(state, year).way;
   r.way = { flat, tick, back, useTick: tick > flat, val: Math.max(0, Math.max(flat, tick) - back) };
-  r.ho = d ? Math.min(d.ho, FLAT.hoDays) * FLAT.ho : 0;
+  r.ho = d ? Math.min(d.ho, p.hoDays) * p.ho : 0;
   r.trips = state.tax.trips.filter(t => t.date.slice(0, 4) === String(year)).map(t => ({ t, ...tripCost(t) }));
   r.tripSum = r.trips.reduce((a, t) => a + t.sum, 0);
   r.konto = pay || d ? Math.max(0, FLAT.konto - (sum.konto || 0)) : 0;
   r.wk = r.way.val + r.ho + r.tripSum + r.konto + Object.keys(sum).filter(k => TAX[k].grp === 'wk').reduce((a, k) => a + sum[k], 0);
   r.union = sum.verband || 0;
-  r.wkUsed = p.unionExtra ? Math.max(FLAT.wk, r.wk) + r.union : Math.max(FLAT.wk, r.wk + r.union);
-  r.wkPlus = r.wkUsed - FLAT.wk;
+  r.wkUsed = p.unionExtra ? Math.max(p.wk, r.wk) + r.union : Math.max(p.wk, r.wk + r.union);
+  r.wkPlus = r.wkUsed - p.wk;
   const dienst = Math.min(FLAT.dienst[1], Math.round((sum.haushalt || 0) * FLAT.dienst[0])), hand = Math.min(FLAT.handwerk[1], Math.round((sum.handwerk || 0) * FLAT.handwerk[0]));
   r.house = dienst + hand; r.party = Math.round(Math.min(p.partei, sum.partei || 0) / 2);
   if (pay) {
     const eink = Math.max(0, pay.gross - r.wkUsed), basic = Math.round(pay.kv * .96) + pay.pv;
     r.eink = eink;
-    r.pension = Math.max(0, Math.min(p.rvMax, 2 * pay.rv + (sum.basisrente || 0)) - pay.rv);
+    r.pension = Math.max(0, Math.round(Math.min(p.rvMax, 2 * pay.rv + (sum.basisrente || 0)) * p.rvPart) - pay.rv);
     r.care = Math.max(basic, Math.min(FLAT.other, basic + pay.av + (sum.vorsorge || 0)));
     r.otherLost = basic >= FLAT.other;
     r.gift = Math.min(sum.spende || 0, Math.round(eink * .2));
@@ -193,13 +199,36 @@ function taxYear(state, year) {
     r.base = pay.lst + pay.soli + pay.kist - r.est - r.soli - r.kist;
     r.marginal = (incomeTax(zve / 100 + 100, p) - incomeTax(zve / 100, p)) / 100;
     /* Kapitalerträge: 25 Prozent oder der eigene Steuersatz, was günstiger ist. */
-    const K = Y.cap; r.cap = 0;
-    if (K) { const over = Math.max(0, K.gain - FLAT.saver), own = calc(zve + over) - calc(zve), flat = Math.round(over * .25 * 1.055), back = K.tax - Math.min(own, flat); r.capOwn = own < flat && over > 0; r.cap = K.abroad ? back : Math.max(0, back); }
+    const K = r.K = typeof capFor === 'function' ? capFor(state, year) : Y.cap; r.cap = 0;
+    if (K) { const over = Math.max(0, K.gain - p.saver), own = calc(zve + over) - calc(zve), flat = Math.round(over * .25 * 1.055), back = K.tax - Math.min(own, flat); r.capOwn = own < flat && over > 0; r.cap = K.abroad ? back : Math.max(0, back); }
     r.refund = r.base + r.cap;
   }
-  r.must = !!(pay?.subst > 41000 || Y.cap?.abroad);
+  r.must = !!(pay?.subst > 41000 || r.K?.abroad);
   r.noDoc = Object.values(items).flat().filter(i => !i.t.docs?.length && !i.t.rid && i.v > 0 && !TAX[i.x.k].inc).length;
   return r;
+}
+
+/* ---- Kurze Fragen: Was gab es in diesem Jahr? k ist die Art, a die Aktion bei „Ja“ ---- */
+const FRAGEN = [
+  ['weg', 'Bist du zur Arbeit gefahren oder hast du zu Hause gearbeitet?', 'Einmal eintragen, die Tage zählt die App.', 'tax-way'],
+  ['auswaerts', 'Warst du für die Arbeit unterwegs, auf einer Schulung oder an der Hochschule?', 'Hin- und Rückweg und Verpflegung zählen.', 'tax-trips'],
+  ['arbeitsmittel', 'Hast du etwas für die Arbeit gekauft, zum Beispiel Laptop, Monitor oder Fachbuch?', '', ''],
+  ['fortbildung', 'Hast du Kurse, Prüfungen oder den Semesterbeitrag selbst bezahlt?', '', ''],
+  ['telefon', 'Nutzt du dein eigenes Handy oder Internet auch für die Arbeit?', '', ''],
+  ['verband', 'Bist du in einer Gewerkschaft oder einem Berufsverband?', '', ''],
+  ['umzug', 'Bist du wegen der Arbeit umgezogen?', '', ''],
+  ['zweit', 'Hast du wegen der Arbeit eine zweite Wohnung?', '', ''],
+  ['haushalt', 'Wohnst du zur Miete und hast eine Nebenkostenabrechnung?', 'Hausmeister, Reinigung und Winterdienst stehen dort als haushaltsnahe Dienste.', ''],
+  ['handwerk', 'Hattest du Handwerker, einen Schornsteinfeger oder eine Heizungswartung?', '', ''],
+  ['spende', 'Hast du gespendet?', '', ''],
+  ['vorsorge', 'Zahlst du eine Haftpflicht, Unfall- oder Berufs\u00adunfähigkeits\u00adversicherung?', '', ''],
+  ['krankheit', 'Hattest du hohe Kosten beim Arzt, für Brille oder Zähne?', '', ''],
+  ['kapital', 'Hattest du Zinsen, Dividenden oder Verkäufe im Depot?', 'Die Zahlen stehen auf der Steuerbescheinigung der Bank.', 'tax-cap']
+];
+/* Offen ist eine Frage nur, wenn die Antwort nicht schon in den Daten steht. */
+function openQs(state, year, r = taxYear(state, year)) {
+  const q = state.tax.years[year]?.q || {}, know = { weg: !!r.days, auswaerts: r.trips.length > 0, kapital: !!(r.K || r.items.kapital) };
+  return FRAGEN.filter(([k]) => q[k] == null && !know[k] && !r.items[k]).map(([k, t, s, a]) => ({ k, t, s: s || TAX[k].hint, a }));
 }
 
 /* ---- Prüfen, was aus einer Sicherung kommt ---- */
@@ -211,9 +240,9 @@ function checkTax(o, fail) {
   for (const t of o.extra) if (!id(t.id) || !validIso(t.date) || !Number.isSafeInteger(t.amount) || typeof t.note !== 'string' || !t.tax?.k || !checkTxTax(t)) fail();
   for (const k of Object.values(o.rules)) if (k !== '' && !Object.hasOwn(TAX, k)) fail();
   for (const t of o.trips) if (!id(t.id) || !validIso(t.date) || typeof t.name !== 'string' || !(Number.isInteger(t.n) && t.n > 0 && t.n < 400) || !num(t.km) || !amt(t.other) || !amt(t.back)) fail();
-  for (const [y, v] of Object.entries(o.years)) if (!/^20\d\d$/.test(y) || ![v.off, v.ill, v.ho, v.office].every(num) || !Object.values(v.pay || {}).every(x => typeof x === 'boolean' || amt(x)) || !Object.values(v.cap || {}).every(x => typeof x === 'boolean' || amt(x)) || !docs(v.docs)) fail();
-  const w = o.way; if (w && (!Object.hasOwn(LAENDER, w.land) || !num(w.km) || !num(w.ho) || !num(w.off) || !Array.isArray(w.days) || !w.days.every(d => d >= 0 && d <= 6) || (w.from && !validIso(w.from)) || (w.until && !validIso(w.until)))) fail();
+  for (const [y, v] of Object.entries(o.years)) if (!/^20\d\d$/.test(y) || ![v.off, v.ill, v.ho, v.office].every(num) || !Object.values(v.pay || {}).every(x => typeof x === 'boolean' || amt(x)) || !Object.values(v.cap || {}).every(x => typeof x === 'boolean' || amt(x)) || !docs(v.docs) || (v.from && !validIso(v.from)) || (v.until && !validIso(v.until)) || !Object.entries(v.q || {}).every(([k, x]) => FRAGEN.some(f => f[0] === k) && (x === 0 || x === 1)) || !Object.values(v.pot || {}).every(x => amt(x) && x >= 0)) fail();
+  for (const w of [o.way, ...Object.values(o.years).map(v => v.way)]) if (w && (!Object.hasOwn(LAENDER, w.land) || !num(w.km) || !num(w.ho) || !num(w.off) || !Array.isArray(w.days) || !w.days.every(d => d >= 0 && d <= 6) || (w.from && !validIso(w.from)) || (w.until && !validIso(w.until)))) fail();
   return o;
 }
 const checkTxTax = t => (!t.tax || ((t.tax.k === '' || Object.hasOwn(TAX, t.tax.k)) && [t.tax.share, t.tax.labor, t.tax.years].every(v => v == null || (Number.isSafeInteger(v) && v >= 0)))) && (!t.docs || (Array.isArray(t.docs) && t.docs.every(d => /^[a-z0-9]+$/i.test(d.id) && typeof d.name === 'string')));
-if (typeof module !== 'undefined') { module.exports = { TAXYEARS, TAX, TAXQ, FLAT, LAENDER, taxParams, guessTax, taxOf, taxAsk, easter, holidays, workDays, wayCost, tripCost, incomeTax, soliOf, ownShare, taxItems, taxYear, checkTax, checkTxTax }; Object.assign(globalThis, module.exports); }
+if (typeof module !== 'undefined') { module.exports = { TAXYEARS, TAX, TAXQ, FLAT, LAENDER, taxParams, guessTax, taxOf, taxAsk, easter, holidays, workDays, wayCost, tripCost, incomeTax, soliOf, ownShare, taxItems, taxYear, wayOf, FRAGEN, openQs, checkTax, checkTxTax }; Object.assign(globalThis, module.exports); }

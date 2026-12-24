@@ -91,3 +91,16 @@ test('Sicherung: alte ohne Steuer geht, kaputte nicht', () => {
   for (const f of [s => { s.assets[0].kind = 'x'; }, s => { s.assets[0].id = '"><img'; }, s => { s.tax.rules.a = 'x'; }, s => { s.tax.way.land = '<b>'; }, s => { s.tx[0].tax = { k: 'boese' }; }, s => { s.tx[0].docs = [{ id: '../', name: 'a' }]; }, s => { s.tax.trips[0].km = '<i>'; }]) { const s = JSON.parse(JSON.stringify(demo)); f(s); a.throws(() => C.checkBackup(s)); }
 });
 const assertSame = (x, y) => a.deepEqual(JSON.parse(JSON.stringify(x)), JSON.parse(JSON.stringify(y)));
+test('Frühere Jahre: Tarif ohne Sprünge, eigene Pauschalen und Fristen', () => {
+  for (const y of [2022, 2023, 2024]) { const p = X.taxParams(y); a.equal(X.incomeTax(p.gf, p), 0); for (const z of [p.gf, p.z2, p.z3, p.z4]) { const d = X.incomeTax(z + 1, p) - X.incomeTax(z, p); a.ok(d >= 0 && d <= 1, `${y} ${z}: ${d}`); } }
+  const p = X.taxParams(2022); a.deepEqual([p.wk, p.saver, p.ho * p.hoDays, p.frei], [120000, 80100, 60000, '2026-12-31']); a.deepEqual([X.taxParams(2023).wk, X.taxParams(2023).saver, X.taxParams(2023).ho * X.taxParams(2023).hoDays], [123000, 100000, 126000]);
+  const s = st({}, { years: { 2022: { pay: { month: false, gross: 4000000, lst: 600000, rv: 372000, kv: 318000, pv: 61000, av: 48000 } } } }), r = X.taxYear(s, 2022); a.equal(r.pension, Math.round(744000 * .94) - 372000); a.ok(r.refund > 0);
+});
+test('Nur einen Teil des Jahres gearbeitet, eigener Arbeitsweg für ein Jahr', () => {
+  const way = { km: 20, car: true, days: [1, 2, 3, 4, 5], ho: 0, off: 0, land: 'BW', from: '', until: '' }, s = st({}, { way, years: { 2026: { from: '2026-09-01' }, 2024: { way: { ...way, km: 5 } } } });
+  const all = X.workDays({ ...s, tax: { ...s.tax, years: {} } }, 2026).all, part = X.workDays(s, 2026).all; a.ok(part > 75 && part < 90 && all > 240, `${part} von ${all}`); a.equal(X.wayOf(s, 2024).km, 5); a.equal(X.wayOf(s, 2025).km, 20);
+});
+test('Kurze Fragen: nur, was nicht schon in den Daten steht', () => {
+  const s = st({ tx: [tx('2026-02-01', -3000, 'Gewerkschaft')] }, { years: { 2026: { q: { spende: 0 } } } }), q = X.openQs(s, 2026).map(x => x.k); a.ok(!q.includes('verband') && !q.includes('spende') && q.includes('weg') && q.includes('umzug')); a.equal(X.openQs(s, 2025).length, X.FRAGEN.length);
+  for (const [k, , , act] of X.FRAGEN) a.ok(act || X.TAX[k], k);
+});

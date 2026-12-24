@@ -8,7 +8,7 @@ function paceOf(state, ym, today) {
   const s = summary(state, ym, today), len = daysBetween(s.from, s.to) + 1, gone = Math.max(0, Math.min(len, daysBetween(s.from, today) + 1)), pot = s.free + s.spent, time = gone / len, used = pot > 0 ? Math.max(0, s.spent / pot) : s.spent > 0 || pot < 0 ? 1 : 0;
   return { s, len, gone, pot, time, used, ahead: Math.round(pot * time) - s.spent };
 }
-/* Feste Zahlungen je Tag des Monats, für die Marken am Zifferblatt und den Kalender. */
+/* Feste Zahlungen je Tag des Monats, für die Marken im Kalender. */
 function daysOf(state, ym, today) {
   const { from, to } = period(ym, startOf(state)), out = [], at = {};
   for (let d = from; d <= to; d = addDays(d, 1)) out.push(at[d] = { date: d, spent: 0, in: 0, tx: [], open: [] });
