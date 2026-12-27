@@ -135,3 +135,80 @@ test('Steuer: Jahreslohn aus Abrechnungen, Sonderzahlung nicht doppelt', () => {
   const y = W.slipYear(s, 2026), t = globalThis.taxYear(s, 2026); a.deepEqual([y.gross, y.lst, y.open, y.all], [2900000 + 250000, 270000 + 21133, 1, true]); a.equal(t.pay.gross, 3150000); a.equal(t.pay.slips.months, 3);
   a.equal(W.slipYear(s, 2025), null); s.tax.years['2026'] = { pay: { month: false, gross: 3100000, lst: 1 } }; a.equal(globalThis.taxYear(s, 2026).pay.gross, 3100000);
 });
+/* ---- Aufbauten aus dem Testlabor (labor/), auf den Kern gekürzt ---- */
+const slipOf = (s, o) => W.readPages([page(s)], '2026-12-28', o)[0];
+/* Statt des Kommas läuft ein Strich durch die Spalte, Lohnart und Prozent stehen daneben. */
+const STRICH = `
+Bezeichnung          Lohnart  Prozent     Betrag  St. SV frei      ab Mon. 9
+AUSBILDUNGSVERG.     135                 1.68400  LL
+BRUTTO               699                 1.72610  *               6.90440
+LOHNSTEUER           710                    4125-                    16500
+ DAVON EB LS         711                     512- Lfd     36,13-
+PFLEGEVERSICHERUNG   735      240           4143- Arbg.   31,07      12428
+KRANKENVERSICHERUNG  740      875          15103- Arbg.  151,03      60412
+RENTENVERSICHERUNG   750      930          16053- Arbg.  160,53      64212
+ARBEITSLOSENVERSICH  770      130           2244- Arbg.   22,44       8976
+NETTO                899                 1.30942  *
+KANTINE/SHOP         881                    3815-
+PARKPLATZ            950                     150-
+SUMME BE-/ABZUEGE    955                    3965- *
+UEBERTR.NACHBERECHG  966                    9640
+UEBERWEISUNG         967                 1.36617  *
+REST-BETRAG          355                                 1080,00
+`;
+test('Abrechnung ohne Kommas: der Strich in der Spalte trennt die Cent', () => {
+  for (const opt of [undefined, { want: 'lohn' }]) { const o = slipOf(STRICH, opt); a.equal(o.kind, 'lohn'); a.deepEqual(pick(o, 'ym', 'gross', 'lst', 'kv', 'rv', 'av', 'pv', 'net', 'out', 'diff'), [null, 172610, 4125, 15103, 16053, 2244, 4143, 130942, 136617, 0]); a.deepEqual(o.after.map(x => x.v), [-3815, -150, 9640]); a.deepEqual(o.miss, []); }
+  /* Der Strich wurde als Ziffer mitgelesen, das Ü als V, eine Ziffer ist verlesen und steht beim Arbeitgeber richtig. */
+  const o = slipOf(STRICH.replace('1.36617', '1.366017').replace('UEBERWEISUNG', 'VEBERWEISUNG').replace('15103-', '15108-')); a.deepEqual(pick(o, 'kv', 'out', 'diff'), [15103, 136617, 0]);
+  /* Zahlen mit Komma bleiben, wie sie sind. */
+  a.deepEqual(W.commaless(L.toLines(page('Konto 12345\nBetrag  12,50\nPLZ 70173'))).map(l => l.t), ['Konto 12345', 'Betrag  12,50', 'PLZ 70173']);
+});
+test('Steht Gehalt auf dem Bild, wird es nie ein Kassenbon', () => {
+  /* Fast alles unleserlich: Die App zeigt, was da ist, und fragt nach dem Rest. */
+  const o = slipOf('Gehaltsabrechnung\nLohnsteuer\nKrankenversicherung\nRentenversicherung    120,00\nSumme  1080,00'); a.equal(o.kind, 'lohn'); a.deepEqual([o.gross, o.out, o.rv], [null, null, 12000]); a.ok(o.miss.includes('gross') && o.miss.includes('lst'));
+  a.equal(slipOf('Bäckerei Muster\nHauptstraße 1, 70173 Stuttgart\nBrot  3,20 A\nBrezel  0,90 A\nSUMME EUR  4,10\nBar EUR  5,00\nRückgeld  0,90\n28.12.2026  09:14').kind, 'bon');
+  a.deepEqual(W.readPages([page('Einkaufszettel\nMilch\nBrot')], T, { want: 'lohn' }), []);
+});
+test('Prozente, Rechengrundlagen und Euro vor dem Betrag stören nicht', () => {
+  const o = slipOf(`
+Entgeltabrechnung Oktober 2026
+Gesamtbrutto                                       3.120,00 €
+Lohnsteuer                                           349,75 €
+Rentenversicherung (9,30 %)                          290,16 €
+Arbeitslosenversicherung (1,30 %)                     40,56 €
+Krankenversicherung (8,75 %)                         273,00 €
+Pflegeversicherung (2,40 %)                           74,88 €
+Nettoverdienst                                     2.091,65 €`); a.deepEqual(pick(o, 'ym', 'lst', 'rv', 'av', 'kv', 'pv', 'diff'), ['2026-10', 34975, 29016, 4056, 27300, 7488, 0]);
+  const b = slipOf(`
+Abrechnung November 2026       Basis      Satz      Betrag
+Bruttolohn                                         2.530,00
+Lohnsteuer                   2.530,00                214,33
+Krankenversicherung          2.530,00     8,75       221,38
+Rentenversicherung           2.530,00     9,30       235,29
+Arbeitslosenversicherung     2.530,00     1,30        32,89
+Pflegeversicherung           2.530,00     2,40        60,72
+Nettolohn                                          1.765,39`); a.deepEqual(pick(b, 'gross', 'lst', 'kv', 'rv', 'av', 'pv', 'diff'), [253000, 21433, 22138, 23529, 3289, 6072, 0]);
+  const e = slipOf('Lohnabrechnung 01.11.2026 - 30.11.2026\nGesamtbrutto     € 2700,00\n./. Lohnsteuer     € 274,08\n./. Rentenversicherung     € 251,10\n./. Arbeitslosenversicherung     € 35,10\n./. Krankenversicherung     € 236,25\n./. Pflegeversicherung     € 64,80\nNettolohn     € 1838,67'); a.deepEqual(pick(e, 'ym', 'gross', 'lst', 'net', 'diff'), ['2026-11', 270000, 27408, 183867, 0]);
+});
+test('Die Gegenprobe findet, was fehlt, und behauptet nichts auf Verdacht', () => {
+  const s = 'Lohnabrechnung November 2026\nBruttolohn  2.850,00\nLohnsteuer  287,41\nKirchensteuer\nKrankenversicherung  249,38\nRentenversicherung  265,05\nArbeitslosenversicherung  37,05\nPflegeversicherung  68,40\nNettolohn  1.919,72';
+  /* 22,99 sind 8 % der Lohnsteuer. */
+  a.deepEqual(pick(slipOf(s), 'kist', 'diff'), [2299, 0]);
+  /* Eine einzelne Lücke wird ausgerechnet und als berechnet gemeldet. */
+  const k = slipOf(s.replace('Kirchensteuer\n', '').replace('  249,38', '').replace('1.919,72', '1.942,71')); a.deepEqual(pick(k, 'kv', 'calc', 'diff'), [24938, 'kv', 0]);
+  /* Zwei Lücken bleiben Lücken. */
+  const z = slipOf(s.replace('  249,38', '').replace('  287,41', '')); a.ok(z.diff > 0); a.deepEqual(z.miss.sort(), ['kist', 'kv', 'lst']);
+  a.ok(W.slipScore(slipOf(s)) > W.slipScore(k) && W.slipScore(k) > W.slipScore(z));
+});
+test('Mehrere Lesedurchgänge desselben Blatts ergänzen sich', () => {
+  const head = 'Lohnabrechnung November 2026\nBruttolohn  2.700,00\n', x = page(head + 'Lohnsteuer  274,08\nRentenversicherung\nKrankenversicherung  236,25\nNettolohn'), y = page(head + 'Lohnsteuer\nRentenversicherung  251,10\nArbeitslosenversicherung  35,10\nPflegeversicherung  64,80\nNettolohn  1.838,67');
+  const o = W.readPages([x, y], '2026-12-28', { want: 'lohn', same: true }); a.equal(o.length, 1); a.deepEqual(pick(o[0], 'lst', 'rv', 'av', 'kv', 'pv', 'net', 'diff'), [27408, 25110, 3510, 23625, 6480, 183867, 0]);
+});
+test('Unglaubwürdige Auszahlung und verschriebener Monat', () => {
+  const s = 'Lohnabrechnung Oktot,er 2026\nBruttolohn  2.700,00\nLohnsteuer  274,08\nRentenversicherung  251,10\nArbeitslosenversicherung  35,10\nKrankenversicherung  236,25\nPflegeversicherung  64,80\nNettolohn  1.838,67\nVWL  40,00-\nAuszahlungsbetrag  ';
+  a.deepEqual(pick(slipOf(s + '1.798,67'), 'ym', 'out', 'open'), ['2026-10', 179867, undefined]);
+  /* Verlesen: lieber nachfragen als 7.798,67 buchen. Ohne Punkt und Komma zählt, was zum Abzug passt. */
+  a.deepEqual(pick(slipOf(s + '7.798,67'), 'out', 'open'), [183867, true]); a.equal(slipOf(s + '\n179867').out, 179867); a.deepEqual(pick(slipOf(s + '\n171867'), 'out', 'open'), [183867, true]);
+  /* Eine Erstattung über dem Brutto ist möglich, wenn sie dasteht. */
+  a.equal(slipOf(s.replace('VWL  40,00-', 'Erstattung Umzug  1.200,00') + '3.038,67').out, 303867);
+});

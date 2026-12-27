@@ -99,7 +99,7 @@ function homeHints() {
   });
   l.push(...bonusHints(h));
   for (const x of taxHints()) l.push(h(x.id, tile(x.k), x.t, `<button class="do" data-a="${x.a}">${x.b}</button>`));
-  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Neu: Gewohntes mit einem Tipp eintragen und Käufe vorher durchrechnen.', '<button class="do" data-a="news">Ansehen</button>'));
+  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Neu: Deine Gehaltsabrechnung liest du jetzt direkt beim Eintragen ein.', '<button class="do" data-a="news">Ansehen</button>'));
   const pay = payRec(S); if (pay && S.settings.payday === null && typeof startOf(S) === 'number') l.push(h('zahltag', tile('gehalt'), `Dein Gehalt kommt am ${pay.day}. Soll dein Monat dann beginnen? „Noch frei“ reicht so genau bis zum nächsten Gehalt.`, '<button class="do" data-a="payday">Ja, umstellen</button>'));
   const st = S.settings, old = staleAssets(S, today()), oid = 'werte:' + today().slice(0, 7);
   if (old.length && !S.dismissed[oid]) l.push(h(oid, tile('wealth'), `${old.length === 1 ? `Der Wert von <b>${esc(old[0].name)}</b> ist` : `<b>${old.length} Werte</b> in deinem Vermögen sind`} älter als einen Monat.`, '<button class="do" data-a="asset-all">Aktualisieren</button>'));

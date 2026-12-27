@@ -33,7 +33,7 @@ const straighten = (items, f) => { const m = items.reduce((a, i) => a + i.x, 0) 
 /* Typische Lesefehler bei Fotos: Lücken in Beträgen und Daten, O statt 0, l statt 1. */
 function ocrFix(items) {
   const out = []; for (const i of items) {
-    let s = i.s.replace(/[—–−]/g, '-').replace(/[|“”„"‚‘’`~_]+/g, ''); if (/\d/.test(s) && /^[\dOoIl.,+\-€SH]+$/.test(s)) s = s.replace(/[Oo]/g, '0').replace(/[Il]/g, '1'); s = s.replace(/^(\d{1,3}(?:[.,]\d{3})*)[.](\d{2})([-+SH]?)$/, (m, a, b, c) => /^\d{1,2}$/.test(a) && +b <= 12 && +a <= 31 && b[0] !== '0' ? m : a + ',' + b + c); s = s.replace(/^(\d{2})[.,](\d{2}),$/, (m, d, n) => +d <= 31 && +n <= 12 && +n ? `${d}.${n}.` : m); if (!s.trim()) continue;
+    let s = i.s.replace(/ıi|iı/g, 'i').replace(/ı/g, 'i').replace(/[—–−]/g, '-').replace(/[|“”„"‚‘’`~_]+/g, ''); if (/\d/.test(s) && /^[\dOoIl.,+\-€SH]+$/.test(s)) s = s.replace(/[Oo]/g, '0').replace(/[Il]/g, '1'); s = s.replace(/^(\d{1,3}(?:[.,]\d{3})*)[.](\d{2})([-+SH]?)$/, (m, a, b, c) => /^\d{1,2}$/.test(a) && +b <= 12 && +a <= 31 && b[0] !== '0' ? m : a + ',' + b + c); s = s.replace(/^(\d{2})[.,](\d{2}),$/, (m, d, n) => +d <= 31 && +n <= 12 && +n ? `${d}.${n}.` : m); if (!s.trim()) continue;
     const p = out.at(-1), g = p ? i.x - p.x2 : 1e9;
     if (p && Math.abs(p.y - i.y) < .5 * i.h && g < .9 * i.h && ((/^[-+]?[\d.]+,$/.test(p.s) && /^\d{2}[-+]?$/.test(s)) || (/^[-+]?\d[\d.]*$/.test(p.s) && /^,\d{2}[-+]?$/.test(s)) || (/^\d{1,2}\.$/.test(p.s) && /^\d{1,2}\.(\d{2,4})?$/.test(s)) || (/^\d{1,2}\.\d{1,2}\.$/.test(p.s) && /^20\d\d$/.test(s)) || (/^[-+]?\d{1,3}\.$/.test(p.s) && /^\d{3},\d{2}[-+]?$/.test(s)))) { p.s += s; p.x2 = i.x2; continue; }
     out.push({ ...i, s });
@@ -286,4 +286,4 @@ function applyRows(state, o, rows, now = Date.now(), drop = null, acc = null) {
   if (state.check && o.to > state.check.done) state.check.done = o.to;
   return n;
 }
-if (typeof module !== 'undefined') { module.exports = { guessOf, START, tiltOf, straighten, ocrFix, toLines, moneys, dates, readStatement, readCsv, cells, num, decode, tidy, whoOf, matchRows, applyRows, importCat, at, near, full, MONRE, MON, BRANDS, SALARY }; Object.assign(globalThis, module.exports); }
+if (typeof module !== 'undefined') { module.exports = { med, guessOf, START, tiltOf, straighten, ocrFix, toLines, moneys, dates, readStatement, readCsv, cells, num, decode, tidy, whoOf, matchRows, applyRows, importCat, at, near, full, MONRE, MON, BRANDS, SALARY }; Object.assign(globalThis, module.exports); }

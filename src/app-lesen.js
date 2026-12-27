@@ -1,17 +1,19 @@
 /* Oberfläche zum Einlesen: Kontoauszug, Gehaltsabrechnung, Lohnsteuerbescheinigung. Gelesen wird in lesen.js, lohn.js und scan.js. */
 let SC = null;
 const SLIPDOC = 'Gehaltsabrechnungen', nTx = n => n === 1 ? '1 Buchung' : `${n} Buchungen`;
-const pickScan = () => { if (S.settings.demo && !PREVIEW) return toast('Das sind Beispieldaten. Tippe oben auf „Selbst starten“, dann kannst du einlesen.'); hold(); $('#scan').click(); };
+/* want: was erwartet wird. „lohn“, wenn der Knopf ausdrücklich eine Gehaltsabrechnung verlangt. */
+let WANT = null;
+const pickScan = want => { WANT = want || null; if (S.settings.demo && !PREVIEW) return toast('Das sind Beispieldaten. Tippe oben auf „Selbst starten“, dann kannst du einlesen.'); hold(); $('#scan').click(); };
 const scanLink = t => `<button type="button" class="link" data-a="scan">${ic('cam')}<span>${t}</span></button>`;
 const dSpan = (a, b) => a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}. bis ${dLong(b)}` : `${a.slice(0, 4) === b.slice(0, 4) ? df({ day: 'numeric', month: 'long' })(a) : dLong(a)} bis ${dLong(b)}`;
 
 /* ---- Lesen ---- */
 function scanSay(t, f) { const b = $('#scanBar'); if (!b) return; $('#scanT').textContent = t; b.style.width = Math.round(Math.max(.04, f) * 100) + '%'; }
 async function scanFiles(files) {
-  UI.ck = null; F = null; const me = SC = { files, items: [], bad: [], n: files.length, at: 0 };
+  UI.ck = null; F = null; const me = SC = { want: WANT, files, items: [], bad: [], n: files.length, at: 0 };
   sheet('Einlesen', '<div class="scan" role="status"><p id="scanT">Datei wird geöffnet</p><div class="sbar"><i id="scanBar" style="width:4%"></i></div><p class="sub">Alles passiert auf diesem Gerät. Fotos brauchen ein paar Sekunden je Seite.</p></div>');
   for (const f of files) {
-    try { for (const o of await readFile(f, today(), { say: (p, n, x) => SC === me && scanSay(n > 1 ? `Seite ${p} von ${n}` : 'Text wird erkannt', (p - 1 + x) / n) })) me.items.push({ o, f }); }
+    try { for (const o of await readFile(f, today(), { want: me.want, say: (p, n, x) => SC === me && scanSay(n > 1 ? `Seite ${p} von ${n}` : p > 1 ? 'Schaut noch einmal genauer hin' : 'Text wird erkannt', n > 1 ? (p - 1 + x) / n : x) })) me.items.push({ o, f }); }
     catch (e) { me.bad.push({ f, why: ['lib', 'passwort', 'art', 'leer', 'unscharf'].includes(e.message) ? e.message : 'art' }); }
     if (SC !== me) return endOcr();
   }
@@ -23,6 +25,7 @@ const WHY = {
   lib: ['Kein Netz', 'Das Lesewerkzeug lädt die App beim ersten Mal nach. Verbinde dich kurz mit dem Internet und wähle die Datei noch einmal.'],
   art: ['Datei nicht lesbar', 'Es gehen PDF, CSV und Fotos. Vielleicht ist die Datei beschädigt.'],
   leer: ['Nichts erkannt', 'Die App versteht Kontoauszüge, Gehaltsabrechnungen, Lohnsteuerbescheinigungen, Wertpapierabrechnungen und Kassenbons. Bei Kontoauszügen klappt die CSV-Datei aus dem Online-Banking oft besser als das PDF.'],
+  lohn: ['Abrechnung nicht erkannt', 'Auf dem Bild war keine Gehaltsabrechnung zu lesen. Fotografiere sie gerade von oben, bei hellem Licht und so nah, dass das Blatt das Bild füllt. Am genauesten ist das PDF.'],
   unscharf: ['Text nicht erkannt', 'Fotografiere gerade von oben, bei hellem Licht, sodass das Blatt das Bild füllt. Ein PDF ist immer genauer.']
 };
 function scanNext() {
@@ -31,7 +34,8 @@ function scanNext() {
   const it = me.items[me.at]; if (it) { me.at++; me.cur = it; return real(() => ({ konto: stmtSheet, lohn: slipSheet, bescheinigung: certSheet, trade: tradeScan, bon: bonSheet })[it.o.kind](it.o)); }
   const b = me.bad.shift(); if (!b) { SC = null; return close(); }
   if (b.why === 'passwort') { me.cur = b; F = { scan: 1 }; return sheet('Passwort der Datei', `<form id="scanPw" class="f"><p class="sub">${esc(b.f.name)} ist geschützt. Das Passwort kennt nur, wer dir die Datei geschickt hat, etwa dein Arbeitgeber. Die App merkt es sich nicht.</p><label><span>Passwort</span><input name="pw" type="password" autocomplete="off"></label>${ERR}<button class="btn">Öffnen</button></form>`); }
-  sheet(WHY[b.why][0], `<p>${PREVIEW && b.why === 'lib' ? 'In dieser Vorschau gehen nur CSV-Dateien. PDF und Fotos liest die App auf deinem iPhone.' : WHY[b.why][1]}</p><p class="sub">${esc(b.f.name)}</p><button class="btn" data-a="scan">Andere Datei wählen</button>${me.bad.length ? '<button class="btn sec" data-a="scan-skip">Weiter</button>' : ''}`);
+  if (me.want === 'lohn' && ['leer', 'unscharf'].includes(b.why)) b.why = 'lohn'; const again = me.want ? `data-v="${me.want}"` : '';
+  sheet(WHY[b.why][0], `<p>${PREVIEW && b.why === 'lib' ? 'In dieser Vorschau gehen nur CSV-Dateien. PDF und Fotos liest die App auf deinem iPhone.' : WHY[b.why][1]}</p><p class="sub">${esc(b.f.name)}</p><button class="btn" data-a="scan" ${again}>Andere Datei wählen</button>${me.want === 'lohn' ? '<button class="btn sec" data-a="slip-new">Von Hand eintragen</button>' : ''}${me.bad.length ? '<button class="btn sec" data-a="scan-skip">Weiter</button>' : ''}`);
 }
 const headOf = () => SC.n > 1 ? `<p class="sub">${SC.at} von ${SC.n}</p>` : '';
 const checkLine = (ok, t) => `<p class="prf ${ok === null ? '' : ok ? 'ok' : 'no'}">${ic(ok ? 'check' : 'eye')}<span>${t}</span></p>`;
@@ -72,12 +76,17 @@ function stmtSave() {
 
 /* ---- Gehaltsabrechnung ---- */
 const SLIPF = [['gross', 'Brutto'], ['lst', 'Lohnsteuer'], ['kist', 'Kirchensteuer'], ['soli', 'Solidaritätszuschlag'], ['kv', 'Krankenkasse'], ['rv', 'Rente'], ['av', 'Arbeitslosigkeit'], ['pv', 'Pflege'], ['net', 'Netto']];
+/* Kein Monat auf dem Bild: ab dem 15. der laufende, davor der vorige. Ist der schon eingelesen, der letzte freie davor. */
+function slipGuess() { let k = today().slice(8) >= '15' ? today().slice(0, 7) : shiftMonth(today().slice(0, 7), -1); for (let i = 0; i < 6 && S.pays[k]; i++) k = shiftMonth(k, -1); return k; }
+const SLIPN = Object.fromEntries([...SLIPF, ['out', 'Auszahlung']]);
+/* Was die App nicht sicher weiß, sagt sie, statt es still einzusetzen. */
+const slipAsk = o => [!o.hand && !o.ym ? 'Der Monat steht nicht auf dem Bild. Stimmt er so?' : '', o.miss?.length && !o.hand ? `Nicht lesbar: ${o.miss.map(k => SLIPN[k]).join(', ')}. Trag das bitte nach.` : '', o.open ? 'Die Auszahlung war nicht lesbar, hier steht dein Netto. Vergleiche sie mit dem Blatt.' : '', o.calc ? `${SLIPN[o.calc]} war nicht lesbar. ${eur(o[o.calc])} ergeben sich aus den übrigen Beträgen.` : ''].filter(Boolean).map(t => checkLine(null, t)).join('');
 function slipSheet(o) {
-  F = { scan: 1, on: o.extra.map(() => true) }; const last = !o.ym || !Object.keys(S.pays).some(k => k > o.ym), p = o.ym ? slipPlan(S, o, today()) : null, m0 = o.ym || shiftMonth(today().slice(0, 7), -1), months = Array.from({ length: 30 }, (_, i) => shiftMonth(today().slice(0, 7), 1 - i)); if (!months.includes(m0)) months.push(m0);
-  sheet('Gehaltsabrechnung', `<form id="slipF" class="f">${headOf()}<div id="slipP"></div>
+  F = { scan: 1, on: o.extra.map(() => true) }; const last = !o.ym || !Object.keys(S.pays).some(k => k > o.ym), p = o.ym && o.gross && o.out ? slipPlan(S, o, today()) : null, m0 = o.ym || slipGuess(), months = Array.from({ length: 30 }, (_, i) => shiftMonth(today().slice(0, 7), 1 - i)); if (!months.includes(m0)) months.push(m0);
+  sheet('Gehaltsabrechnung', `<form id="slipF" class="f">${headOf()}<div id="slipP"></div>${slipAsk(o)}
   <div class="two"><label><span>Monat</span><select name="ym">${months.map(k => `<option value="${k}" ${k === m0 ? 'selected' : ''}>${df({ month: 'short', year: 'numeric' })(k + '-15')}</option>`).join('')}</select></label>${moneyIn('out', 'Auszahlung in €', o.out)}</div>
   ${o.extra.length ? `<section><h2>Darin enthalten</h2><ul class="list">${o.extra.map((x, i) => `<li class="imp"><input type="checkbox" class="on" data-x="${i}" checked aria-label="${esc(x.name)}"><div class="m"><b>${esc(x.name)}</b><small>${BTAX[x.tax]}</small></div><span class="a">${eur(x.v)}${x.tax === 'lohn' ? '<small>brutto</small>' : ''}</span></li>`).join('')}</ul></section>` : ''}
-  <details ${o.diff || o.hand ? 'open' : ''}><summary>Brutto und Abzüge</summary>${Array.from({ length: 5 }, (_, i) => `<div class="two">${SLIPF.slice(i * 2, i * 2 + 2).map(([k, t]) => moneyIn(k, t, o[k], 'keine')).join('')}</div>`).join('')}</details>
+  <details ${o.diff || o.hand || o.calc || o.miss?.length || o.diff === null ? 'open' : ''}><summary>Brutto und Abzüge</summary>${Array.from({ length: 5 }, (_, i) => `<div class="two">${SLIPF.slice(i * 2, i * 2 + 2).map(([k, t]) => moneyIn(k, t, o[k], 'keine')).join('')}</div>`).join('')}${o.after?.length ? `<p class="sub">Danach noch: ${o.after.map(x => `${esc(x.name)} ${eur(x.v)}`).join(', ')}.</p>` : ''}</details>
   <label class="chk gap"><input type="checkbox" name="book" checked><span class="t">Als Einnahme eintragen</span></label><label id="slipD"><span>Kommt an am</span><input name="date" type="date" value="${p?.date || onDay(m0, 28)}"></label><p class="calc" id="slipOut"></p>
   ${p?.rec && last ? `<label class="chk" id="slipR"><input type="checkbox" name="rec" ${p.parts.length ? '' : 'checked'}><span class="t"></span></label>` : ''}${o.hand ? '' : '<label class="chk"><input type="checkbox" name="keep" checked><span class="t">Datei bei den Steuerunterlagen aufheben</span></label>'}
   ${ERR}<button class="btn">${o.hand ? 'Speichern' : 'Übernehmen'}</button></form>`);
@@ -91,7 +100,7 @@ function slipRead() {
   s.diff = s.gross && s.net ? s.gross - DUTY.reduce((a, k) => a + (s[k] || 0), 0) - s.net : null; return { s, bad };
 }
 function slipSync() {
-  const f = $('#slipF'), { s, bad } = slipRead(), ok = !bad && s.gross && s.out; if (!ok) { $('#slipOut').hidden = true; return; }
+  const f = $('#slipF'), { s, bad } = slipRead(), ok = !bad && s.gross && s.out; if (!ok) { $('#slipOut').hidden = true; $('#slipP').innerHTML = ''; return; }
   $('#slipP').innerHTML = s.diff === 0 ? checkLine(true, 'Geprüft: Brutto minus Abzüge ergibt genau das Netto.') : checkLine(false, s.diff === null ? 'Vergleiche die Beträge mit deiner Abrechnung.' : `Brutto minus Abzüge passt nicht zum Netto, der Unterschied sind ${eur(Math.abs(s.diff))}. Vergleiche die Beträge mit deiner Abrechnung.`);
   const p = slipPlan(S, s, today()), l = [[p.tx?.note || p.rec?.name || 'Gehalt', p.base], ...p.parts.map(x => [x.name, x.amount])]; $('#slipD').hidden = !!p.tx || !f.book.checked; if (!F.dated) f.date.value = p.date;
   $('#slipOut').hidden = !f.book.checked; $('#slipOut').innerHTML = S.pays[s.ym]?.out === s.out && S.tx.some(t => t.slip === s.ym) ? 'Diese Abrechnung ist schon eingelesen. Noch einmal übernehmen bucht nichts doppelt.' : p.tx && l.length === 1 && p.tx.amount === p.base ? `Dein Gehalt vom ${dShort(p.tx.date)} steht schon mit ${eur(p.base)} drin.` : `${p.tx ? `Deine Buchung vom ${dShort(p.tx.date)} bekommt den genauen Betrag` : 'Wird eingetragen'}: ${l.map(([n, v]) => `${esc(n)} <b>${eur(v)}</b>`).join(', ')}.${p.parts.some(x => x.tax === 'lohn') ? ' Das Netto der Sonderzahlung ist aus deinem normalen Gehalt abgeleitet.' : ''}`;
@@ -102,9 +111,10 @@ async function keepFile(name, y) {
 }
 const addDoc = d => { if (d) { const o = Y(d.y); (o.docs ||= []).push({ id: d.id, name: d.name }); } };
 async function slipSave(f) {
-  const { s, bad } = slipRead(), date = f.date.value; if (bad || !s.gross || !s.out) return showErr(f, 'Prüfe die Beträge, zum Beispiel 3.750 oder 454,20.'); if (f.book.checked && !validIso(date)) return showErr(f, 'Wähle ein Datum.');
+  const { s, bad } = slipRead(), date = f.date.value; if (bad || !s.gross || !s.out) return showErr(f, bad ? 'Prüfe die Beträge, zum Beispiel 3.750 oder 454,20.' : `Trag noch ${!s.gross ? 'das Brutto' : 'die Auszahlung'} ein.`); if (f.book.checked && !validIso(date)) return showErr(f, 'Wähle ein Datum.');
   const o = { book: f.book.checked, rec: f.rec?.checked, date: F.dated ? date : null }, had = !!S.pays[s.ym], y = +s.ym.slice(0, 4), keep = !!f.keep?.checked, d = keep && !had ? await keepFile(SLIPDOC, y) : null, lost = keep && !had && !d; if (!SC) return; UI.py = y;
-  change(`Abrechnung ${mName(s.ym)} übernommen${lost && !PREVIEW ? ', die Datei ließ sich nicht speichern' : ''}`, () => { applySlip(S, s, o, today()); addDoc(d); }); scanNext();
+  const pay = o.book && slipPlan(S, s, today()).base;
+  change(`${pay ? `Gehalt ${eur(pay)} für ${mName(s.ym)} eingetragen` : `Abrechnung ${mName(s.ym)} übernommen`}${lost && !PREVIEW ? ', die Datei ließ sich nicht speichern' : ''}`, () => { applySlip(S, s, o, today()); addDoc(d); }); scanNext();
 }
 /* ---- Lohnsteuerbescheinigung ---- */
 function certSheet(o) {
@@ -126,16 +136,16 @@ function bonSheet(o) {
 async function bonDoc(f) { try { const d = await shrink(f), id = uid(); if (!DOCTYPES.includes(d.type)) return null; await docs.put(id, d); return { id, name: 'Kassenbon' }; } catch { return null; } }
 
 /* ---- An anderen Stellen ---- */
-const slipList = y => { const l = Object.keys(S.pays).filter(k => k.slice(0, 4) === String(y)).sort(); return `<section class="slips"><button type="button" class="btn sec" data-a="scan">Gehaltsabrechnung einlesen</button>${l.length ? `<ul class="list">${l.map(k => `<li class="pair"><span class="m"><b>${mName(k)}</b><small>${eur(S.pays[k].gross)} brutto, ${eur(S.pays[k].out)} ausgezahlt</small></span><button type="button" class="link" data-a="slip-del" data-v="${k}">Entfernen</button></li>`).join('')}</ul><p class="sub">Damit rechnet die App. Fehlende Monate zählen wie der letzte normale Monat.</p>` : ''}</section>`; };
+const slipList = y => { const l = Object.keys(S.pays).filter(k => k.slice(0, 4) === String(y)).sort(); return `<section class="slips"><button type="button" class="btn sec" data-a="scan" data-v="lohn">Gehaltsabrechnung einlesen</button>${l.length ? `<ul class="list">${l.map(k => `<li class="pair"><span class="m"><b>${mName(k)}</b><small>${eur(S.pays[k].gross)} brutto, ${eur(S.pays[k].out)} ausgezahlt</small></span><button type="button" class="link" data-a="slip-del" data-v="${k}">Entfernen</button></li>`).join('')}</ul><p class="sub">Damit rechnet die App. Fehlende Monate zählen wie der letzte normale Monat.</p>` : ''}</section>`; };
 const scanSettings = () => `<p class="sub">Die App erkennt selbst, was es ist. Gelesen wird auf diesem Gerät, keine Datei verlässt es.</p><ul class="news"><li><b>Kontoauszug</b> als CSV, PDF oder Foto</li><li><b>Gehaltsabrechnung</b> und Lohnsteuerbescheinigung</li><li><b>Wertpapierabrechnung</b>, also Kauf, Verkauf oder Dividende</li><li><b>Kassenbon</b> als Foto</li></ul><button class="btn" data-a="scan">Datei oder Foto wählen</button>
   <section><h2>Mehrere eintragen</h2><p class="sub">Eine Zeile je Zahlung, zum Beispiel aus deinen Notizen.</p><button class="btn sec" data-a="lines">Zeilen einfügen</button></section>
   <details><summary>So kommst du an die Dateien</summary><ol><li>Öffne deine Banking-App oder das Online-Banking und lade den <b>Kontoauszug als PDF</b> oder die <b>Umsätze als CSV</b>.</li><li>Tippe auf <b>Teilen</b> und dann auf <b>In Dateien sichern</b>.</li><li>Komm hierher zurück, tippe auf <b>Datei oder Foto wählen</b> und nimm die Datei. Mehrere auf einmal gehen auch.</li></ol><p class="sub">Kontoauszüge hebt die App nicht auf, Lohnunterlagen nur, wenn du es willst.</p></details>`;
 
-const A_LESEN = { scan: () => pickScan(), 'scan-skip': () => scanNext(),
+const A_LESEN = { scan: v => pickScan(v), 'scan-skip': () => scanNext(),
   'bon-att': async v => { const d = F.docs?.find(x => x.name === 'Kassenbon') || await bonDoc(SC.cur.f); if (!d) return toast('Das Foto ließ sich nicht speichern.'); close(); change('Foto angehängt', () => { const t = S.tx.find(t => t.id === v); if (t) t.docs = [...(t.docs || []), d]; }); scanNext(); }, 'slip-del': k => { close(); change('Abrechnung entfernt, die Buchungen bleiben', () => { delete S.pays[k]; }); } };
 const SUB_LESEN = {
   stmtF: () => stmtSave(), slipF: f => slipSave(f), certF: f => certSave(f),
-  scanPw: async f => { const b = SC.cur, me = SC; $('.btn', f).disabled = true; try { for (const o of await readFile(b.f, today(), { password: f.pw.value })) me.items.push({ o, f: b.f }); me.n = me.items.length; endOcr(); if (SC === me) scanNext(); } catch (e) { if (SC !== me) return; if (e.message === 'passwort') { $('.btn', f).disabled = false; showErr(f, 'Das Passwort passt nicht.'); } else { me.bad.unshift({ f: b.f, why: WHY[e.message] ? e.message : 'art' }); scanNext(); } } }
+  scanPw: async f => { const b = SC.cur, me = SC; $('.btn', f).disabled = true; try { for (const o of await readFile(b.f, today(), { want: me.want, password: f.pw.value })) me.items.push({ o, f: b.f }); me.n = me.items.length; endOcr(); if (SC === me) scanNext(); } catch (e) { if (SC !== me) return; if (e.message === 'passwort') { $('.btn', f).disabled = false; showErr(f, 'Das Passwort passt nicht.'); } else { me.bad.unshift({ f: b.f, why: WHY[e.message] ? e.message : 'art' }); scanNext(); } } }
 };
 /* Eingaben in den Blättern. true heißt: erledigt. */
 function lesenInput(t) {

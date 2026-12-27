@@ -11,9 +11,9 @@ function entry(o) {
   sheet({ new: F.goal ? 'Einzahlen' : 'Eintragen', extra: 'Nur für die Steuer', tx: 'Buchung', rec: e ? 'Fixkosten ändern' : 'Fixkosten anlegen' }[F.mode], `<form id="entry" class="f" novalidate>
   ${F.lead ? `<div class="calc">${F.lead}</div>` : ''}${extra ? '<p class="sub">Zählt für die Steuer, aber nicht als Ausgabe in deinem Monat.</p>' : ''}
   <label class="bigamt"><input class="amt" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Betrag in Euro" value="${F.amount ? plain(F.amount) : ''}"><span aria-hidden="true">€</span></label>
-  ${F.goal || extra || rec ? '' : '<p class="eff" id="eff" aria-live="polite"></p>'}${F.quick ? '<div class="chips" id="sug" hidden></div>' : ''}
+  ${F.goal || extra || rec ? '' : '<p class="eff" id="eff" aria-live="polite"></p>'}${F.quick ? '<div class="chips" id="sug" hidden></div>' : ''}${payScan()}
   ${F.goal || extra ? '' : `<label id="catLab">Kategorie</label><input type="hidden" name="cat" value="${cat0}"><div class="cats" id="cats" role="group" aria-labelledby="catLab"></div><div id="catNew"></div>`}
-  <label><span>${rec ? 'Name' : 'Wofür'}</span><input name="note" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="80" value="${esc(F.note)}" ${F.quick ? 'placeholder="Rewe, oder „12 Rewe und 4 Bäcker“"' : ''}></label><p class="sub" id="qHint" hidden></p><div id="multiL"></div>
+  <label><span>${rec ? 'Name' : 'Wofür'}</span><input name="note" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="80" value="${esc(F.note)}" ${F.quick ? `placeholder="${noteHint()}"` : ''}></label><p class="sub" id="qHint" hidden></p><div id="multiL"></div>
   <div class="${F.goal || r || extra ? '' : 'two'}"><label><span>${rec ? 'Nächste Zahlung' : 'Datum'}</span><input name="date" type="date" value="${F.date}"></label>${F.goal || r || extra ? '' : `<label><span>Wie oft</span><select name="freq">${rec ? '' : '<option value="">einmal</option>'}${Object.entries(FREQ).map(([k, t]) => `<option value="${k}" ${k === F.freq ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}</div>
   ${accField()}
   ${rec ? `<div id="extInc">${wdField()}</div>${e && !e.until ? `<details ${e.once ? 'open' : ''}><summary>Nur beim nächsten Mal anders</summary>${moneyIn('once', 'Einmaliger Betrag in €', e.once && Math.abs(e.once.a), 'wie immer')}<p class="sub gap">Gilt nur für die nächste Zahlung. Danach läuft es mit dem normalen Betrag weiter.</p></details>` : ''}<details id="ext" ${e?.end ? 'open' : ''}><summary>Laufzeit und Kündigung</summary><div class="two"><label><span>Laufzeit bis</span><input name="end" type="date" value="${e?.end || ''}"></label><label><span>Kündigungsfrist</span><select name="notice">${[0, 1, 2, 3, 6].map(m => `<option value="${m}" ${m === (e?.notice ?? 1) ? 'selected' : ''}>${m ? m + (m === 1 ? ' Monat' : ' Monate') : 'keine'}</option>`).join('')}</select></label></div>
@@ -25,6 +25,9 @@ function entry(o) {
   drawCats(); if (F.quick) { suggest(''); $('#entry').amount.focus(); }
   extToggle(); taxSync(); drawDocs(); effect();
 }
+const noteHint = () => F.inc ? 'z. B. Gehalt' : 'Rewe, oder „12 Rewe und 4 Bäcker“';
+/* Gehalt muss niemand abtippen: Bei Einnahmen steht der Scanner gleich unter dem Betrag, auch bei einem Gehalt, das noch keine Abrechnung hat. */
+const payScan = () => F.quick || (F.mode === 'tx' && F.obj.cat === 'gehalt' && !F.obj.slip && !F.obj.bonus) ? `<button type="button" class="act ruhig" id="payScan" data-a="scan" data-v="lohn" ${F.inc ? '' : 'hidden'}>${ic('up')}<span><b>Gehaltsabrechnung einlesen</b><small>PDF oder Foto, bleibt auf diesem Gerät</small></span></button>` : '';
 /* Selteneres, eingeklappt. Der Titel sagt, was darin schon eingetragen ist. */
 function moreFields() {
   const e = F.obj, tx = ['new', 'tx'].includes(F.mode), open = F.tax || (F.mode === 'tx' && (e.lent || e.sp || F.ref)), l = e?.lent, part = e?.sp ? S.tx.filter(t => t.sp === e.sp) : [];
@@ -34,7 +37,7 @@ function moreFields() {
   <details ${l ? 'open' : ''}><summary>Für andere ausgelegt</summary>${l?.got ? `<p class="sub">${eur(l.v)} von ${esc(l.who)} sind seit ${dShort(l.got)} zurück.</p>` : ''}<div class="two">${moneyIn('lentV', 'Bekomme ich zurück in €', l?.v, 'nichts')}<label><span>Von wem</span><input name="lentW" maxlength="40" autocomplete="off" value="${esc(l?.who)}" placeholder="z. B. Lea" list="lentL"></label></div><datalist id="lentL">${[...new Set(S.tx.filter(t => t.lent).map(t => t.lent.who))].slice(-8).map(n => `<option value="${esc(n)}">`).join('')}</datalist><p class="sub gap">Der Betrag steht auf der Übersicht, bis er zurück ist. Erst dann zählt er wieder als frei.</p></details>
   <label class="chk"><input type="checkbox" name="ref" ${F.ref ? 'checked' : ''}><span class="t">Das ist eine Rückzahlung, zum Beispiel für eine Retoure</span></label></div>${taxFields()}</details>`;
 }
-const extToggle = () => { const x = $('#ext'); if (x) { x.hidden = F.inc; $('#extInc').hidden = !F.inc; } if ($('#moreOut')) $('#moreOut').hidden = F.inc; };
+const extToggle = () => { const x = $('#ext'); if (x) { x.hidden = F.inc; $('#extInc').hidden = !F.inc; } if ($('#moreOut')) $('#moreOut').hidden = F.inc; if ($('#payScan')) $('#payScan').hidden = !F.inc; if (F.quick) $('#entry').note.placeholder = noteHint(); };
 
 /* ---- Kategorien als Kacheln ---- */
 /* Die acht, die du am häufigsten benutzt. Die Reihenfolge bleibt fest, solange das Blatt offen ist. */

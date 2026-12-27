@@ -64,9 +64,23 @@ Kontoauszug als CSV oder PDF, Gehaltsabrechnung, Lohnsteuerbescheinigung und Wer
 - Die CSP erlaubt dafür `'self'`, `'wasm-unsafe-eval'` und Worker aus `blob:`. `connect-src 'none'` gilt weiter, auch für die Bibliotheken.
 - Zeilen entstehen aus den Positionen der Textstücke (`toLines`), nicht aus festen Vorlagen je Bank. Schiefe Fotos werden vorher gerade gerechnet (`tiltOf`, `straighten`).
 - Gegenprobe Kontoauszug: Anfangsstand plus Buchungen gleich Endstand. Nur wenn sie aufgeht oder keine Kontostände dabei sind, übernimmt die App den Kontostand. Gegenprobe Lohn: Brutto minus Abzüge gleich Netto.
+- Gehaltsabrechnung: Zuerst zählt die Beschriftung (`SLIP`), dann die Rechnung. Geht Brutto minus Abzüge nicht im Netto auf, sucht `balance` unter allen Beträgen auf dem Blatt die Zuordnung, die aufgeht, gestützt auf die festen Sätze von Rente, Arbeitslosigkeit, Pflege und Kirchensteuer. Druckt der Betrieb statt des Kommas einen Strich durch die Spalte, setzt `commaless` die Kommas wieder ein. Bleibt etwas offen, fragt das Blatt danach (`miss`, `calc`, `open`). Ab drei typischen Wörtern (`paywords`) wird ein Bild nie als Kassenbon gelesen.
+- Fotos bereitet `scan.js` vor: helle Schrift auf dunklen Balken umkehren (`lighten`), Schatten ausgleichen (`flatten`), Tabellenlinien entfernen (`unline`). Geht die Gegenprobe beim Lohn nicht auf, folgen bis zu vier weitere Lesedurchgänge mit anderer Einstellung, notfalls zusammen ausgewertet.
 - Abgleich (`matchRows`): schon da, anderer Betrag, geplanter Vertrag, neu. Zweimal einlesen bucht nichts doppelt. Selbst gewählte Kategorien merkt sich `state.rules`.
 - Gehaltsabrechnungen stehen je Monat in `state.pays`. Daraus rechnet `slipYear` das Steuerjahr hoch, bis die Lohnsteuerbescheinigung da ist. Weihnachtsgeld, Fahrtkosten und Ticket werden als Sonderzahlung mit Art getrennt gebucht. Das Netto einer Sonderzahlung ist geschätzt, die Summe stimmt mit der Auszahlung überein.
 - Getestet mit nachgebauten Dateien, nicht mit echten Auszügen und nicht auf einem iPhone. Nach veröffentlichten Mustern: [Volksbank](https://www.vr-memmingen.de/content/dam/f0203-0/cloud-transfer/banking/anleitungen/eka/Muster_eka.pdf), [Sparkasse](https://international.uni-koeln.de/sites/international/aaa/92/92pdf/REFUGEES_pdf/92pdf_ARS_Kontoauszug_Beispiel_2021_07.pdf), [ING](https://www.ing.de/binaries/content/assets/pdf/sparen-anlegen/extra-konto/kontoauszug_tagesgeld.pdf), [DKB-CSV](https://gist.github.com/pr130/5165ca90088ea1c7b873edf7ddb951e3), [DATEV](https://www.datev.de/dnlexom/v2/content/documents/1021475/pdf). Aus dem Gedächtnis: Commerzbank, comdirect, N26, Deutsche Bank, Trade Republic, Revolut.
+
+### Testlabor für Gehaltsabrechnungen
+`labor/` zeichnet 15 erfundene Abrechnungen in verschiedenen Aufmachungen und macht aus jeder sechs Bilder: sauber, klein, Foto, schlechtes Foto, Bildschirmfoto, quer. Dann liest die gebaute App jedes Bild und das Labor vergleicht Monat, Brutto, jede Abgabe, Netto, Auszahlung und Zulagen mit den richtigen Werten. Braucht Playwright und Pillow.
+
+```
+node labor/labor.js bilder              Bilder zeichnen (Ordner LABOR, Standard /tmp/labor)
+node labor/labor.js lesen               alle einlesen und vergleichen
+node labor/labor.js lesen strich 1/3    nur ein Muster, nur ein Drittel
+node labor/labor.js pruefen             nur die Auswertung wiederholen, ohne Texterkennung
+```
+
+Eigene Bilder kommen mit ihren richtigen Werten nach `LABOR/eigene/` (`name.jpg`, `name.json`) und bleiben außerhalb des Repos. Eine neue Aufmachung ist ein Eintrag in `labor/vorlagen.js`. Handyfotos sind nachgerechnet, nicht mit einem iPhone aufgenommen.
 
 ## Depot und Kapitalerträge
 Käufe, Verkäufe, Dividenden, Zinsen und Vorabpauschalen stehen in `state.trades`, Freistellungsaufträge in `state.fsa`. Kurse trägt man selbst ein, abgerufen wird nichts.

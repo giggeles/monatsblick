@@ -115,7 +115,7 @@ details{margin-top:14px;border-top:1px solid var(--line)}details+details{margin-
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border-radius:12px;font-weight:650;text-align:center;margin-top:18px;padding:8px 16px;color:var(--accink);background:var(--acc)}
 .btn:active{opacity:.86}.btn:disabled{opacity:.5}
 .btn.sec{background:var(--soft);color:var(--ink);margin:12px 0 4px}.btn.del{background:none;color:var(--bad);margin-top:6px}
-.act{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:10px 16px;border-radius:14px;background:var(--acc);color:var(--accink)}.act b{display:block;line-height:1.3}.act small{display:block;font-size:14.5px;opacity:.85;line-height:1.3}.act:active{opacity:.88}
+.act{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:10px 16px;border-radius:14px;background:var(--acc);color:var(--accink)}.act b{display:block;line-height:1.3}.act small{display:block;font-size:14.5px;opacity:.85;line-height:1.3}.act:active{opacity:.88}.act.ruhig{background:var(--soft);color:var(--ink);text-align:left;margin:10px 0 4px}.act.ruhig svg.i{color:var(--link)}.act.ruhig small{color:var(--mute);opacity:1}.act[hidden]{display:none}
 form>.btn:not([type]){position:sticky;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:1;box-shadow:0 0 0 8px var(--card)}main form>.btn:not([type]){box-shadow:none}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:10px -20px 0;padding:0 20px 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button,.chips .pick{flex:none;min-height:40px;padding:0 14px;border-radius:20px;background:var(--soft);font-size:15.5px;font-weight:560;white-space:nowrap}
@@ -1724,7 +1724,7 @@ const straighten = (items, f) => { const m = items.reduce((a, i) => a + i.x, 0) 
 /* Typische Lesefehler bei Fotos: Lücken in Beträgen und Daten, O statt 0, l statt 1. */
 function ocrFix(items) {
   const out = []; for (const i of items) {
-    let s = i.s.replace(/[—–−]/g, '-').replace(/[|“”„"‚‘’`~_]+/g, ''); if (/\d/.test(s) && /^[\dOoIl.,+\-€SH]+$/.test(s)) s = s.replace(/[Oo]/g, '0').replace(/[Il]/g, '1'); s = s.replace(/^(\d{1,3}(?:[.,]\d{3})*)[.](\d{2})([-+SH]?)$/, (m, a, b, c) => /^\d{1,2}$/.test(a) && +b <= 12 && +a <= 31 && b[0] !== '0' ? m : a + ',' + b + c); s = s.replace(/^(\d{2})[.,](\d{2}),$/, (m, d, n) => +d <= 31 && +n <= 12 && +n ? `${d}.${n}.` : m); if (!s.trim()) continue;
+    let s = i.s.replace(/ıi|iı/g, 'i').replace(/ı/g, 'i').replace(/[—–−]/g, '-').replace(/[|“”„"‚‘’`~_]+/g, ''); if (/\d/.test(s) && /^[\dOoIl.,+\-€SH]+$/.test(s)) s = s.replace(/[Oo]/g, '0').replace(/[Il]/g, '1'); s = s.replace(/^(\d{1,3}(?:[.,]\d{3})*)[.](\d{2})([-+SH]?)$/, (m, a, b, c) => /^\d{1,2}$/.test(a) && +b <= 12 && +a <= 31 && b[0] !== '0' ? m : a + ',' + b + c); s = s.replace(/^(\d{2})[.,](\d{2}),$/, (m, d, n) => +d <= 31 && +n <= 12 && +n ? `${d}.${n}.` : m); if (!s.trim()) continue;
     const p = out.at(-1), g = p ? i.x - p.x2 : 1e9;
     if (p && Math.abs(p.y - i.y) < .5 * i.h && g < .9 * i.h && ((/^[-+]?[\d.]+,$/.test(p.s) && /^\d{2}[-+]?$/.test(s)) || (/^[-+]?\d[\d.]*$/.test(p.s) && /^,\d{2}[-+]?$/.test(s)) || (/^\d{1,2}\.$/.test(p.s) && /^\d{1,2}\.(\d{2,4})?$/.test(s)) || (/^\d{1,2}\.\d{1,2}\.$/.test(p.s) && /^20\d\d$/.test(s)) || (/^[-+]?\d{1,3}\.$/.test(p.s) && /^\d{3},\d{2}[-+]?$/.test(s)))) { p.s += s; p.x2 = i.x2; continue; }
     out.push({ ...i, s });
@@ -1977,7 +1977,7 @@ function applyRows(state, o, rows, now = Date.now(), drop = null, acc = null) {
   if (state.check && o.to > state.check.done) state.check.done = o.to;
   return n;
 }
-if (typeof module !== 'undefined') { module.exports = { guessOf, START, tiltOf, straighten, ocrFix, toLines, moneys, dates, readStatement, readCsv, cells, num, decode, tidy, whoOf, matchRows, applyRows, importCat, at, near, full, MONRE, MON, BRANDS, SALARY }; Object.assign(globalThis, module.exports); }
+if (typeof module !== 'undefined') { module.exports = { med, guessOf, START, tiltOf, straighten, ocrFix, toLines, moneys, dates, readStatement, readCsv, cells, num, decode, tidy, whoOf, matchRows, applyRows, importCat, at, near, full, MONRE, MON, BRANDS, SALARY }; Object.assign(globalThis, module.exports); }
 /* Wertpapierabrechnungen und Kassenbons lesen. Ohne Oberfläche. Die Zeilen und Beträge liefert lesen.js.
    Auch hier gibt es keine Vorlage je Bank: Gesucht werden die Wörter, die auf jeder Abrechnung stehen, und am Ende muss die Rechnung aufgehen. */
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./depot.js'), require('./lesen.js'));
@@ -2056,68 +2056,164 @@ const SLIP = {
   tgross: [/steuer(pflichtiges|pfl\.?|liches|l\.)?[-\s]?brutto|lohnsteuer[-\s]?brutto|(?<![a-z])(l?st)\.?[-\s]?brutto/i],
   lst: [/lohnsteuer(?![-\s]?(brutto|klasse|bescheinigung|tage|merkmal|pflicht|freibetrag|abzug|hilfe|jahr))|(?<![a-z-])lst\b(?!\.?[-\s]?brutto)/i],
   soli: [/solidarit[a-zäöü]*(-?\s?zuschlag)?|(?<![a-z])soli(-?zuschlag)?\b|(?<![a-z])solz\b/i], kist: [/kirchensteuer(?!satz|-?\s?merkmal)|(?<![a-z])ki\.?-?st\b/i],
-  kv: [/krankenversicherung|kv[-\s]?(an[-\s]?)?(beitrag|anteil)|(?<![a-z\/-])kv(?![a-z%\/-]|\s?(brutto|pfl|zuschuss|%))/i], rv: [/rentenversicherung|rv[-\s]?(an[-\s]?)?(beitrag|anteil)|(?<![a-z\/-])rv(?![a-z%\/-]|\s?(brutto|pfl|nummer|nr|%))/i],
-  av: [/arbeitslosenversicherung|av[-\s]?(an[-\s]?)?(beitrag|anteil)|(?<![a-z\/-])av(?![a-z%\/-]|\s?(brutto|pfl|%))/i], pv: [/pflegeversicherung|pv[-\s]?(an[-\s]?)?(beitrag|anteil)|(?<![a-z\/-])pv(?![a-z%\/-]|\s?(brutto|pfl|%))/i],
-  net: [/gesetzl[a-z]*\.?\s?netto|netto[-\s]?(verdienst|lohn|gehalt|entgelt|gesamt)\b|gesamt[-\s]?netto/i, /(?<![a-zäöü-])netto(?=\s{2}|\s+[\d€]|\s*$)/i],
-  out: [/auszahlungs?[-\s]?betrag|überweisungs[-\s]?betrag|zahl[-\s]?betrag|auszahlung(?!s)|(?<![a-z])überweisung(?![a-z])|bank[-\s]?überweisung/i]
+  kv: [/kranken-?vers[a-zäöü]*(?!\s?(nr|nummer))|kv[-\s]?(an[-\s]?)?(beitrag|anteil)|(?<![a-z\/-])kv(?![a-z%\/-]|\s?(brutto|pfl|zuschuss|%))/i], rv: [/renten-?vers[a-zäöü]*(?!\s?(nr|nummer))|rv[-\s]?(an[-\s]?)?(beitrag|anteil)|(?<![a-z\/-])rv(?![a-z%\/-]|\s?(brutto|pfl|nummer|nr|%))/i],
+  av: [/arbeitsl[a-zäöü]*-?vers[a-zäöü]*|av[-\s]?(an[-\s]?)?(beitrag|anteil)|(?<![a-z\/-])av(?![a-z%\/-]|\s?(brutto|pfl|%))/i], pv: [/pflege-?vers[a-zäöü]*|pv[-\s]?(an[-\s]?)?(beitrag|anteil)|(?<![a-z\/-])pv(?![a-z%\/-]|\s?(brutto|pfl|%))/i],
+  net: [/gesetzl[a-z]*\.?\s?netto|netto[-\s]?(verdienst|lohn|gehalt|entgelt|gesamt)\b|gesamt[-\s]?netto/i, /(?<![a-zäöü-])netto(?=\s{2}|\s+[\d€]|\s*$)/i, /(?<=[a-z]{2}-)netto(?=\s{2}|\s+[\d€]|\s*$)/i],
+  out: [/auszahlungs?[-\s]?betrag|(ü|ue?)berweisungs[-\s]?betrag|zahl[-\s]?betrag|auszahlung(?!s)|(?<![a-zäöü])[a-zäöü]{1,4}berweisung(?![a-z])|bank[-\s]?(ü|ue?)berweisung/i]
 };
 const DUTY = ['lst', 'soli', 'kist', 'rv', 'kv', 'av', 'pv'], YTDHEAD = /verdienstbescheinigung|jahressummen?|jahreswerte|aufgelaufene?|kumuli[a-z]*|summen? (lfd\.?|laufendes) jahr/i, YTDCOL = /jahr(es)?(summen?|werte?|betrag)?\b|kumul[a-z]*|aufgel[a-z.]*|\bytd\b/i;
-const PAYK = [['ticket', /job-?\s?ticket|deutschland-?\s?ticket|d-ticket|firmenticket|monatskarte/i], ['fahrt', /fahrt?-?\s?(kosten|geld)|fahrgeld|wegegeld|fahrten? wohn|pendlerzu/i], ['weihnacht', /weihnacht|jahressonder|13\.\s?(monats)?(gehalt|lohn|entgelt)/i], ['urlaub', /urlaubsgeld|zus[a-zä.]* urlaubs?/i], ['nach', /nachzahlung/i], ['praemie', /prämie|bonus|tantieme|provision|erfolgsbeteil|gewinnbeteil|ergebnisbeteil/i], ['sonst', /einmal-?\s?zahlung|sonderzahlung|sonderzuwendung|transformationsgeld|zusatzgeld|t-zug/i]];
+const PAYK = [['ticket', /job-?\s?ticket|deutschland-?\s?ticket|d-ticket|firmenticket|monatskarte/i], ['fahrt', /fahrt?-?\s?(kosten|geld)|fahrgeld|wegegeld|fahrten? wohn|pendlerzu/i], ['weihnacht', /weihnacht|jahressonder|13\.\s?(monats)?(gehalt|lohn|entgelt)/i], ['urlaub', /(?<![a-zäöü])[a-zäöü]{0,2}rlaubsgeld|urlaubsgeld|zus[a-zä.]* urlaubs?/i], ['nach', /nachzahlung/i], ['praemie', /prämie|bonus|tantieme|provision|erfolgsbeteil|gewinnbeteil|ergebnisbeteil/i], ['sonst', /einmal-?\s?zahlung|sonderzahlung|sonderzuwendung|transformationsgeld|zusatzgeld|t-zug/i]];
 const LONGMON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 function slipMonth(lines, today) {
-  const ok = (y, m) => { const s = `${y}-${pad(m)}`; return m >= 1 && m <= 12 && y > 2000 && s <= shiftMonth(today.slice(0, 7), 1) ? s : null; }, word = new RegExp(`(?<![a-zäöü])(${MONRE})[a-zäöü]*\\.?\\s*[-/']?\\s*(20\\d\\d)(?!\\d)`, 'i');
-  const tries = [t => /abrechnung|nachweis|bezüge|monat|zeitraum|periode|für|verdienst|entgelt/i.test(t) && t.match(word), t => t.match(word)];
+  lines = lines.filter(l => !/eintritt|austritt|geboren|geb\.|geburt|befristet/i.test(l.t) || /abrechnung|zeitraum/i.test(l.t));
+  const ok = (y, m) => { const s = `${y}-${pad(m)}`; return m >= 1 && m <= 12 && y > 2000 && s <= shiftMonth(today.slice(0, 7), 1) ? s : null; }, word = new RegExp(`(?<![a-zäöü])(${MONRE})[a-zäöü]*\\.?\\s*[-/']?\\s*(20\\d\\d)(?!\\d)`, 'i'), rough = /(?<![a-zäöü])(janu|febr|märz|apri|juni|juli|augu|sept|okto|nove|deze)\S{0,8}\s*(20\d\d)(?!\d)/i;
+  const tries = [t => /abrechnung|nachweis|bezüge|monat|zeitraum|periode|für|verdienst|entgelt/i.test(t) && t.match(word), t => t.match(word), t => { const m = t.match(rough); return m && [m[0], m[1].slice(0, 3), m[2]]; }];
   for (const f of tries) for (const l of lines) { const m = f(l.t); const s = m && ok(+m[2], MON[m[1].toLowerCase()]); if (s) return s; }
   for (const l of lines) { const m = l.t.match(/(?<![\d.])(\d{1,2})\s?[./]\s?(20\d\d)(?!\d)/), s = m && ok(+m[2], +m[1]); if (s) return s; }
   for (const l of lines) { const m = l.t.match(/(\d{2})\.(\d{2})\.(20\d\d)\s*(?:bis|-|–)\s*\d{2}\.\2\.\3/), s = m && ok(+m[3], +m[2]); if (s) return s; }
   return null;
 }
-function readSlip(pages, today) {
-  const lines = pages.flatMap((p, n) => toLines(p).map(l => ({ ...l, p: n }))), words = t => /[a-zäöü]{4,}/i.test(t.replace(/EUR|laufend|monat/gi, ''));
+/* Manche Betriebe drucken statt des Kommas einen Strich durch die ganze Spalte. Übrig bleibt „1.72610“ oder „4125-“.
+   Solche Zahlen verraten die Spalte. Was rechtsbündig darin steht, bekommt sein Komma zurück. */
+function commaless(lines) {
+  /* Der Strich selbst wird manchmal als 0, 1 oder Klammer mitgelesen: „1.366017“ und „1. 366{17“ sind 1.366,17. */
+  for (const l of lines) for (let m; (m = l.t.match(/(?<![\d.,])\d{1,3}\.( ?)\d{3}([01Il|{}[\]!:;])\d\d(?=-?\s?\*?(?:\s|$))/) || l.t.match(/(?<![\d.,])\d{1,3}\.( )\d{3}\d\d(?=-?\s?\*?(?:\s|$))/));) { const e = m.index + m[0].length, cut = i => { l.t = l.t.slice(0, i) + l.t.slice(i + 1); l.xs.splice(i, 1); l.xe.splice(i, 1); }; if (m[2]) cut(e - 3); if (m[1]) cut(m.index + m[0].indexOf('.') + 1); }
+  const RE = /(?<![\d.,/])(\d{1,3}(?:\.\d{3})+ ?\d{2}|\d{1,6} ?\d{2})(?=(-?)\s?\*?(?:\s|$))/g, all = [], w = [];
+  for (const l of lines) for (const m of l.t.matchAll(RE)) { const j = m.index + m[1].length, d = m[1].replace(/\D/g, ''); if (d.length < 3) continue; all.push({ l, i: m.index, j, x2: l.xe[j - 1], y: l.y, sure: /\.\d{3} ?\d{2}$/.test(m[1]) || !!m[2] }); w.push((l.xe[j - 1] - l.xs[m.index]) / m[1].length); }
+  const key = all.filter(a => a.sure); if (key.length < 3) return lines; const cw = med(w), mid = med(key.map(a => a.x2)), near0 = key.filter(a => Math.abs(a.x2 - mid) < 5 * cw); if (near0.length < 3) return lines;
+  /* Auf einem schrägen Foto läuft die Spalte schief mit. */
+  const sl = []; for (const a of near0) for (const b of near0) if (b.y - a.y > 6 * cw) sl.push((b.x2 - a.x2) / (b.y - a.y)); const k = sl.length > 5 ? med(sl) : 0, x0 = med(near0.map(a => a.x2 - k * a.y));
+  const inCol = all.filter(a => Math.abs(a.x2 - x0 - k * a.y) < 1.4 * cw).sort((a, b) => b.i - a.i);
+  for (const { l, j } of inCol) { const sp = l.t[j - 3] === ' ' ? 1 : 0, p = j - 2; l.t = l.t.slice(0, p - sp) + ',' + l.t.slice(p); l.xs.splice(p - sp, sp, l.xs[p]); l.xe.splice(p - sp, sp, l.xs[p]); const f = l.t.slice(0, p - sp).match(/(?<![\d.])$/); if (f) { l.t = l.t.slice(0, p - sp) + '0' + l.t.slice(p - sp); l.xs.splice(p - sp, 0, l.xs[p - sp]); l.xe.splice(p - sp, 0, l.xs[p - sp]); } }
+  return lines;
+}
+/* Wie viele Wörter stehen da, die es nur auf einer Gehaltsabrechnung gibt? Ab drei ist es eine, auch wenn Beträge fehlen. */
+const PAYW = [/lohnsteuer(?!bescheinigung)|(?<![a-z])lst\b/i, /kranken-?vers|(?<![a-z])kv\b/i, /renten-?vers|(?<![a-z])rv\b/i, /arbeitslosen-?v|(?<![a-z])av\b/i, /pflege-?vers|(?<![a-z])pv\b/i, /solidarit|(?<![a-z])soli?z?\b/i, /brutto/i, /netto/i, /(lohn|gehalts?|entgelt|verdienst|bezüge)-?\s?(und gehalts)?(abrechnung|mitteilung|nachweis)|payslip/i, /lohnart|steuerklasse|st\.?-?\s?kl|personal-?\s?n(umme)?r|sozialabgaben|ausbildungsverg|monatsentgelt|grundgehalt/i];
+const paywords = txt => PAYW.filter(re => re.test(txt)).length;
+/* Feste Anteile am Brutto: Rente und Arbeitslosigkeit immer, Pflege je nach Kindern und Bundesland. Krankenkasse 7 bis 10 %. */
+const RATE = { rv: [.093, .036, .186], av: [.013], pv: [.017, .018, .023, .024, .029, .0205, .0155, .013, .0105, .008, .034, .036] }, near2 = (v, x) => Math.abs(v - x) <= 1.01, oneOff = (a, b) => { const x = String(a), y = String(b); return x.length > 2 && x.length === y.length && [...x].filter((c, i) => c !== y[i]).length === 1; };
+/* Vordrucke zeigen Blöcke wie „KV RV AV PV Summe“ oder „Steuerbrutto Lohnsteuer Kirchensteuer Soli Summe“ in einer Zeile. Die letzte Zahl ist die Summe der vorigen. */
+function sumRows(rows) {
+  const out = { lst: [], kist: [], soli: [], kv: [], rv: [], av: [], pv: [] };
+  for (const v of rows) for (let e = 2; e < v.length; e++) for (let a = Math.max(0, e - 4); a < e - 1; a++) {
+    const p = v.slice(a, e); if (p.reduce((s, x) => s + x, 0) !== v[e] || p.filter(Boolean).length < 2) continue; const rest = [...p], take = (k, f) => { const i = rest.findIndex(f); if (i >= 0) out[k].push(rest.splice(i, 1)[0]); return i >= 0; };
+    const r = Math.max(...p), t = p.length === 4 && p.every(x => x > 0) && p.find(x => p.some(y => near2(y, x * .013 / .093)));
+    if (t) { take('rv', x => x === t); take('av', x => near2(x, t * .013 / .093)); rest.sort((x, y) => y - x); out.kv.push(rest[0]); out.pv.push(rest[1]); } else if (p.length < 4 && p.indexOf(r) === 0) { out.lst.push(r); rest.shift(); take('kist', x => near2(x, r * .08) || near2(x, r * .09)); if (rest.length) out[out.kist.at(-1) && rest.length < p.length - 1 ? 'soli' : 'kist'].push(rest[0]); }
+  }
+  return out;
+}
+/* Sucht die Beträge, mit denen Brutto minus Abzüge genau das Netto ergibt. Je weniger dafür gebogen werden muss, desto besser.
+   cand: je Feld die Beträge neben der Beschriftung, any: alle Beträge auf dem Blatt, seen: welche Beschriftung da ist, row: Beträge aus Summenzeilen. */
+function balance(cand, any, seen, row = {}) {
+  const uniq = l => { l.sort((a, b) => a.c - b.c); return l.filter((x, i) => l.findIndex(y => y.v === x.v) === i); }, opt = k => (cand[k] || []).map((x, i) => ({ v: x.v, c: Math.min(i, 3) + (x.sum ? .5 : 0) })); let best = null;
+  /* Eine Ziffer verlesen, die richtige Zahl steht aber noch einmal woanders auf dem Blatt, etwa beim Anteil des Arbeitgebers. */
+  const twin = k => { const l = opt(k); return l.flatMap(x => any.filter(v => v !== x.v && oneOff(v, x.v)).map(v => ({ v, c: x.c + .8, any: 1 }))); };
+  const top = Math.max(0, ...(cand.gross || []).map(x => x.v)), gs = uniq([...opt('gross'), ...opt('tgross').map(x => ({ ...x, c: x.c + 1.5 })), ...any.filter(v => v > (cand.net?.[0]?.v || 0)).map(v => ({ v, c: v > top ? 3 : 3.5 }))]).filter(x => x.v > 0).slice(0, 16), ns = uniq([...opt('net'), ...twin('net'), ...opt('out').map(x => ({ ...x, c: x.c + 1.5 })), ...any.map(v => ({ v, c: 3 }))]).slice(0, 24), bases = [...new Set(gs.map(x => x.v))];
+  const free = k => [...twin(k), ...(row[k] || []).map(v => ({ v, c: .6, any: 1 })), ...(RATE[k] ? any.filter(v => bases.some(b => RATE[k].some(r => near2(v, b * r)))).map(v => ({ v, c: 1.2, any: 1 })) : k === 'kist' ? any.filter(v => [...(cand.lst || []).map(x => x.v), ...(row.lst || [])].some(t => near2(v, t * .08) || near2(v, t * .09))).map(v => ({ v, c: 1.2, any: 1 })) : [])], frees = Object.fromEntries(DUTY.map(k => [k, free(k)]));
+  for (const g of gs) for (const n of ns) {
+    if (n.v > g.v || n.v < g.v * .4 || (best && g.c + n.c >= best.c)) continue; const need = g.v - n.v;
+    const own = k => uniq([...opt(k), ...frees[k], ...(k === 'kv' && !(cand.kv || []).length ? any.filter(v => v > g.v * .07 && v < g.v * .1).map(v => ({ v, c: 2.2, any: 1 })) : []), { v: null, c: seen[k] ? 2.5 : (cand[k] || []).length ? 3 : 0 }].filter(x => x.v === null || x.v < g.v * .45));
+    const L = DUTY.map(own), go = (i, sum, c, pick) => {
+      if (sum > need || (best && c >= best.c)) return;
+      if (i === DUTY.length) { if (sum === need && (need > 0 || DUTY.filter(k => seen[k]).length < 2)) best = { c, g: g.v, n: n.v, pick }; return; }
+      for (const x of L[i]) { if (x.any && x.v && pick.includes(x.v)) continue; go(i + 1, sum + (x.v || 0), c + x.c, [...pick, x.v]); }
+    }; go(0, 0, g.c + n.c, []);
+    /* Genau eine Zahl fehlt, ihre Beschriftung ist aber da: Kirchensteuer sind 8 oder 9 % der Lohnsteuer, Rente und Arbeitslosigkeit feste Anteile vom Brutto. */
+    const p = DUTY.map(k => opt(k)[0]?.v ?? null), gap = need - p.reduce((a, v) => a + (v || 0), 0), lone = DUTY.filter((k, i) => p[i] === null && seen[k]);
+    if (gap > 0) for (const k of lone) { const b = k === 'kist' ? p[0] : g.v, c = g.c + n.c + 1.2; if (b && ({ kist: [.08, .09], rv: [.093], av: [.013] }[k] || []).some(q => near2(gap, b * q)) && (!best || c < best.c)) best = { c, g: g.v, n: n.v, pick: p.map((v, i) => DUTY[i] === k ? gap : v) }; }
+  }
+  /* Zu viel gebogen heißt zufällig getroffen. Dann lieber nichts behaupten. */
+  return best && best.c <= 8 && DUTY.filter((k, i) => seen[k] && best.pick[i] === null).length < 2 ? best : null;
+}
+/* Zeilen zwischen Netto und Auszahlung: Essen, Vermögenswirksames, Nachberechnung. Nur wenn sie genau aufgehen. */
+function afterNet(lines, o, nl, ol) {
+  const d = o.out - o.net; if (!d || !nl || !ol || nl.p !== ol.p || ol.y <= nl.y) return []; const l = lines.filter(x => x.p === nl.p && x.y > nl.y + 1 && x.y < ol.y - 1 && !/summe|gesamt|^\W*davon\b|jahr/i.test(x.t)).map(x => { const m = moneys(x).at(-1), t = x.t.match(/[A-Za-zÄÖÜäöüß][^\d]{2,}/)?.[0].split(/\s{2,}/)[0].trim(); return m && t && m.v ? { name: tidy(t.replace(/^[VU]e(?=bertr)/, 'Ue')).slice(0, 40), v: m.v, sg: m.sg } : null; }).filter(Boolean).slice(0, 12);
+  for (const f of [x => x.sg < 0 ? -x.v : x.v, x => x.sg > 0 ? x.v : -x.v]) if (sumOf(l, f) === d) return l.map(x => ({ name: x.name, v: f(x) })); return [];
+}
+/* Wie verlässlich ist eine gelesene Abrechnung? Ab 100 stimmen Brutto, Abzüge und Netto überein. Danach wählt die App unter mehreren Lesedurchgängen. */
+const slipScore = o => o?.kind !== 'lohn' ? (o ? 1 : 0) : (o.diff === 0 && o.net < o.gross ? o.open || o.calc || o.lost ? 80 : 100 : 0) + (o.ym ? 3 : 0) + ['gross', 'net', 'out', ...DUTY].filter(k => o[k] !== null).length + 2;
+/* Fehlt die Beschriftung der Auszahlung: Es ist der Betrag, bei dem Netto und die Zeilen darunter genau aufgehen. */
+function payBelow(lines, net, nl, like) {
+  const l = lines.filter(x => x.p === nl.p && x.y > nl.y + 1).map(x => ({ t: x.t, m: moneys(x).at(-1) })).filter(x => x.m).slice(0, 14);
+  for (const f of [m => m.sg < 0 ? -m.v : m.v, m => m.sg > 0 ? m.v : -m.v]) { let s = net, n = 0; for (const x of l) { if (n && s !== net && (like ? x.m.v === like && oneOff(s, like) : x.m.v === s)) return s; if (/summe|gesamt|^\W*davon\b/i.test(x.t)) continue; s += f(x.m); n++; } } return null;
+}
+/* part: auch dann etwas zurückgeben, wenn nicht alles lesbar war. */
+function readSlip(pages, today, part) {
+  const lines = commaless(pages.flatMap((p, n) => toLines(p).map(l => ({ ...l, p: n })))), words = t => /[a-zäöü]{4,}/i.test(t.replace(/EUR|laufend|monat/gi, ''));
   const heads = lines.flatMap((l, n) => { const m = l.t.match(YTDHEAD); return m ? [{ n, p: l.p, y: l.y, alone: !moneys(l).length && !/betrag|bezeichnung|monat(?![a-zäöü])|(?<![a-z])eur(?![a-z])/i.test(l.t) }] : []; }), colY = lines.filter(l => !moneys(l).length).flatMap(l => [...l.t.matchAll(/\S+(?: \S+)*/g)].filter(m => YTDCOL.test(m[0]) && m[0].length < 24).map(m => ({ p: l.p, y: l.y, ...at(l, m.index, m.index + m[0].length) })));
-  const hit = {}, year = {};
-  const isYear = (l, m) => colY.some(c => c.p === l.p && c.y < l.y && m.x2 > c.x - 4 && m.x < c.x2 + 6);
+  const hit = {}, year = {}, seen = {}, pct = (l, x) => /^\s{0,2}(%|°\/|v\.?\s?h\.)/.test(l.t.slice(x.j));
+  const isYear = (l, m) => colY.some(c => c.p === l.p && c.y < l.y && m.x2 > c.x - 4 && m.x < c.x2 + 6), amounts = l => moneys(l).filter(x => !pct(l, x));
   for (const [k, res] of Object.entries(SLIP)) res.forEach((re, rank) => lines.forEach((l, n) => {
+    if (/^\W*(\S{1,2}\s+)?davon\b/i.test(l.t)) return;
     for (const m of l.t.matchAll(new RegExp(re.source, 'gi'))) {
       const i = m.index, j = i + m[0].length, near = l.t.slice(Math.max(0, i - 14), j + 16);
       if (/arbeitgeber|(?<![a-z])ag(?![a-z])/i.test(near.replace(m[0], ' ')) || /freibetrag|übertrag/i.test(near)) continue;
-      const ms = moneys(l).filter(x => x.i >= j - 1), before = [], extra = /sonst|einmal|ebz|zusatz|kinderl|(?<![a-z])ez(?![a-z])|s\.\s?b\./i.test(l.t.slice(i, j + 22).split(/\s{2}/)[0]) ? 1 : 0; let from = j; const gap = l.t.indexOf('  ', j); if (gap > 0 && !ms.some(x => x.i < gap)) from = gap;
+      const ms = amounts(l).filter(x => x.i >= j - 1), before = [], extra = /sonst|einmal|ebz|zusatz|kinderl|(?<![a-z])ez(?![a-z])|s\.\s?b\./i.test(l.t.slice(i, j + 22).split(/\s{2}/)[0]) ? 1 : 0; let from = j; const gap = l.t.indexOf('  ', j); if (gap > 0 && !ms.some(x => x.i < gap)) from = gap;
       for (const x of ms) { if (words(l.t.slice(from, x.i)) && !(extra && !before.length)) break; before.push(x); from = x.j; }
-      let vals = before.map(x => ({ ...x, yr: isYear(l, x) }));
-      /* Kopfzeile mit mehreren Beschriftungen: Der Wert steht darunter. */
-      if (!vals.length && !moneys(l).length) {
-        const box = at(l, i, j);
+      let vals = before.map(x => ({ ...x, yr: isYear(l, x) })), src = l;
+      /* Kopfzeile mit mehreren Beschriftungen: Der Wert steht darunter. Wörter zählen nur, wenn sie im Weg stehen. */
+      if (!vals.length && !amounts(l).some(x => x.i > j)) {
+        const box = at(l, i, j), over = b => [...b.t.matchAll(/\S+(?: \S+)*/g)].filter(q => b.xs[q.index] < box.x2 + 6 && b.xe[q.index + q[0].length - 1] > box.x - 6).map(q => q[0]).join('  ');
         /* Laufender Lohn und Einmalzahlung stehen oft in zwei Zeilen untereinander, dann zählt die Summe. */
-        let y0 = l.y; for (const b of lines.slice(n + 1, n + 6)) { if (b.p !== l.p || b.y - y0 > (vals.length ? 1.9 : 3.4) * l.h || words(b.t)) break; const o = moneys(b).filter(x => x.x2 > box.x - 10 && x.x < box.x2 + 16).sort((p, q) => Math.abs(p.x2 - box.x2) - Math.abs(q.x2 - box.x2))[0]; if (o && vals.length) vals[0].v += o.v; else if (o) vals = [{ ...o, yr: isYear(b, o) }]; if (o || !vals.length) y0 = b.y; }
+        let y0 = l.y; for (const b of lines.slice(n + 1, n + 8)) {
+          if (b.p !== l.p || b.y - y0 > (vals.length ? 1.9 : 3.4) * l.h) break; if (words(over(b)) || (vals.length && words(b.t))) { if (vals.length && /summe|gesamt/i.test(b.t) && !/jahr/i.test(b.t)) { const s = amounts(b).filter(x => x.x2 > box.x - 10 && x.x < box.x2 + 16).at(-1); if (s) vals = [{ ...s, yr: isYear(b, s) }]; break; } if (vals.length && b.y - y0 < 1.6 * l.h && /sonst|einmal|ega|ebz/i.test(b.t)) { y0 = b.y; continue; } break; }
+          const o = amounts(b).filter(x => x.x2 > box.x - 10 && x.x < box.x2 + 16).sort((p, q) => Math.abs(p.x2 - box.x2) - Math.abs(q.x2 - box.x2))[0]; if (o && vals.length) vals[0].v += o.v; else if (o) { vals = [{ ...o, yr: isYear(b, o) }]; src = b; } if (o || !vals.length) y0 = b.y; }
+        /* Auf schrägen Fotos rutscht der Betrag manchmal in eine eigene Zeile gleich darunter. */
+        const b = lines[n + 1]; if (!vals.length && b?.p === l.p && b.y - l.y < 1.3 * l.h && !words(b.t)) vals = amounts(b).filter(x => x.x > box.x2).map(x => ({ ...x, yr: isYear(b, x) }));
       }
-      if (!vals.length) continue;
-      const late = !['net', 'out'].includes(k) && heads.some(h => h.p === l.p && h.alone && l.y > h.y), mon = vals.find(x => !x.yr), yr = vals.find(x => x.yr);
-      if (late) { if (mon) year[k] ??= mon.v; continue; }
-      if (yr) year[k] ??= yr.v; if (mon) (hit[k] ||= []).push({ v: mon.v, sg: mon.sg, rank, extra });
+      /* Bei den großen Zahlen geht manchmal jeder Punkt und jedes Komma verloren: „222103“. */
+      if (!vals.length && ['gross', 'net', 'out'].includes(k)) { const b = lines[n + 1], a = l.t.slice(j).match(/^\W*(\d{5,7})\W*$/) || (l.t.slice(j).trim().length < 3 && b?.p === l.p && b.y - l.y < 3 * l.h && b.t.match(/^\W*(\d{5,7})\W*$/)); if (a) (hit[k] ||= []).push({ v: +a[1], sg: 0, rank: rank + 5, extra: 0, q: 0, l, bare: 1 }); }
+      if (!vals.length) { seen[k] ??= l; continue; }
+      const late = !['net', 'out'].includes(k) && heads.some(h => h.p === l.p && h.alone && l.y > h.y), mons = vals.filter(x => !x.yr), yr = vals.find(x => x.yr);
+      if (late) { if (mons[0]) year[k] ??= mons[0].v; continue; }
+      if (yr) year[k] ??= yr.v; seen[k] ??= l; mons.forEach((x, q) => { (hit[k] ||= []).push({ v: x.v, sg: x.sg, rank, extra, q, l: src }); });
     }
   }));
-  const pick = k => { const l = hit[k]; if (!l) return null; const r = Math.min(...l.map(x => x.rank)), a = l.filter(x => x.rank === r), b = a.find(x => !x.extra) || a[0]; return { v: b.v, add: a.filter(x => x.extra && x !== b).reduce((s, x) => s + x.v, 0) }; };
-  const o = { kind: 'lohn', ym: slipMonth(lines, today) }, add = {};
-  for (const k of Object.keys(SLIP)) { const p = pick(k); o[k] = p ? p.v : null; if (p?.add) add[k] = p.add; }
+  const pick = k => { const l = (hit[k] || []).filter(x => !x.q); if (!l.length) return null; const r = Math.min(...l.map(x => x.rank)), a = l.filter(x => x.rank === r), b = a.find(x => !x.extra) || a[0]; return { v: b.v, l: b.l, bare: b.bare, add: a.filter(x => x.extra && x !== b).reduce((s, x) => s + x.v, 0) }; };
+  const o = { kind: 'lohn', ym: slipMonth(lines, today) }, add = {}, from = {};
+  for (const k of Object.keys(SLIP)) { const p = pick(k); o[k] = p ? p.v : null; from[k] = p?.l || null; if (p?.bare) from[k + '?'] = true; if (p?.add) add[k] = p.add; }
   if (o.gross === null && o.tgross !== null) o.gross = o.tgross;
-  if (o.gross === null || (o.net === null && o.out === null) || (o.lst === null && o.rv === null && o.kv === null)) return null;
+  const txt = lines.map(l => l.t).join('\n'), n = paywords(txt); if (o.net === null && o.out !== null && seen.out && /netto/i.test(seen.out.t)) o.net = o.out;
+  const none = o.gross === null || (o.net === null && o.out === null), duty = DUTY.some(k => o[k] !== null); if ((none || !duty) && !(n >= 3)) return null; if (none && !part && !duty) return null;
   const rest = x => x.gross - DUTY.reduce((a, k) => a + (x[k] || 0), 0) - x.net;
   /* Steuer auf Einmalzahlungen steht oft in einer eigenen Zeile. Sie zählt mit, wenn die Gegenprobe damit aufgeht oder ohne sie nicht. */
-  if (Object.keys(add).length) { const p = { ...o }; for (const k in add) p[k] += add[k]; if (o.net === null || Math.abs(rest(p)) < Math.abs(rest(o))) Object.assign(o, p); }
-  if (o.net === null) o.net = o.gross - DUTY.reduce((a, k) => a + (o[k] || 0), 0);
-  if (o.out === null) o.out = o.net;
-  o.diff = rest(o); o.year = year.gross || year.tgross ? year : null;
+  if (Object.keys(add).length && o.gross !== null) { const p = { ...o }; for (const k in add) p[k] += add[k]; if (o.net === null || Math.abs(rest(p)) < Math.abs(rest(o))) Object.assign(o, p); }
+  /* Steuern und Sozialabgaben nur als Summe: Damit geht die Gegenprobe auch auf. */
+  const sums = !DUTY.some(k => o[k] !== null) && o.gross !== null && lines.filter(l => /steuer|sozial|abgaben|abzüge/i.test(l.t) && !/brutto|netto|summe/i.test(l.t)).map(l => amounts(l).at(-1)?.v || 0), whole = sums && (o.net ?? o.out) !== null && sumOf(sums, x => x) === o.gross - (o.net ?? o.out);
+  /* Geht es nicht auf, fehlt eine Zahl oder die falsche ist gewählt. */
+  if (!whole && (o.gross === null || o.net === null || rest(o))) {
+    const cand = {}; for (const k of Object.keys(SLIP)) { cand[k] = [...(hit[k] || [])].sort((a, b) => a.rank - b.rank || a.extra - b.extra || a.q - b.q).map(x => ({ v: x.v })); if (add[k]) cand[k].splice(1, 0, { v: o[k], sum: 1 }); }
+    const any = [...new Set(lines.flatMap(l => /^\W*(\S{1,2}\s+)?davon\b|jahr/i.test(l.t) ? [] : amounts(l).filter(x => !isYear(l, x)).map(x => x.v)))].filter(v => v > 0).slice(0, 80), b = balance(cand, any, seen, sumRows(lines.filter(l => amounts(l).length > 2).map(l => amounts(l).map(x => x.v)))); if (b) { o.gross = b.g; o.net = b.n; DUTY.forEach((k, i) => { o[k] = b.pick[i]; }); if (o.out === null && !(hit.out || []).length) o.out = b.n; }
+  }
+  if (o.net === null && (whole || !seen.net) && o.out !== null && (whole || o.gross !== null && o.gross - DUTY.reduce((a, k) => a + (o[k] || 0), 0) === o.out)) o.net = o.out; const guess = o.net === null;
+  if (guess && o.gross !== null && duty) o.net = o.gross - DUTY.reduce((a, k) => a + (o[k] || 0), 0);
+  /* Eine Auszahlung ohne Punkt und Komma, über dem Brutto oder weit unter dem Netto gilt nur, wenn ein Betrag auf dem Blatt den Unterschied zum Netto erklärt. */
+  if ((from['out?'] || o.out > o.gross || o.out < o.net * .3) && o.out !== null && o.net !== null && o.out !== o.net && !lines.some(l => amounts(l).some(x => x.v && x.v === Math.abs(o.out - o.net))) && !afterNet(lines, o, from.net, from.out).length) { o.out = null; seen.out ??= from.out; }
+  if (o.out === null && o.net !== null && from.net) o.out = payBelow(lines, o.net, from.net);
+  /* Die Auszahlung steht auf dem Blatt, war aber nicht lesbar: Dann ist das Netto nur eine Annahme. */
+  if (o.out === null) { o.out = o.net; if (seen.out && o.out !== null) o.open = true; }
+  /* Genau eine Abgabe steht auf dem Blatt, ihr Betrag war aber nicht lesbar: Dann ergibt sie sich aus dem Rest. Stehen ihre Ziffern irgendwo in der Zeile, gilt sie als gelesen. */
+  if (!whole && o.gross !== null && o.net !== null && !guess) { const gap = rest(o), lone = DUTY.filter(k => o[k] === null && seen[k]); if (gap > 0 && lone.length === 1 && gap < o.gross * .4 && duty) { const k = lone[0]; o[k] = gap; if (!lines.some(l => SLIP[k].some(re => re.test(l.t)) && l.t.replace(/[.,\s]/g, '').includes(String(gap)))) o.calc = k; } }
+  /* Auszahlung in einer Ziffer verlesen, die Zeilen dazwischen ergeben aber eine andere. */
+  if (o.out !== null && o.net !== null && o.out !== o.net && from.net) { const v = payBelow(lines, o.net, from.net, o.out); if (v) o.out = v; }
+  /* Auszahlung und Netto unterscheiden sich in einer einzigen, leicht verwechselbaren Ziffer: Dann war es ein Lesefehler. */
+  if (o.gross !== null && o.net !== null && !guess && rest(o) === 0 && o.out !== o.net) { const a = String(o.out), b = String(o.net), d = a.length === b.length ? [...a].flatMap((c, i) => c === b[i] ? [] : [[c, b[i]].sort().join('')]) : []; if (d.length === 1 && ['38', '17', '56', '08', '06', '35', '68', '69', '89', '14', '49'].includes(d[0]) && !(from.net && from.out && lines.some(l => l.p === from.net.p && l.y > from.net.y + 2 && l.y < from.out.y - 2 && moneys(l).length))) o.out = o.net; }
+  o.diff = o.gross === null || o.net === null || guess ? null : whole ? 0 : rest(o); o.year = year.gross || year.tgross ? year : null; if (n >= 3) o.sure = true;
   if (o.year && !(o.year.tgross ?? o.year.gross >= (o.tgross ?? o.gross) - 1)) o.year = null;
+  o.after = o.net !== null && !guess ? afterNet(lines, o, from.net, from.out) : [];
   /* Zeilen für Sonderzahlungen und Zuschüsse. Abzüge und Sachbezüge sind kein Geld aufs Konto. */
-  o.extra = [];
+  o.extra = []; const lost = new Set();
   lines.forEach(l => {
     if (heads.some(h => h.p === l.p && h.alone && l.y > h.y + 1 && !/brutto-?bezüge/i.test(l.t))) return;
     const f = PAYK.find(([, re]) => re.test(l.t)); if (!f || /sachbezug|geldwert|gwv|einbehalt|anspruch|resturlaub|abzug|tage\b|summe|brutto/i.test(l.t)) return;
-    const lab = l.t.search(f[1]), m = moneys(l).filter(x => x.i > lab && !isYear(l, x)).at(-1); if (!m || m.sg < 0 || m.v > (o.gross + o.out)) return;
+    const lab = l.t.search(f[1]), m = moneys(l).filter(x => x.i > lab && !isYear(l, x)).at(-1); if (!m) lost.add(f[0]); if (!m || m.sg < 0 || m.v > (o.gross + o.out)) return;
     const flat = /pausch/i.test(l.t), free = /steuerfrei|st(euer)?\.?-?fr(ei|\.)|§\s?3|\bfrei\b/i.test(l.t) || /(?<=\s)F(?=\s)/.test(l.t.slice(lab)), pau = flat || /(?<=\s)P(?=\s)/.test(l.t.slice(lab)), way = ['ticket', 'fahrt'].includes(f[0]);
     const tax = way ? (/25\s?%|25,00\s?%/.test(l.t) ? 'frei' : free || pau ? 'weg' : /J\s+J/.test(l.t.slice(lab)) ? 'lohn' : 'weg') : free ? 'frei' : 'lohn', name = l.t.slice(lab).split(/\s{2,}/)[0].replace(/\s*[\d.,]+\s*(€|EUR)?\s*$/, '').trim();
     if (!o.extra.some(x => x.k === f[0] && x.v === m.v)) o.extra.push({ k: f[0], tax, v: m.v, name: name.length > 3 ? name.slice(0, 60) : BONUS[f[0]].name });
   });
+  if ([...lost].some(k => !o.extra.some(x => x.k === k))) o.lost = true;
+  /* Was auf dem Blatt steht, aber nicht lesbar war. Danach fragt die App. */
+  o.miss = ['gross', ...DUTY, 'net', 'out'].filter(k => o[k] === null && (seen[k] || ['gross', 'out'].includes(k)));
   return o;
 }
 
@@ -2136,17 +2232,23 @@ function readCert(pages, today) {
 
 /* ---- Was für eine Datei ist das? ---- */
 /* Mehrere Monate in einer PDF-Datei werden einzeln gelesen. */
-function readPages(pages, today) {
+/* want: was die App erwartet, etwa Gehalt. same: Alle Seiten sind Lesedurchgänge desselben Blatts. */
+function readPages(pages, today, { want, same } = {}) {
   const cert = readCert(pages, today); if (cert) return [cert];
   const txt = pages.flat().map(i => i.s).join(' '), bank = /kontoauszug|kontostand|buchungstag|umsatzanzeige|(alter|neuer) saldo|verbuchungsdatum|kontoübersicht/i.test(txt), pay = /lohnsteuer|steuer-?\s?brutto|gesamt-?\s?brutto|entgeltabrechnung|gehaltsabrechnung|lohnabrechnung|brutto-?bezüge|entgeltnachweis/i.test(txt) && /netto|auszahlung/i.test(txt);
   const slips = () => {
+    if (same) { const s = readSlip(pages, today); return s ? [s] : []; }
     const by = []; for (const p of pages) { const ym = slipMonth(toLines(p), today), one = pages.length > 1 ? readSlip([p], today) : null; if (one?.ym && !by.some(b => b.ym === one.ym)) by.push({ ym: one.ym, l: [p], s: one }); else if (by.length && (!ym || ym === by.at(-1).ym)) by.at(-1).l.push(p); }
     if (by.length > 1) return by.map(b => b.s); const s = readSlip(pages, today); return s ? [s] : by.map(b => b.s);
   };
   const st = () => { const o = readStatement(pages, today); return o ? [o] : []; };
   /* Wertpapierabrechnung: jede Seite mit eigenem Papier einzeln, sonst alles zusammen. */
   const isTrade = !pay && /wertpapier|isin|\bwkn\b|dividende|vorabpauschale/i.test(txt) && !(bank && /buchungstag|(alter|neuer) (saldo|kontostand)/i.test(txt)), trades = () => { const one = pages.length > 1 ? pages.map(p => readTrade([p], today)).filter(Boolean) : []; if (one.length > 1) return one; const t = readTrade(pages, today); return t ? [t] : one; };
-  for (const f of isTrade ? [trades, st, slips] : pay && !(bank && /buchungstag|alter (saldo|kontostand)/i.test(txt)) ? [slips, st] : [st, slips]) { const r = f(); if (r.length) return r; }
+  const n = paywords(txt), wage = want === 'lohn' && n >= 2;
+  if (wage) { const r = slips(); if (r.length) return r; }
+  for (const f of wage ? [] : isTrade ? [trades, st, slips] : pay && !(bank && /buchungstag|alter (saldo|kontostand)/i.test(txt)) ? [slips, st] : [st, slips]) { const r = f(); if (r.length) return r; }
+  /* Steht mehr Gehalt als Einkauf darauf, ist es nie ein Kassenbon. Lieber fragt die App nach dem, was fehlt. */
+  if (wage || n >= 3) { const s = readSlip(pages, today, true); if (s) return [s]; } if (want === 'lohn' || n >= 3) return [];
   const bon = readBon(pages, today); return bon ? [bon] : [];
 }
 
@@ -2197,7 +2299,7 @@ function slipYear(state, year) {
   return out;
 }
 const checkPays = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => /^20\d\d-\d\d$/.test(k) && v && Number.isSafeInteger(v.gross) && Object.entries(v).every(([n, x]) => n === 'year' ? x && Object.values(x).every(Number.isSafeInteger) : Number.isSafeInteger(x))));
-if (typeof module !== 'undefined') { module.exports = { readSlip, readCert, readPages, slipPlan, applySlip, slipYear, checkPays, slipMonth, DUTY, LONGMON }; Object.assign(globalThis, module.exports); }
+if (typeof module !== 'undefined') { module.exports = { slipScore, commaless, paywords, balance, readSlip, readCert, readPages, slipPlan, applySlip, slipYear, checkPays, slipMonth, DUTY, LONGMON }; Object.assign(globalThis, module.exports); }
 /* Verträge kündigen: Schreiben und Termine für den Kalender. Ohne Oberfläche. */
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'));
 const deDate = d => toDate(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -2240,24 +2342,53 @@ const loadOcr = say => OCR ||= (async () => {
 const endOcr = async () => { const o = OCR; OCR = null; try { (await o)?.terminate(); } catch {} };
 
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
+/* Helle Schrift auf dunklen Balken umkehren, damit alles dunkel auf hell steht. Ein Schatten auf dem Blatt ist auch dunkel,
+   seine Schrift aber noch dunkler, deshalb entscheidet je Fläche, ob die Schrift heller oder dunkler als ihr Grund ist. */
+function lighten(c) {
+  const q = 4, W = Math.max(8, Math.floor(c.width / q)), H = Math.max(8, Math.floor(c.height / q)), s = canvasOf(W, H), sx = s.getContext('2d', { willReadFrequently: true }); sx.imageSmoothingQuality = 'high'; sx.drawImage(c, 0, 0, W, H);
+  const sp = sx.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H), bg = new Uint8Array(W * H), R = 6, HB = 64; s.width = 0; for (let i = 0; i < g.length; i++) g[i] = sp[i * 4] * .3 + sp[i * 4 + 1] * .59 + sp[i * 4 + 2] * .11;
+  /* Grund je Punkt: der mittlere Wert seiner Umgebung. Schrift bedeckt weniger als die Hälfte und fällt dabei heraus. */
+  const hist = new Uint16Array(HB); for (let y = 0; y < H; y++) { const y0 = Math.max(0, y - R), y1 = Math.min(H - 1, y + R); hist.fill(0); let n = 0; for (let x = -R; x < W + R; x++) { const a = x + R, b = x - R - 1; if (a < W) for (let v = y0; v <= y1; v++) { hist[g[v * W + a] >> 2]++; n++; } if (b >= 0) for (let v = y0; v <= y1; v++) { hist[g[v * W + b] >> 2]--; n--; } if (x < 0 || x >= W) continue; let k = 0, m = 0; while ((m += hist[k]) * 2 < n) k++; bg[y * W + x] = k * 4 + 2; } }
+  /* An den Ecken eines Balkens gewinnt sonst das Papier. Hat ein Punkt die Farbe des Balkens nebenan, gehört er dazu. */
+  const fix = []; for (let y = 6; y < H - 6; y++) for (let x = 6; x < W - 6; x++) { const j = y * W + x; if (bg[j] - g[j] < 20) continue; for (const d of [2, 4, 6]) { const b = [j - d, j + d, j - d * W, j + d * W, j - d * W - d, j - d * W + d, j + d * W - d, j + d * W + d].map(k => bg[k]).find(v => v < bg[j] - 15 && Math.abs(v - g[j]) < 14); if (b) { fix.push(j, b); break; } } } for (let i = 0; i < fix.length; i += 2) bg[fix[i]] = fix[i + 1];
+  const T = 24, tw = Math.ceil(W / T), th = Math.ceil(H / T), top = new Uint8Array(tw * th), near = new Uint8Array(tw * th); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = (y / T | 0) * tw + (x / T | 0); if (bg[y * W + x] > top[t]) top[t] = bg[y * W + x]; }
+  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { let m = 0; for (let v = Math.max(0, y - 6); v <= Math.min(th - 1, y + 6); v++) for (let u = Math.max(0, x - 6); u <= Math.min(tw - 1, x + 6); u++) m = Math.max(m, top[v * tw + u]); near[y * tw + x] = m; }
+  const dark = new Uint8Array(W * H), stack = []; let any = 0; for (let i = 0; i < dark.length; i++) { const n = near[((i / W | 0) / T | 0) * tw + (i % W / T | 0)]; if (n > 90 && bg[i] < n * .58) { dark[i] = 1; any++; } }
+  c.ground = { W, H, bg }; if (any < dark.length * .002) return c;
+  let flip = 0; for (let i = 0; i < dark.length; i++) if (dark[i] === 1) { const l = [i]; dark[i] = 2; stack.push(i); while (stack.length) { const j = stack.pop(), x = j % W; for (const k of [x ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W]) if (k >= 0 && k < dark.length && dark[k] === 1) { dark[k] = 2; stack.push(k); l.push(k); } } let up = 0, dn = 0; for (const j of l) { if (!dark[j - 2] || !dark[j + 2] || !dark[j - 2 * W] || !dark[j + 2 * W]) continue; const d = g[j] - bg[j]; if (d > 28 && d > .3 * (near[((j / W | 0) / T | 0) * tw + (j % W / T | 0)] - bg[j])) up++; else if (d < -18) dn++; } if (l.length < 150 || up <= dn * 1.5 || up < Math.max(25, l.length * .002)) for (const j of l) dark[j] = 0; else flip += l.length; }
+  if (!flip) return c;
+  const x = c.getContext('2d', { willReadFrequently: true }), d = x.getImageData(0, 0, c.width, c.height), p = d.data; for (let y = 0; y < c.height; y++) { const r = Math.min(H - 1, y * H / c.height | 0) * W; for (let u = 0; u < c.width; u++) { const j = r + Math.min(W - 1, u * W / c.width | 0); if (!dark[j]) continue; const i = (y * c.width + u) * 4, v = p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11, n = near[((j / W | 0) / T | 0) * tw + (j % W / T | 0)]; p[i] = p[i + 1] = p[i + 2] = Math.max(0, n * (1 - Math.max(0, v - bg[j]) / Math.max(40, n - bg[j]))); } }
+  for (let j = 0; j < dark.length; j++) if (dark[j]) bg[j] = near[((j / W | 0) / T | 0) * tw + (j % W / T | 0)];
+  x.putImageData(d, 0, 0); return c;
+}
 /* Schatten und Papierton ausgleichen: jeden Punkt mit der Helligkeit seiner Umgebung vergleichen. */
 function flatten(c) {
   const x = c.getContext('2d', { willReadFrequently: true }), k = 48, s = canvasOf(Math.max(2, c.width / k), Math.max(2, c.height / k)), b = canvasOf(c.width, c.height), sx = s.getContext('2d'), bx = b.getContext('2d', { willReadFrequently: true });
   sx.imageSmoothingQuality = 'high'; sx.drawImage(c, 0, 0, s.width, s.height); bx.imageSmoothingEnabled = true; bx.drawImage(s, 0, 0, c.width, c.height);
   const d = x.getImageData(0, 0, c.width, c.height), p = d.data, q = bx.getImageData(0, 0, c.width, c.height).data;
-  for (let i = 0; i < p.length; i += 4) { const v = p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11, g = q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11, r = Math.min(255, Math.max(0, (v / Math.max(40, g) - .35) / .5 * 255)); p[i] = p[i + 1] = p[i + 2] = r; p[i + 3] = 255; }
+  /* In farbigen Balken zählt die Farbe des Balkens als Grund, nicht das Gemisch mit dem Papier daneben. */
+  const m = c.ground, W = c.width;
+  for (let i = 0; i < p.length; i += 4) { const v = p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11, n = i / 4, b0 = m ? m.bg[Math.min(m.H - 1, (n / W | 0) >> 2) * m.W + Math.min(m.W - 1, (n % W) >> 2)] : 255, a = q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11, g = b0 < a * .92 ? b0 : a, r = Math.min(255, Math.max(0, (v / Math.max(40, g) - .35) / .5 * 255)); p[i] = p[i + 1] = p[i + 2] = r; p[i + 3] = 255; }
   x.putImageData(d, 0, 0); b.width = s.width = 0; return c;
 }
+/* Tabellenlinien entfernen, sonst hält die Texterkennung ganze Zeilen für ein Bild. Weg kommt nur, was lang und dünn ist. */
+function unline(c) {
+  const x = c.getContext('2d', { willReadFrequently: true }), W = c.width, H = c.height, d = x.getImageData(0, 0, W, H), p = d.data, L = Math.max(45, Math.round(Math.min(W, H) / 36)), TH = 9, b = new Uint8Array(W * H), kill = new Uint8Array(W * H); for (let i = 0; i < b.length; i++) b[i] = p[i * 4] < 150 ? 1 : 0;
+  /* n Schritte zu je s Punkten, quer dazu t. Eine kleine Lücke darf die Linie haben. Wo sie dicker ist als sonst, berührt sie eine Ziffer, dort bleibt alles stehen. */
+  const sweep = (rows, n, s, t) => { for (let r = 0; r < rows; r++) { let a = -1, last = -1; for (let i = 0; i <= n; i++) { const on = i < n && b[r * t + i * s]; if (on) { if (a < 0) a = i; last = i; } else if (a >= 0 && (i === n || i - last > 2)) { if (last - a >= L) { const U = [], V = []; for (let j = a; j <= last; j++) { const o = r * t + j * s; let u = 0, v = 0; if (b[o]) { while (u < TH && r - u - 1 >= 0 && b[o - (u + 1) * t]) u++; while (v < TH && r + v + 1 < rows && b[o + (v + 1) * t]) v++; } U.push(u); V.push(v); } const t0 = med(U.map((u, q) => u + V[q])); if (t0 < TH) for (let j = a; j <= last; j++) { const u = U[j - a], v = V[j - a], o = r * t + j * s; if (u + v <= t0 + 1) for (let k = -u - 1; k <= v + 1; k++) if (r + k >= 0 && r + k < rows) kill[o + k * t] = 1; } } a = -1; } } } };
+  sweep(H, W, 1, W); sweep(W, H, W, 1); let n = 0; for (let i = 0; i < kill.length; i++) if (kill[i]) { p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = 255; n++; } if (n) x.putImageData(d, 0, 0);
+  c.clean = true; return c;
+}
 const turned = (c, a) => { const s = Math.abs(Math.sin(a)), k = Math.abs(Math.cos(a)), o = canvasOf(c.width * k + c.height * s, c.width * s + c.height * k), x = o.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.translate(o.width / 2, o.height / 2); x.rotate(a); x.drawImage(c, -c.width / 2, -c.height / 2); return o; };
-async function ocrPage(c, say, again) {
-  const w = await loadOcr(); OCR.say = say; const { data } = await w.recognize(c, {}, { blocks: true, text: false }), out = [], tilt = [];
+async function ocrPage(c, say, again, mode = '6') {
+  const w = await loadOcr(); OCR.say = say; if (OCR.mode !== mode) { await w.setParameters({ tessedit_pageseg_mode: mode }); OCR.mode = mode; } const { data } = await w.recognize(c, {}, { blocks: true, text: false }), out = [], tilt = [];
   for (const b of data.blocks || []) for (const p of b.paragraphs) for (const l of p.lines) {
     const h = l.rowAttributes?.rowHeight || l.bbox.y1 - l.bbox.y0, g = l.baseline, k = g && g.x1 - g.x0 > 20 ? (g.y1 - g.y0) / (g.x1 - g.x0) : 0, ws = l.words.filter(o => o.text.trim() && o.confidence > 10);
     if (ws.length > 1 || l.bbox.x1 - l.bbox.x0 > 6 * h) tilt.push({ y: l.bbox.y1, k, w: l.bbox.x1 - l.bbox.x0 });
     for (const o of ws) out.push({ s: o.text, x: o.bbox.x0, x2: o.bbox.x1, y: g ? g.y0 + k * (o.bbox.x0 - g.x0) : l.bbox.y1, h: Math.min(h, 60) });
   }
   /* Deutlich schief aufgenommen: gerade drehen und noch einmal lesen. */
-  const f = tiltOf(tilt); if (!again && out.length > 15 && Math.abs(f.k) > .03) { const t = turned(c, -Math.atan(f.k)), r = await ocrPage(t, say, true); t.width = 0; return r; }
+  const f = tiltOf(tilt); if (!again && out.length > 15 && Math.abs(f.k) > .03) { const t = turned(c, -Math.atan(f.k)); if (c.clean) unline(t); const r = await ocrPage(t, say, true, mode); t.width = 0; return r; }
   return ocrFix(straighten(out, f));
 }
 /* Lesbarer Text? Manche PDFs enthalten nur Bilder oder Schriften ohne Zuordnung. */
@@ -2270,31 +2401,39 @@ async function pdfPages(buf, { password, say, max = 40 }) {
       let l = t.items.filter(i => i.str?.trim()).map(i => { const m = lib.Util.transform(v.transform, i.transform); return { s: i.str, x: m[4], x2: m[4] + i.width, y: m[5], h: Math.hypot(m[2], m[3]) || i.height, up: Math.abs(m[1]) > Math.abs(m[0]) }; }).filter(i => !i.up);
       if (!readable(l) && (l.length < 25 || !/[a-zäöü]{4}/i.test(l.map(i => i.s).join(' ')) || pages.length < 1) && n <= 8) {
         const k = Math.min(3.2, 2300 / Math.min(v.width, v.height)), w = p.getViewport({ scale: k }), c = canvasOf(w.width, w.height); await p.render({ canvas: c, canvasContext: c.getContext('2d', { willReadFrequently: true }), viewport: w, background: '#fff' }).promise;
-        const o = await ocrPage(flatten(c), f => say?.(n, doc.numPages, f)); c.width = 0; if (o.length > l.length) { l = o; seen = true; }
+        const o = await ocrPage(unline(flatten(lighten(c))), f => say?.(n, doc.numPages, f)); c.width = 0; if (o.length > l.length) { l = o; seen = true; }
       }
       say?.(n, doc.numPages, 1); pages.push(l); p.cleanup();
     }
   } finally { doc.loadingTask?.destroy?.(); }
   return { pages, ocr: seen };
 }
-async function photoPage(file, say) {
+/* Ein Foto, mehrere Blicke: als ein Textblock, mit erkannter Aufteilung, jede Textstelle einzeln, mit und ohne Linien und Aufhellen.
+   judge bewertet einen Durchgang. Geht einer auf, ist Schluss, sonst gewinnt der beste oder alle zusammen. */
+async function photoPage(file, say, judge) {
   const url = URL.createObjectURL(file), img = new Image(); img.src = url;
   try {
-    await img.decode(); const k = Math.min(2600 / Math.max(img.naturalWidth, img.naturalHeight) * 1.15, 2.4), c = canvasOf(img.naturalWidth * k, img.naturalHeight * k), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
-    flatten(c); let l = await ocrPage(c, f => say?.(1, 1, f));
+    await img.decode(); const k = Math.min(2600 / Math.max(img.naturalWidth, img.naturalHeight) * 1.15, 2.4), made = {}; let turn = 0;
+    const page = how => made[how] ||= (() => { let c = canvasOf(img.naturalWidth * k, img.naturalHeight * k); const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); lighten(c); if (how !== 'roh') flatten(c); if (how === 'glatt') unline(c); if (turn) { const t = turned(c, turn * Math.PI / 2); t.clean = c.clean; c.width = 0; c = t; } return c; })(), drop = how => { if (made[how]) made[how].width = 0; delete made[how]; };
+    const first = 'glatt', look = (how, mode, n) => ocrPage(page(how), f => say?.(n, n > 1 ? 3 : 1, f), false, mode); let l = await look(first, '6', 1);
     /* Quer oder auf dem Kopf fotografiert. */
-    for (const a of [1, 3, 2]) { if (readable(l)) break; const t = turned(c, a * Math.PI / 2), o = await ocrPage(t, f => say?.(1, 1, f)); t.width = 0; if (readable(o)) l = o; }
-    c.width = 0; return { pages: [l], ocr: true };
+    if (!readable(l)) for (const a of [1, 3, 2]) { const c = page(first), t = turned(c, a * Math.PI / 2), o = await ocrPage(t, f => say?.(1, 1, f), false, '4'); t.width = 0; if (readable(o)) { l = o; turn = a; for (const h in made) drop(h); break; } }
+    const all = [l]; let best = judge ? judge([l]) : 100, pages = [l]; for (const [how, mode] of [['voll', '4'], [first, '4'], [first, '11'], ['roh', '6']]) { if (best >= 100) break; if (how === 'roh') { drop('voll'); drop('glatt'); } const o = await look(how, mode, all.length > 2 ? 3 : 2); all.push(o); if (how !== first) drop(how); for (const p of [[o], all.slice()]) { const s = judge(p); if (s > best) { best = s; pages = p; } } }
+    /* Alles stimmt, nur der Monat fehlt: noch einmal nach verstreutem Text schauen, etwa in einer farbigen Kopfzeile. */
+    let ym = null; if (best >= 100 && judge?.pay(l) && !judge.ym(pages)) { for (const o of all) ym ||= judge.ym([o]); if (!ym && all.length < 2) { const c = page(first), t = canvasOf(c.width, c.height * .36); t.getContext('2d').drawImage(c, 0, 0); ym = judge.ym([await ocrPage(t, null, false, '11')]); t.width = 0; } }
+    for (const h in made) drop(h); return { pages, ocr: true, ym };
   } finally { URL.revokeObjectURL(url); }
 }
 /* Ergebnis: Liste gelesener Unterlagen. Wirft Fehler mit code: lib, passwort, art, leer. */
 async function readFile(file, today, opt = {}) {
-  const buf = await file.arrayBuffer(), h = new Uint8Array(buf.slice(0, 1024)), head = String.fromCharCode(...h), name = file.name || ''; let r = null;
+  /* Nur wo Gehalt draufsteht oder erwartet wird, lohnen sich weitere Durchgänge. */
+  opt = { ...opt, same: true }; const pay = p => opt.want === 'lohn' || paywords(p.flat().map(i => i.s).join(' ')) >= 3, judge = p => pay(p) ? slipScore(readPages(p, today, opt)[0]) : 100; judge.pay = l => pay([l]); judge.ym = p => slipMonth(p.flatMap(toLines), today);
+  const buf = await file.arrayBuffer(), h = new Uint8Array(buf.slice(0, 1024)), head = String.fromCharCode(...h), name = file.name || ''; let r = null, photo = false;
   if (head.includes('%PDF-')) { try { r = await pdfPages(buf, opt); } catch (e) { throw e.name === 'PasswordException' ? new Error('passwort') : e.message === 'lib' ? e : new Error('art'); } }
-  else if (/^image\//.test(file.type) || /\.(jpe?g|png|heic|webp)$/i.test(name)) { try { r = await photoPage(file, opt.say); } catch (e) { throw e.message === 'lib' ? e : new Error('art'); } }
+  else if (/^image\//.test(file.type) || /\.(jpe?g|png|heic|webp)$/i.test(name)) { photo = true; try { r = await photoPage(file, opt.say, judge); } catch (e) { throw e.message === 'lib' ? e : new Error('art'); } }
   else if (h.includes(0) && !(h[0] === 0xFF && h[1] === 0xFE)) throw new Error('art');
   else { const o = readCsv(decode(buf), today); if (!o) throw new Error('leer'); return [o]; }
-  const l = readPages(r.pages, today); if (!l.length) throw new Error(r.ocr ? 'unscharf' : 'leer'); l.forEach(x => { x.ocr = r.ocr; }); return l;
+  const l = readPages(r.pages, today, { ...opt, same: photo }); if (!l.length) throw new Error(r.ocr ? 'unscharf' : 'leer'); l.forEach(x => { x.ocr = r.ocr; if (x.kind === 'lohn' && !x.ym && r.ym) x.ym = r.ym; }); return l;
 }
 /* Bewegung: zeigt, was sich geändert hat und woher ein Blatt kommt. Mehr nicht.
    Regel: Die App ist immer schon fertig gezeichnet, bevor sich etwas bewegt. Kein Tipp wartet auf eine Animation, und nichts wird erst durch sie sichtbar.
@@ -2556,7 +2695,7 @@ const CARD = {
   back: s => s.current ? claimBlock() : '',
   konto: s => { if (!s.current) return ''; const b = balanceNow(S, today()), l = accountsOf(S); return sec('Konten', `<ul class="sum">${sumRow('Girokonto', b === null ? 'eintragen' : eur(b), { a: 'balance' })}${l.map(a => sumRow(esc(a.name), eur(accBal(a.id)), { a: 'asset', v: a.id })).join('')}</ul>`, l.length ? '<button class="link" data-a="move">Umbuchen</button>' : ''); },
   areas: s => { if (!s.current) return ''; const y = taxNow(), r = taxYear(S, y), p = payRec(S), w = total(wealthAt(S, today())); return sec('Gehalt, Steuer, Vermögen', `<ul class="list">${infoRow('gehalt', '', 'Gehalt', p ? 'netto im Monat' : 'noch nicht eingetragen', p ? eur0(p.amount) : '', 'tab', 'pay')}${infoRow('tax', '', `Steuer ${y}`, 'Erstattung, geschätzt', r.refund != null ? eur0(r.refund) : '', 'tab', 'tax')}${infoRow('wealth', '', 'Vermögen', 'alles zusammen', eur0(w), 'tab', 'wealth')}</ul>`); },
-  more: (s, ym, T) => { const p = period(ym, startOf(S)), sh = shops(S, p.from, p.to)[0], f = s.current && forecast(S, T), prev = shiftMonth(ym, -1), rep = s.current ? prev : ym, has = summary(S, rep, T).tx.length; return sec(`Mehr zum ${monthOf(ym)}`, `<ul class="list">${s.current ? infoLine('shopping', '', 'Kauf durchrechnen', 'Was ein Wunsch mit deinem Monat macht', 'buy') : ''}${infoLine('stat', '', 'Ausgaben im Vergleich', 'Tag für Tag gegen die Monate davor', 'm-curve')}${infoLine('flow', '', 'Geldfluss', 'Woher es kam und wohin es ging', 'm-flow')}${sh ? infoLine('shopping', '', 'Geschäfte', `Am meisten bei ${esc(sh.name)}, ${eur0(sh.sum)}`, 'm-shops') : ''}${s.current ? infoLine('trend', '', 'Kontostand', f ? `Tiefster Stand ${eur0(f.low.b)} am ${dShort(f.low.date)}` : 'Verlauf und Vorschau', 'm-bal') : ''}${infoLine('reisen', '', 'Projekte', S.sets.length ? `${S.sets.length === 1 ? 'eins' : S.sets.length} angelegt` : 'Urlaub oder Umzug zusammenfassen', 'm-sets')}${has ? infoLine('home', '', `Rückblick auf ${monthOf(rep)}`, 'Was anders war als sonst', 'report', rep) : ''}${s.current && !(S.settings.imp && scanDue()) ? infoLine('up', '', 'Kontoauszug einlesen', S.settings.imp ? `zuletzt am ${dShort(S.settings.imp)}` : 'PDF, CSV oder Foto, auch Gehalt und Depot', 'scan') : ''}</ul>`); }
+  more: (s, ym, T) => { const p = period(ym, startOf(S)), sh = shops(S, p.from, p.to)[0], f = s.current && forecast(S, T), prev = shiftMonth(ym, -1), rep = s.current ? prev : ym, has = summary(S, rep, T).tx.length; return sec(`Mehr zum ${monthOf(ym)}`, `<ul class="list">${s.current ? infoLine('shopping', '', 'Kauf durchrechnen', 'Was ein Wunsch mit deinem Monat macht', 'buy') : ''}${infoLine('stat', '', 'Ausgaben im Vergleich', 'Tag für Tag gegen die Monate davor', 'm-curve')}${infoLine('flow', '', 'Geldfluss', 'Woher es kam und wohin es ging', 'm-flow')}${sh ? infoLine('shopping', '', 'Geschäfte', `Am meisten bei ${esc(sh.name)}, ${eur0(sh.sum)}`, 'm-shops') : ''}${s.current ? infoLine('trend', '', 'Kontostand', f ? `Tiefster Stand ${eur0(f.low.b)} am ${dShort(f.low.date)}` : 'Verlauf und Vorschau', 'm-bal') : ''}${infoLine('reisen', '', 'Projekte', S.sets.length ? `${S.sets.length === 1 ? 'eins' : S.sets.length} angelegt` : 'Urlaub oder Umzug zusammenfassen', 'm-sets')}${has ? infoLine('home', '', `Rückblick auf ${monthOf(rep)}`, 'Was anders war als sonst', 'report', rep) : ''}${s.current && !(S.settings.imp && scanDue()) ? infoLine('up', '', 'Kontoauszug oder Gehalt einlesen', S.settings.imp ? `zuletzt am ${dShort(S.settings.imp)}` : 'PDF, CSV oder Foto, auch Gehalt und Depot', 'scan') : ''}</ul>`); }
 };
 const rowNext = (d, r) => `<li><button class="row" data-a="edit-rec" data-v="${r.id}">${dw(d)}<span class="m"><b>${esc(r.name)}</b><small>${CATS[r.cat]}</small></span>${signed(r.amount)}</button></li>`;
 /* Kontostand: bis zu zwölf Monate zurück, sechs Wochen voraus. */
@@ -2621,9 +2760,9 @@ function entry(o) {
   sheet({ new: F.goal ? 'Einzahlen' : 'Eintragen', extra: 'Nur für die Steuer', tx: 'Buchung', rec: e ? 'Fixkosten ändern' : 'Fixkosten anlegen' }[F.mode], `<form id="entry" class="f" novalidate>
   ${F.lead ? `<div class="calc">${F.lead}</div>` : ''}${extra ? '<p class="sub">Zählt für die Steuer, aber nicht als Ausgabe in deinem Monat.</p>' : ''}
   <label class="bigamt"><input class="amt" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Betrag in Euro" value="${F.amount ? plain(F.amount) : ''}"><span aria-hidden="true">€</span></label>
-  ${F.goal || extra || rec ? '' : '<p class="eff" id="eff" aria-live="polite"></p>'}${F.quick ? '<div class="chips" id="sug" hidden></div>' : ''}
+  ${F.goal || extra || rec ? '' : '<p class="eff" id="eff" aria-live="polite"></p>'}${F.quick ? '<div class="chips" id="sug" hidden></div>' : ''}${payScan()}
   ${F.goal || extra ? '' : `<label id="catLab">Kategorie</label><input type="hidden" name="cat" value="${cat0}"><div class="cats" id="cats" role="group" aria-labelledby="catLab"></div><div id="catNew"></div>`}
-  <label><span>${rec ? 'Name' : 'Wofür'}</span><input name="note" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="80" value="${esc(F.note)}" ${F.quick ? 'placeholder="Rewe, oder „12 Rewe und 4 Bäcker“"' : ''}></label><p class="sub" id="qHint" hidden></p><div id="multiL"></div>
+  <label><span>${rec ? 'Name' : 'Wofür'}</span><input name="note" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="80" value="${esc(F.note)}" ${F.quick ? `placeholder="${noteHint()}"` : ''}></label><p class="sub" id="qHint" hidden></p><div id="multiL"></div>
   <div class="${F.goal || r || extra ? '' : 'two'}"><label><span>${rec ? 'Nächste Zahlung' : 'Datum'}</span><input name="date" type="date" value="${F.date}"></label>${F.goal || r || extra ? '' : `<label><span>Wie oft</span><select name="freq">${rec ? '' : '<option value="">einmal</option>'}${Object.entries(FREQ).map(([k, t]) => `<option value="${k}" ${k === F.freq ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}</div>
   ${accField()}
   ${rec ? `<div id="extInc">${wdField()}</div>${e && !e.until ? `<details ${e.once ? 'open' : ''}><summary>Nur beim nächsten Mal anders</summary>${moneyIn('once', 'Einmaliger Betrag in €', e.once && Math.abs(e.once.a), 'wie immer')}<p class="sub gap">Gilt nur für die nächste Zahlung. Danach läuft es mit dem normalen Betrag weiter.</p></details>` : ''}<details id="ext" ${e?.end ? 'open' : ''}><summary>Laufzeit und Kündigung</summary><div class="two"><label><span>Laufzeit bis</span><input name="end" type="date" value="${e?.end || ''}"></label><label><span>Kündigungsfrist</span><select name="notice">${[0, 1, 2, 3, 6].map(m => `<option value="${m}" ${m === (e?.notice ?? 1) ? 'selected' : ''}>${m ? m + (m === 1 ? ' Monat' : ' Monate') : 'keine'}</option>`).join('')}</select></label></div>
@@ -2635,6 +2774,9 @@ function entry(o) {
   drawCats(); if (F.quick) { suggest(''); $('#entry').amount.focus(); }
   extToggle(); taxSync(); drawDocs(); effect();
 }
+const noteHint = () => F.inc ? 'z. B. Gehalt' : 'Rewe, oder „12 Rewe und 4 Bäcker“';
+/* Gehalt muss niemand abtippen: Bei Einnahmen steht der Scanner gleich unter dem Betrag, auch bei einem Gehalt, das noch keine Abrechnung hat. */
+const payScan = () => F.quick || (F.mode === 'tx' && F.obj.cat === 'gehalt' && !F.obj.slip && !F.obj.bonus) ? `<button type="button" class="act ruhig" id="payScan" data-a="scan" data-v="lohn" ${F.inc ? '' : 'hidden'}>${ic('up')}<span><b>Gehaltsabrechnung einlesen</b><small>PDF oder Foto, bleibt auf diesem Gerät</small></span></button>` : '';
 /* Selteneres, eingeklappt. Der Titel sagt, was darin schon eingetragen ist. */
 function moreFields() {
   const e = F.obj, tx = ['new', 'tx'].includes(F.mode), open = F.tax || (F.mode === 'tx' && (e.lent || e.sp || F.ref)), l = e?.lent, part = e?.sp ? S.tx.filter(t => t.sp === e.sp) : [];
@@ -2644,7 +2786,7 @@ function moreFields() {
   <details ${l ? 'open' : ''}><summary>Für andere ausgelegt</summary>${l?.got ? `<p class="sub">${eur(l.v)} von ${esc(l.who)} sind seit ${dShort(l.got)} zurück.</p>` : ''}<div class="two">${moneyIn('lentV', 'Bekomme ich zurück in €', l?.v, 'nichts')}<label><span>Von wem</span><input name="lentW" maxlength="40" autocomplete="off" value="${esc(l?.who)}" placeholder="z. B. Lea" list="lentL"></label></div><datalist id="lentL">${[...new Set(S.tx.filter(t => t.lent).map(t => t.lent.who))].slice(-8).map(n => `<option value="${esc(n)}">`).join('')}</datalist><p class="sub gap">Der Betrag steht auf der Übersicht, bis er zurück ist. Erst dann zählt er wieder als frei.</p></details>
   <label class="chk"><input type="checkbox" name="ref" ${F.ref ? 'checked' : ''}><span class="t">Das ist eine Rückzahlung, zum Beispiel für eine Retoure</span></label></div>${taxFields()}</details>`;
 }
-const extToggle = () => { const x = $('#ext'); if (x) { x.hidden = F.inc; $('#extInc').hidden = !F.inc; } if ($('#moreOut')) $('#moreOut').hidden = F.inc; };
+const extToggle = () => { const x = $('#ext'); if (x) { x.hidden = F.inc; $('#extInc').hidden = !F.inc; } if ($('#moreOut')) $('#moreOut').hidden = F.inc; if ($('#payScan')) $('#payScan').hidden = !F.inc; if (F.quick) $('#entry').note.placeholder = noteHint(); };
 
 /* ---- Kategorien als Kacheln ---- */
 /* Die acht, die du am häufigsten benutzt. Die Reihenfolge bleibt fest, solange das Blatt offen ist. */
@@ -2827,7 +2969,7 @@ function vList() {
   const s = summary(S, ymNow(), today()), n = UI.sel?.size || 0;
   return `${panel(`${monthHead()}${tabs()}${hero('Ausgegeben', eur(s.fix + s.spent), `<p class="sub">Eingenommen <b>${eur(s.income)}</b>${s.saved ? `, gespart <b>${eur(s.saved)}</b>` : ''}</p>`)}`)}
   <section><input id="search" type="search" placeholder="Suchen in allen Monaten" aria-label="Suchen" value="${esc(UI.q)}">${filterChips()}<div id="res">${listHtml()}</div></section>
-  ${UI.sel ? `<div class="selbar"><b>${n === 1 ? '1 ausgewählt' : `${n} ausgewählt`}</b><button class="btn sec" data-a="sel-all">Alle</button><button class="btn" data-a="sel-edit" ${n ? '' : 'disabled'}>Ändern</button></div>` : UI.q || UI.kind || UI.cat ? '' : `<button class="link mitte" data-a="scan">${ic('up')}<span>Kontoauszug einlesen</span></button>`}`;
+  ${UI.sel ? `<div class="selbar"><b>${n === 1 ? '1 ausgewählt' : `${n} ausgewählt`}</b><button class="btn sec" data-a="sel-all">Alle</button><button class="btn" data-a="sel-edit" ${n ? '' : 'disabled'}>Ändern</button></div>` : UI.q || UI.kind || UI.cat ? '' : `<button class="link mitte" data-a="scan">${ic('up')}<span>Kontoauszug oder Gehalt einlesen</span></button>`}`;
 }
 function selSheet() {
   const l = S.tx.filter(t => UI.sel.has(t.id)), acc = accountsOf(S).length, inc = l.filter(t => INCOME.includes(t.cat)).length, mix = inc && inc < l.length; F = { sel: 1 };
@@ -2863,7 +3005,7 @@ function vPay() {
   const head = `${demoBar()}<header class="top"><div class="mon"><button class="ib" data-a="pay-year" data-v="-1" aria-label="Jahr zurück" ${y > Math.min(now, ...years) ? '' : 'disabled'}>${ic('l')}</button><h1>Gehalt ${y}</h1><button class="ib" data-a="pay-year" data-v="1" aria-label="Jahr vor" ${y < now ? '' : 'disabled'}>${ic('r')}</button></div>${headBtns()}</header>`;
   const m0 = last && `${monthOf(last.ym)}${last.p?.gross ? `, aus <b>${eur(last.p.gross)}</b> brutto` : ''}.`;
   return `${panel(`${head}${tabs()}${last ? hero('Zuletzt ausgezahlt', eur(last.net), `<p class="sub">${m0}${rec && y === now ? ` Das nächste Gehalt kommt am ${df({ day: 'numeric', month: 'long' })(dueOn(rec, rec.next))}.` : ''}</p>${sl.length ? facts([['Brutto', eur0(g)], ['Netto', eur0(n)], ['Abzüge', pct(g - n, g)]]) : ''}`) : hero('Zuletzt ausgezahlt', eur0(0), `<p class="sub">Für ${y} ist noch kein Gehalt eingetragen.</p>`)}`)}
-  <button class="act" data-a="scan">${ic('up')}<span><b>Gehaltsabrechnung einlesen</b><small>PDF oder Foto, bleibt auf diesem Gerät</small></span></button>
+  <button class="act" data-a="scan" data-v="lohn">${ic('up')}<span><b>Gehaltsabrechnung einlesen</b><small>PDF oder Foto, bleibt auf diesem Gerät</small></span></button>
   ${bars.length ? sec('Wohin geht dein Brutto?', bars.map(([t, v]) => `<div class="bud"><div class="l"><b>${t}</b><span>${eur(v)}<small>${pct(v, g)}</small></span></div><div class="bar"><i style="width:${(v / g * 100).toFixed(1)}%"></i></div></div>`).join('') + `<p class="sub">Aus ${sl.length === 1 ? 'einer Abrechnung' : `${sl.length} Abrechnungen`} in ${y}.</p>`) : ''}
   ${l.length > 1 ? sec('Verlauf', `<div class="cols">${l.map(m => `<button data-a="${m.p ? 'slip' : 'kind-m'}" data-v="${m.ym}" aria-label="${mName(m.ym)}: ${m.p?.gross ? `brutto ${eur0(m.p.gross)}, ` : ''}ausgezahlt ${eur0(m.net)}"><span class="p">${m.p?.gross ? `<i class="c" style="height:${(m.p.gross / max * 100).toFixed(1)}%"></i>` : ''}<i style="height:${(m.net / max * 100).toFixed(1)}%"></i></span><span>${df({ month: 'short' })(m.ym + '-15').replace('.', '').slice(0, 3)}</span></button>`).join('')}</div><div class="key">${sl.length ? '<span><i class="c"></i>Brutto</span>' : ''}<span><i></i>Ausgezahlt</span></div>`) : ''}
   ${sec('Abrechnungen', `${l.length ? `<ul class="list">${[...l].reverse().map(m => `<li><button class="row" data-a="${m.p ? 'slip' : 'kind-m'}" data-v="${m.ym}">${tile(m.p ? 'tax' : 'gehalt')}<span class="m"><b>${mName(m.ym)}</b><small>${m.p ? `${eur(m.p.gross)} brutto` : 'ohne Abrechnung'}</small></span><span class="a">${eur(m.net)}</span></button></li>`).join('')}</ul>` : ''}<button class="btn sec" data-a="slip-new">Abrechnung von Hand eintragen</button>${rec ? '' : '<button class="btn sec" data-a="new-rec" data-v="Gehalt|gehalt">Festes Gehalt eintragen</button>'}`)}${bonusBlock()}`;
@@ -3769,17 +3911,19 @@ document.addEventListener('scroll', e => { if (e.target.id === 'pages') pgSync()
 /* Oberfläche zum Einlesen: Kontoauszug, Gehaltsabrechnung, Lohnsteuerbescheinigung. Gelesen wird in lesen.js, lohn.js und scan.js. */
 let SC = null;
 const SLIPDOC = 'Gehaltsabrechnungen', nTx = n => n === 1 ? '1 Buchung' : `${n} Buchungen`;
-const pickScan = () => { if (S.settings.demo && !PREVIEW) return toast('Das sind Beispieldaten. Tippe oben auf „Selbst starten“, dann kannst du einlesen.'); hold(); $('#scan').click(); };
+/* want: was erwartet wird. „lohn“, wenn der Knopf ausdrücklich eine Gehaltsabrechnung verlangt. */
+let WANT = null;
+const pickScan = want => { WANT = want || null; if (S.settings.demo && !PREVIEW) return toast('Das sind Beispieldaten. Tippe oben auf „Selbst starten“, dann kannst du einlesen.'); hold(); $('#scan').click(); };
 const scanLink = t => `<button type="button" class="link" data-a="scan">${ic('cam')}<span>${t}</span></button>`;
 const dSpan = (a, b) => a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}. bis ${dLong(b)}` : `${a.slice(0, 4) === b.slice(0, 4) ? df({ day: 'numeric', month: 'long' })(a) : dLong(a)} bis ${dLong(b)}`;
 
 /* ---- Lesen ---- */
 function scanSay(t, f) { const b = $('#scanBar'); if (!b) return; $('#scanT').textContent = t; b.style.width = Math.round(Math.max(.04, f) * 100) + '%'; }
 async function scanFiles(files) {
-  UI.ck = null; F = null; const me = SC = { files, items: [], bad: [], n: files.length, at: 0 };
+  UI.ck = null; F = null; const me = SC = { want: WANT, files, items: [], bad: [], n: files.length, at: 0 };
   sheet('Einlesen', '<div class="scan" role="status"><p id="scanT">Datei wird geöffnet</p><div class="sbar"><i id="scanBar" style="width:4%"></i></div><p class="sub">Alles passiert auf diesem Gerät. Fotos brauchen ein paar Sekunden je Seite.</p></div>');
   for (const f of files) {
-    try { for (const o of await readFile(f, today(), { say: (p, n, x) => SC === me && scanSay(n > 1 ? `Seite ${p} von ${n}` : 'Text wird erkannt', (p - 1 + x) / n) })) me.items.push({ o, f }); }
+    try { for (const o of await readFile(f, today(), { want: me.want, say: (p, n, x) => SC === me && scanSay(n > 1 ? `Seite ${p} von ${n}` : p > 1 ? 'Schaut noch einmal genauer hin' : 'Text wird erkannt', n > 1 ? (p - 1 + x) / n : x) })) me.items.push({ o, f }); }
     catch (e) { me.bad.push({ f, why: ['lib', 'passwort', 'art', 'leer', 'unscharf'].includes(e.message) ? e.message : 'art' }); }
     if (SC !== me) return endOcr();
   }
@@ -3791,6 +3935,7 @@ const WHY = {
   lib: ['Kein Netz', 'Das Lesewerkzeug lädt die App beim ersten Mal nach. Verbinde dich kurz mit dem Internet und wähle die Datei noch einmal.'],
   art: ['Datei nicht lesbar', 'Es gehen PDF, CSV und Fotos. Vielleicht ist die Datei beschädigt.'],
   leer: ['Nichts erkannt', 'Die App versteht Kontoauszüge, Gehaltsabrechnungen, Lohnsteuerbescheinigungen, Wertpapierabrechnungen und Kassenbons. Bei Kontoauszügen klappt die CSV-Datei aus dem Online-Banking oft besser als das PDF.'],
+  lohn: ['Abrechnung nicht erkannt', 'Auf dem Bild war keine Gehaltsabrechnung zu lesen. Fotografiere sie gerade von oben, bei hellem Licht und so nah, dass das Blatt das Bild füllt. Am genauesten ist das PDF.'],
   unscharf: ['Text nicht erkannt', 'Fotografiere gerade von oben, bei hellem Licht, sodass das Blatt das Bild füllt. Ein PDF ist immer genauer.']
 };
 function scanNext() {
@@ -3799,7 +3944,8 @@ function scanNext() {
   const it = me.items[me.at]; if (it) { me.at++; me.cur = it; return real(() => ({ konto: stmtSheet, lohn: slipSheet, bescheinigung: certSheet, trade: tradeScan, bon: bonSheet })[it.o.kind](it.o)); }
   const b = me.bad.shift(); if (!b) { SC = null; return close(); }
   if (b.why === 'passwort') { me.cur = b; F = { scan: 1 }; return sheet('Passwort der Datei', `<form id="scanPw" class="f"><p class="sub">${esc(b.f.name)} ist geschützt. Das Passwort kennt nur, wer dir die Datei geschickt hat, etwa dein Arbeitgeber. Die App merkt es sich nicht.</p><label><span>Passwort</span><input name="pw" type="password" autocomplete="off"></label>${ERR}<button class="btn">Öffnen</button></form>`); }
-  sheet(WHY[b.why][0], `<p>${PREVIEW && b.why === 'lib' ? 'In dieser Vorschau gehen nur CSV-Dateien. PDF und Fotos liest die App auf deinem iPhone.' : WHY[b.why][1]}</p><p class="sub">${esc(b.f.name)}</p><button class="btn" data-a="scan">Andere Datei wählen</button>${me.bad.length ? '<button class="btn sec" data-a="scan-skip">Weiter</button>' : ''}`);
+  if (me.want === 'lohn' && ['leer', 'unscharf'].includes(b.why)) b.why = 'lohn'; const again = me.want ? `data-v="${me.want}"` : '';
+  sheet(WHY[b.why][0], `<p>${PREVIEW && b.why === 'lib' ? 'In dieser Vorschau gehen nur CSV-Dateien. PDF und Fotos liest die App auf deinem iPhone.' : WHY[b.why][1]}</p><p class="sub">${esc(b.f.name)}</p><button class="btn" data-a="scan" ${again}>Andere Datei wählen</button>${me.want === 'lohn' ? '<button class="btn sec" data-a="slip-new">Von Hand eintragen</button>' : ''}${me.bad.length ? '<button class="btn sec" data-a="scan-skip">Weiter</button>' : ''}`);
 }
 const headOf = () => SC.n > 1 ? `<p class="sub">${SC.at} von ${SC.n}</p>` : '';
 const checkLine = (ok, t) => `<p class="prf ${ok === null ? '' : ok ? 'ok' : 'no'}">${ic(ok ? 'check' : 'eye')}<span>${t}</span></p>`;
@@ -3840,12 +3986,17 @@ function stmtSave() {
 
 /* ---- Gehaltsabrechnung ---- */
 const SLIPF = [['gross', 'Brutto'], ['lst', 'Lohnsteuer'], ['kist', 'Kirchensteuer'], ['soli', 'Solidaritätszuschlag'], ['kv', 'Krankenkasse'], ['rv', 'Rente'], ['av', 'Arbeitslosigkeit'], ['pv', 'Pflege'], ['net', 'Netto']];
+/* Kein Monat auf dem Bild: ab dem 15. der laufende, davor der vorige. Ist der schon eingelesen, der letzte freie davor. */
+function slipGuess() { let k = today().slice(8) >= '15' ? today().slice(0, 7) : shiftMonth(today().slice(0, 7), -1); for (let i = 0; i < 6 && S.pays[k]; i++) k = shiftMonth(k, -1); return k; }
+const SLIPN = Object.fromEntries([...SLIPF, ['out', 'Auszahlung']]);
+/* Was die App nicht sicher weiß, sagt sie, statt es still einzusetzen. */
+const slipAsk = o => [!o.hand && !o.ym ? 'Der Monat steht nicht auf dem Bild. Stimmt er so?' : '', o.miss?.length && !o.hand ? `Nicht lesbar: ${o.miss.map(k => SLIPN[k]).join(', ')}. Trag das bitte nach.` : '', o.open ? 'Die Auszahlung war nicht lesbar, hier steht dein Netto. Vergleiche sie mit dem Blatt.' : '', o.calc ? `${SLIPN[o.calc]} war nicht lesbar. ${eur(o[o.calc])} ergeben sich aus den übrigen Beträgen.` : ''].filter(Boolean).map(t => checkLine(null, t)).join('');
 function slipSheet(o) {
-  F = { scan: 1, on: o.extra.map(() => true) }; const last = !o.ym || !Object.keys(S.pays).some(k => k > o.ym), p = o.ym ? slipPlan(S, o, today()) : null, m0 = o.ym || shiftMonth(today().slice(0, 7), -1), months = Array.from({ length: 30 }, (_, i) => shiftMonth(today().slice(0, 7), 1 - i)); if (!months.includes(m0)) months.push(m0);
-  sheet('Gehaltsabrechnung', `<form id="slipF" class="f">${headOf()}<div id="slipP"></div>
+  F = { scan: 1, on: o.extra.map(() => true) }; const last = !o.ym || !Object.keys(S.pays).some(k => k > o.ym), p = o.ym && o.gross && o.out ? slipPlan(S, o, today()) : null, m0 = o.ym || slipGuess(), months = Array.from({ length: 30 }, (_, i) => shiftMonth(today().slice(0, 7), 1 - i)); if (!months.includes(m0)) months.push(m0);
+  sheet('Gehaltsabrechnung', `<form id="slipF" class="f">${headOf()}<div id="slipP"></div>${slipAsk(o)}
   <div class="two"><label><span>Monat</span><select name="ym">${months.map(k => `<option value="${k}" ${k === m0 ? 'selected' : ''}>${df({ month: 'short', year: 'numeric' })(k + '-15')}</option>`).join('')}</select></label>${moneyIn('out', 'Auszahlung in €', o.out)}</div>
   ${o.extra.length ? `<section><h2>Darin enthalten</h2><ul class="list">${o.extra.map((x, i) => `<li class="imp"><input type="checkbox" class="on" data-x="${i}" checked aria-label="${esc(x.name)}"><div class="m"><b>${esc(x.name)}</b><small>${BTAX[x.tax]}</small></div><span class="a">${eur(x.v)}${x.tax === 'lohn' ? '<small>brutto</small>' : ''}</span></li>`).join('')}</ul></section>` : ''}
-  <details ${o.diff || o.hand ? 'open' : ''}><summary>Brutto und Abzüge</summary>${Array.from({ length: 5 }, (_, i) => `<div class="two">${SLIPF.slice(i * 2, i * 2 + 2).map(([k, t]) => moneyIn(k, t, o[k], 'keine')).join('')}</div>`).join('')}</details>
+  <details ${o.diff || o.hand || o.calc || o.miss?.length || o.diff === null ? 'open' : ''}><summary>Brutto und Abzüge</summary>${Array.from({ length: 5 }, (_, i) => `<div class="two">${SLIPF.slice(i * 2, i * 2 + 2).map(([k, t]) => moneyIn(k, t, o[k], 'keine')).join('')}</div>`).join('')}${o.after?.length ? `<p class="sub">Danach noch: ${o.after.map(x => `${esc(x.name)} ${eur(x.v)}`).join(', ')}.</p>` : ''}</details>
   <label class="chk gap"><input type="checkbox" name="book" checked><span class="t">Als Einnahme eintragen</span></label><label id="slipD"><span>Kommt an am</span><input name="date" type="date" value="${p?.date || onDay(m0, 28)}"></label><p class="calc" id="slipOut"></p>
   ${p?.rec && last ? `<label class="chk" id="slipR"><input type="checkbox" name="rec" ${p.parts.length ? '' : 'checked'}><span class="t"></span></label>` : ''}${o.hand ? '' : '<label class="chk"><input type="checkbox" name="keep" checked><span class="t">Datei bei den Steuerunterlagen aufheben</span></label>'}
   ${ERR}<button class="btn">${o.hand ? 'Speichern' : 'Übernehmen'}</button></form>`);
@@ -3859,7 +4010,7 @@ function slipRead() {
   s.diff = s.gross && s.net ? s.gross - DUTY.reduce((a, k) => a + (s[k] || 0), 0) - s.net : null; return { s, bad };
 }
 function slipSync() {
-  const f = $('#slipF'), { s, bad } = slipRead(), ok = !bad && s.gross && s.out; if (!ok) { $('#slipOut').hidden = true; return; }
+  const f = $('#slipF'), { s, bad } = slipRead(), ok = !bad && s.gross && s.out; if (!ok) { $('#slipOut').hidden = true; $('#slipP').innerHTML = ''; return; }
   $('#slipP').innerHTML = s.diff === 0 ? checkLine(true, 'Geprüft: Brutto minus Abzüge ergibt genau das Netto.') : checkLine(false, s.diff === null ? 'Vergleiche die Beträge mit deiner Abrechnung.' : `Brutto minus Abzüge passt nicht zum Netto, der Unterschied sind ${eur(Math.abs(s.diff))}. Vergleiche die Beträge mit deiner Abrechnung.`);
   const p = slipPlan(S, s, today()), l = [[p.tx?.note || p.rec?.name || 'Gehalt', p.base], ...p.parts.map(x => [x.name, x.amount])]; $('#slipD').hidden = !!p.tx || !f.book.checked; if (!F.dated) f.date.value = p.date;
   $('#slipOut').hidden = !f.book.checked; $('#slipOut').innerHTML = S.pays[s.ym]?.out === s.out && S.tx.some(t => t.slip === s.ym) ? 'Diese Abrechnung ist schon eingelesen. Noch einmal übernehmen bucht nichts doppelt.' : p.tx && l.length === 1 && p.tx.amount === p.base ? `Dein Gehalt vom ${dShort(p.tx.date)} steht schon mit ${eur(p.base)} drin.` : `${p.tx ? `Deine Buchung vom ${dShort(p.tx.date)} bekommt den genauen Betrag` : 'Wird eingetragen'}: ${l.map(([n, v]) => `${esc(n)} <b>${eur(v)}</b>`).join(', ')}.${p.parts.some(x => x.tax === 'lohn') ? ' Das Netto der Sonderzahlung ist aus deinem normalen Gehalt abgeleitet.' : ''}`;
@@ -3870,9 +4021,10 @@ async function keepFile(name, y) {
 }
 const addDoc = d => { if (d) { const o = Y(d.y); (o.docs ||= []).push({ id: d.id, name: d.name }); } };
 async function slipSave(f) {
-  const { s, bad } = slipRead(), date = f.date.value; if (bad || !s.gross || !s.out) return showErr(f, 'Prüfe die Beträge, zum Beispiel 3.750 oder 454,20.'); if (f.book.checked && !validIso(date)) return showErr(f, 'Wähle ein Datum.');
+  const { s, bad } = slipRead(), date = f.date.value; if (bad || !s.gross || !s.out) return showErr(f, bad ? 'Prüfe die Beträge, zum Beispiel 3.750 oder 454,20.' : `Trag noch ${!s.gross ? 'das Brutto' : 'die Auszahlung'} ein.`); if (f.book.checked && !validIso(date)) return showErr(f, 'Wähle ein Datum.');
   const o = { book: f.book.checked, rec: f.rec?.checked, date: F.dated ? date : null }, had = !!S.pays[s.ym], y = +s.ym.slice(0, 4), keep = !!f.keep?.checked, d = keep && !had ? await keepFile(SLIPDOC, y) : null, lost = keep && !had && !d; if (!SC) return; UI.py = y;
-  change(`Abrechnung ${mName(s.ym)} übernommen${lost && !PREVIEW ? ', die Datei ließ sich nicht speichern' : ''}`, () => { applySlip(S, s, o, today()); addDoc(d); }); scanNext();
+  const pay = o.book && slipPlan(S, s, today()).base;
+  change(`${pay ? `Gehalt ${eur(pay)} für ${mName(s.ym)} eingetragen` : `Abrechnung ${mName(s.ym)} übernommen`}${lost && !PREVIEW ? ', die Datei ließ sich nicht speichern' : ''}`, () => { applySlip(S, s, o, today()); addDoc(d); }); scanNext();
 }
 /* ---- Lohnsteuerbescheinigung ---- */
 function certSheet(o) {
@@ -3894,16 +4046,16 @@ function bonSheet(o) {
 async function bonDoc(f) { try { const d = await shrink(f), id = uid(); if (!DOCTYPES.includes(d.type)) return null; await docs.put(id, d); return { id, name: 'Kassenbon' }; } catch { return null; } }
 
 /* ---- An anderen Stellen ---- */
-const slipList = y => { const l = Object.keys(S.pays).filter(k => k.slice(0, 4) === String(y)).sort(); return `<section class="slips"><button type="button" class="btn sec" data-a="scan">Gehaltsabrechnung einlesen</button>${l.length ? `<ul class="list">${l.map(k => `<li class="pair"><span class="m"><b>${mName(k)}</b><small>${eur(S.pays[k].gross)} brutto, ${eur(S.pays[k].out)} ausgezahlt</small></span><button type="button" class="link" data-a="slip-del" data-v="${k}">Entfernen</button></li>`).join('')}</ul><p class="sub">Damit rechnet die App. Fehlende Monate zählen wie der letzte normale Monat.</p>` : ''}</section>`; };
+const slipList = y => { const l = Object.keys(S.pays).filter(k => k.slice(0, 4) === String(y)).sort(); return `<section class="slips"><button type="button" class="btn sec" data-a="scan" data-v="lohn">Gehaltsabrechnung einlesen</button>${l.length ? `<ul class="list">${l.map(k => `<li class="pair"><span class="m"><b>${mName(k)}</b><small>${eur(S.pays[k].gross)} brutto, ${eur(S.pays[k].out)} ausgezahlt</small></span><button type="button" class="link" data-a="slip-del" data-v="${k}">Entfernen</button></li>`).join('')}</ul><p class="sub">Damit rechnet die App. Fehlende Monate zählen wie der letzte normale Monat.</p>` : ''}</section>`; };
 const scanSettings = () => `<p class="sub">Die App erkennt selbst, was es ist. Gelesen wird auf diesem Gerät, keine Datei verlässt es.</p><ul class="news"><li><b>Kontoauszug</b> als CSV, PDF oder Foto</li><li><b>Gehaltsabrechnung</b> und Lohnsteuerbescheinigung</li><li><b>Wertpapierabrechnung</b>, also Kauf, Verkauf oder Dividende</li><li><b>Kassenbon</b> als Foto</li></ul><button class="btn" data-a="scan">Datei oder Foto wählen</button>
   <section><h2>Mehrere eintragen</h2><p class="sub">Eine Zeile je Zahlung, zum Beispiel aus deinen Notizen.</p><button class="btn sec" data-a="lines">Zeilen einfügen</button></section>
   <details><summary>So kommst du an die Dateien</summary><ol><li>Öffne deine Banking-App oder das Online-Banking und lade den <b>Kontoauszug als PDF</b> oder die <b>Umsätze als CSV</b>.</li><li>Tippe auf <b>Teilen</b> und dann auf <b>In Dateien sichern</b>.</li><li>Komm hierher zurück, tippe auf <b>Datei oder Foto wählen</b> und nimm die Datei. Mehrere auf einmal gehen auch.</li></ol><p class="sub">Kontoauszüge hebt die App nicht auf, Lohnunterlagen nur, wenn du es willst.</p></details>`;
 
-const A_LESEN = { scan: () => pickScan(), 'scan-skip': () => scanNext(),
+const A_LESEN = { scan: v => pickScan(v), 'scan-skip': () => scanNext(),
   'bon-att': async v => { const d = F.docs?.find(x => x.name === 'Kassenbon') || await bonDoc(SC.cur.f); if (!d) return toast('Das Foto ließ sich nicht speichern.'); close(); change('Foto angehängt', () => { const t = S.tx.find(t => t.id === v); if (t) t.docs = [...(t.docs || []), d]; }); scanNext(); }, 'slip-del': k => { close(); change('Abrechnung entfernt, die Buchungen bleiben', () => { delete S.pays[k]; }); } };
 const SUB_LESEN = {
   stmtF: () => stmtSave(), slipF: f => slipSave(f), certF: f => certSave(f),
-  scanPw: async f => { const b = SC.cur, me = SC; $('.btn', f).disabled = true; try { for (const o of await readFile(b.f, today(), { password: f.pw.value })) me.items.push({ o, f: b.f }); me.n = me.items.length; endOcr(); if (SC === me) scanNext(); } catch (e) { if (SC !== me) return; if (e.message === 'passwort') { $('.btn', f).disabled = false; showErr(f, 'Das Passwort passt nicht.'); } else { me.bad.unshift({ f: b.f, why: WHY[e.message] ? e.message : 'art' }); scanNext(); } } }
+  scanPw: async f => { const b = SC.cur, me = SC; $('.btn', f).disabled = true; try { for (const o of await readFile(b.f, today(), { want: me.want, password: f.pw.value })) me.items.push({ o, f: b.f }); me.n = me.items.length; endOcr(); if (SC === me) scanNext(); } catch (e) { if (SC !== me) return; if (e.message === 'passwort') { $('.btn', f).disabled = false; showErr(f, 'Das Passwort passt nicht.'); } else { me.bad.unshift({ f: b.f, why: WHY[e.message] ? e.message : 'art' }); scanNext(); } } }
 };
 /* Eingaben in den Blättern. true heißt: erledigt. */
 function lesenInput(t) {
@@ -4157,7 +4309,7 @@ const SUB_KONTEN = {
   }
 };
 /* Einstellungen als Menü, Anleitung, „Was ist neu?“, Testbereich, Excel, Druck und Termine für den Kalender. */
-const NEWSID = 'neu:2026-12-24b';
+const NEWSID = 'neu:2026-12-28';
 const SETT = {
   monat: ['Mein Monat beginnt', () => `<label><span>Beginn</span><select id="startDay">${payRec(S) ? `<option value="pay" ${typeof startOf(S) === 'number' ? '' : 'selected'}>mit dem Gehalt, etwa am ${payRec(S).day}.</option>` : ''}${Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}" ${startOf(S) === i + 1 ? 'selected' : ''}>immer am ${i + 1}.</option>`).join('')}</select></label><p class="sub gap">${payRec(S) ? 'Kommt das Gehalt früher oder später, richtet sich der Monat nach dem Datum der Buchung. „Noch frei“ reicht so genau bis zum nächsten Gehalt.' : 'Trag dein Gehalt unter Fixkosten ein, dann kann der Monat mit dem Gehalt beginnen.'}</p>`],
   cats: ['Eigene Kategorien', () => catSettings()],
@@ -4205,7 +4357,7 @@ const HELP = [
   ['Kann ich mir das leisten?', '<p>Schon beim Tippen steht unter dem Betrag, was danach noch frei ist und was das pro Tag heißt. Bei größeren Beträgen führt <b>Kauf durchrechnen</b> weiter: jetzt kaufen, nächsten Monat oder ansparen. Du findest es auch auf der Übersicht unter <b>Mehr zum Monat</b> und bei den Rechnern.</p>'],
   ['Wischen und Ziehen', '<p>Wisch im dunklen Kopf nach links oder rechts, um den Monat zu wechseln. Ein Fenster schließt sich, wenn du es oben nach unten ziehst. Hattest du schon etwas getippt, holt <b>Weiter eintragen</b> es zurück.</p>'],
   ['Fixkosten und Verträge', '<p>Die App trägt sie am Fälligkeitstag selbst ein. Mit Laufzeit und Kündigungsfrist erinnert sie dich rechtzeitig und schreibt dir auf Wunsch die Kündigung.</p><p>Ist eine Rate nur einmal anders, nimm <b>Nur beim nächsten Mal anders</b>.</p>'],
-  ['Dateien einlesen', '<p>Kontoauszug, Gehaltsabrechnung, Lohnsteuerbescheinigung, Wertpapierabrechnung und Kassenbon. Die App erkennt selbst, was es ist, und zeigt dir alles, bevor sie etwas einträgt. Was schon drinsteht, kommt nicht doppelt.</p><p>PDF und CSV sind genauer als ein Foto.</p>'],
+  ['Dateien einlesen', '<p>Die Gehaltsabrechnung liest du über das Plus unter <b>Einnahme</b> ein, einen Kontoauszug unter Buchungen.</p><p>Es gehen Kontoauszug, Gehaltsabrechnung, Lohnsteuerbescheinigung, Wertpapierabrechnung und Kassenbon. Die App erkennt selbst, was es ist, und zeigt dir alles, bevor sie etwas einträgt. Was schon drinsteht, kommt nicht doppelt.</p><p>PDF und CSV sind genauer als ein Foto.</p>'],
   ['Mehrere Buchungen auf einmal ändern', '<p>Tippe unter Buchungen auf <b>Mehrere ändern</b>. Dann bekommen alle dieselbe Kategorie, dasselbe Projekt oder werden gelöscht.</p>'],
   ['Depot, Käufe und Verkäufe', '<p>Leg den Posten unter Vermögen an. Mit eingetragenen Käufen, Verkäufen und Dividenden kennt die App deine Stückzahl, deinen Gewinn und die Rendite im Jahr. Den Kurs trägst du selbst ein, weil die App keine Verbindung ins Netz aufbaut.</p>'],
   ['Kapitalerträge und Pauschbetrag', '<p>Unter Steuer, Kapitalerträge steht, wie viel von deinem Pauschbetrag noch frei ist und wie du ihn auf deine Banken verteilt hast. Gewinne aus Verkäufen rechnet die App nach dem Prinzip „zuerst gekauft, zuerst verkauft“.</p>'],
@@ -4216,6 +4368,7 @@ const HELP = [
 ];
 const helpSheet = () => sheet('Anleitung', `<p class="sub">Tippe auf ein Thema.</p>${HELP.map(([t, h]) => `<details><summary>${t}</summary>${h}</details>`).join('')}${PREVIEW || TEST ? '' : '<button class="btn sec" data-a="settings" data-v="test">Im Testbereich ausprobieren</button>'}`);
 const NEWS = [
+  ['28. Dezember 2026', ['Gehaltsabrechnung einlesen direkt beim Eintragen: Plus, Einnahme, dann PDF oder Foto wählen', 'Fotos von Abrechnungen liest die App viel sicherer, auch ohne Kommas in den Beträgen, und fragt nach, wenn etwas fehlt']],
   ['24. Dezember 2026, Nachmittag', ['Schnell eintragen: Was du oft kaufst, ist mit einem Tipp gebucht', 'Beim Tippen steht sofort da, was danach noch frei ist', 'Kauf durchrechnen: jetzt, nächsten Monat oder ansparen', 'Der Betrag für heute auf der Übersicht', 'Mehrere Zahlungen in einem Satz, getippt oder diktiert', 'Speichern liegt jetzt über der Tastatur', 'Monat wechseln durch Wischen, Fenster schließen durch Ziehen']],
   ['24. Dezember 2026, Vormittag', ['Neues Aussehen: eine Zahl, ein Satz, darunter die Details. Drei Farben zur Wahl.', 'Jahresansicht, Gehaltsübersicht und eigene Kategorien', 'Buchungen aufteilen, mehrere auf einmal ändern, Geld für andere auslegen', 'Käufe, Verkäufe und Dividenden mit Rendite, Verteilung und 13 Rechnern', 'Kapitalerträge mit Pauschbetrag, Vorabpauschale und Verlusttöpfen', 'Steuer in drei Schritten, auch für die Jahre ab 2022', 'Wertpapierabrechnung und Kassenbon einlesen', 'Excel-Datei, Monatsbericht, Termine für den Kalender, Testbereich']],
   ['23. Dezember 2026', ['Kontoauszug und Gehaltsabrechnung einlesen', 'Mehrere Konten, Bargeld und Umbuchungen', 'Kündigungsschreiben und Fristen', 'Sperre mit Code und Face ID']]
@@ -4441,7 +4594,7 @@ function homeHints() {
   });
   l.push(...bonusHints(h));
   for (const x of taxHints()) l.push(h(x.id, tile(x.k), x.t, `<button class="do" data-a="${x.a}">${x.b}</button>`));
-  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Neu: Gewohntes mit einem Tipp eintragen und Käufe vorher durchrechnen.', '<button class="do" data-a="news">Ansehen</button>'));
+  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Neu: Deine Gehaltsabrechnung liest du jetzt direkt beim Eintragen ein.', '<button class="do" data-a="news">Ansehen</button>'));
   const pay = payRec(S); if (pay && S.settings.payday === null && typeof startOf(S) === 'number') l.push(h('zahltag', tile('gehalt'), `Dein Gehalt kommt am ${pay.day}. Soll dein Monat dann beginnen? „Noch frei“ reicht so genau bis zum nächsten Gehalt.`, '<button class="do" data-a="payday">Ja, umstellen</button>'));
   const st = S.settings, old = staleAssets(S, today()), oid = 'werte:' + today().slice(0, 7);
   if (old.length && !S.dismissed[oid]) l.push(h(oid, tile('wealth'), `${old.length === 1 ? `Der Wert von <b>${esc(old[0].name)}</b> ist` : `<b>${old.length} Werte</b> in deinem Vermögen sind`} älter als einen Monat.`, '<button class="do" data-a="asset-all">Aktualisieren</button>'));
