@@ -270,6 +270,7 @@ html.zu #cover{display:grid}html.zu body>:not(#cover){visibility:hidden!importan
 .imp .nm:not([type=checkbox],[type=range],[type=radio]){height:30px;padding:0;border:0;border-radius:0;background:none;font-weight:530;font-size:17px;text-overflow:ellipsis}.imp .m select{height:44px;margin-top:8px;font-size:16px;background-position:calc(100% - 20px) 19px,calc(100% - 14px) 19px}
 .imp .wh{display:flex;align-items:center;gap:10px;margin:-2px 0 -8px}.imp .wh small{white-space:nowrap;flex:none}.imp .wh select{width:auto;max-width:100%;height:40px;margin:0;padding:0 18px 0 0;border:0;border-radius:0;background-color:transparent;color:var(--link);font-size:15px;font-weight:600;background-position:calc(100% - 6px) 18px,calc(100% - 1px) 18px;background-size:5px 5px}
 .imp:has(.on:not(:checked)){opacity:.55}
+.imp .zu{margin-top:8px}.kat{margin:0}h2+.kat{margin-top:10px}.kat>summary{gap:12px;min-height:60px;font-weight:530}.kat>summary .m{flex:1}.kat>summary b{display:block;font-weight:560}.kat>summary small{display:block;overflow:hidden;color:var(--mute);font-size:14.5px;font-weight:400;text-overflow:ellipsis;white-space:nowrap}.kat>summary .a{white-space:nowrap}.kat>summary::after{margin-left:2px}.kat>.list{margin:0 0 12px;padding-left:14px;border-left:2px solid var(--soft2)}
 .imp.karte{align-items:center;min-height:52px;padding:0}.karte .on{margin:0}.karte .m b{padding:0}.karte .ib{margin:0 -9px 0 0}
 .slips{margin-top:8px}.slips .m{flex:1}.slips .m b{display:block;font-weight:530}.slips .m small{color:var(--mute);font-size:14.5px}.slips li{padding:8px 0}
 .brief{margin:18px 0 0;padding:16px;border-radius:10px;background:var(--soft);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
@@ -669,6 +670,21 @@ function lentOpen(state) {
   return Object.values(g).sort((a, b) => b.sum - a.sum);
 }
 
+/* Geld zurück: of = id des Kaufs, zu dem die Zahlung gehört. */
+const backSum = (state, id) => state.tx.reduce((a, t) => t.of === id && t.amount > 0 ? a + t.amount : a, 0);
+/* Wechselt ein Kauf die Kategorie, zieht seine Rückgabe mit. was: Kategorien vor der Änderung, aus catsNow. */
+const catsNow = state => new Map(state.tx.map(t => [t.id, t.cat]));
+function alignBacks(state, was) {
+  const buys = new Map(state.tx.map(t => [t.id, t]));
+  for (const t of state.tx) { const b = t.of && buys.get(t.of); if (b && was.has(b.id) && was.get(b.id) !== b.cat && !INCOME.includes(b.cat)) t.cat = b.cat; }
+}
+/* Käufe, zu denen eine Rückzahlung passen kann, der passendste zuerst. Ohne Text die letzten Käufe. same: derselbe Laden? */
+function buysFor(state, { note = '', amount = 0, date, self = null }, same) {
+  const open = t => -t.amount - state.tx.reduce((a, x) => x.of === t.id && x.id !== self && x.amount > 0 ? a + x.amount : a, 0), n = note.trim();
+  return state.tx.filter(t => t.amount < 0 && !t.goal && t.cat !== 'sparen' && t.id !== self && t.date <= date && daysBetween(t.date, date) <= 365 && (!n || same(t.note, n))).map(t => ({ t, open: open(t) })).filter(x => x.open > 0)
+    .sort((a, b) => (b.open === amount) - (a.open === amount) || (b.open >= amount) - (a.open >= amount) || (a.t.date < b.t.date ? 1 : a.t.date > b.t.date ? -1 : b.t.c - a.t.c)).slice(0, 12);
+}
+
 /* ---- Sicherung ---- */
 function checkBackup(o) {
   const amt = Number.isSafeInteger, str = x => typeof x === 'string', cat = c => Object.hasOwn(CATS, c), safeId = x => /^[a-z0-9]+$/i.test(x);
@@ -676,7 +692,7 @@ function checkBackup(o) {
   if (!o || o.v !== 1) fail();
   const own = checkCats(o.cats, fail); useCats(own);
   if (!Array.isArray(o.tx) || !Array.isArray(o.rec) || !Array.isArray(o.goals) || !o.settings) fail();
-  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t) || (t.set != null && !safeId(t.set)) || (t.acc != null && !safeId(t.acc)) || (t.slip != null && !/^20\d\d-\d\d$/.test(t.slip)) || (t.sp != null && !safeId(t.sp)) || !checkLent(t)) fail();
+  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t) || (t.set != null && !safeId(t.set)) || (t.acc != null && !safeId(t.acc)) || (t.slip != null && !/^20\d\d-\d\d$/.test(t.slip)) || (t.sp != null && !safeId(t.sp)) || (t.of != null && !safeId(t.of)) || !checkLent(t)) fail();
   for (const r of o.rec) if (!safeId(r.id) || !validIso(r.next) || !amt(r.amount) || !cat(r.cat) || !Object.hasOwn(FREQ, r.freq) || !str(r.name) || !(r.day >= 1 && r.day <= 31) || (r.end && !validIso(r.end)) || (r.until && !validIso(r.until)) || (r.acc != null && !safeId(r.acc)) || (r.wd != null && !['vor', 'nach'].includes(r.wd)) || (r.no != null && !str(r.no)) || (r.once != null && (!validIso(r.once.d) || !amt(r.once.a)))) fail();
   for (const g of o.goals) if (!safeId(g.id) || !str(g.name) || !amt(g.target) || !amt(g.start) || (g.acc != null && !safeId(g.acc))) fail();
   for (const [c, b] of Object.entries(o.budgets || {})) if (!cat(c) || !amt(b)) fail();
@@ -749,7 +765,7 @@ function demoState(today) {
   st.tax.years[y] = { ill: 4, pay: { month: true, n: 12, gross: 375000, lst: 45400, soli: 0, kist: 0, rv: null, kv: null, pv: null, av: null, extra: 0 } };
   return st;
 }
-if (typeof module !== 'undefined') module.exports = { ACCT, accountsOf, flowsOf, payWith, lastAcc, checkMoves, easter, bankOff, dueOn, payRec, startOf, LOOKS, OWNCAT, useCats, dueAmount, checkLent, lentOpen, pad, iso, toDate, daysBetween, norm, uid, onDay, CATS, INCOME, EXPENSE, FREQ, freshState, parseAmount, parseQuick, guessCat, advance, perMonth, postDue, upcoming, cancelBy, period, periodOf, summary, balanceNow, averages, detect, hints, forecast, goalInfo, goalAcc, checkBackup, demoState, shiftMonth, addDays, validIso };
+if (typeof module !== 'undefined') module.exports = { ACCT, accountsOf, flowsOf, payWith, lastAcc, checkMoves, easter, bankOff, dueOn, payRec, startOf, LOOKS, OWNCAT, useCats, dueAmount, backSum, catsNow, alignBacks, buysFor, checkLent, lentOpen, pad, iso, toDate, daysBetween, norm, uid, onDay, CATS, INCOME, EXPENSE, FREQ, freshState, parseAmount, parseQuick, guessCat, advance, perMonth, postDue, upcoming, cancelBy, period, periodOf, summary, balanceNow, averages, detect, hints, forecast, goalInfo, goalAcc, checkBackup, demoState, shiftMonth, addDays, validIso };
 /* Steuer: erkennen, rechnen, zuordnen. Ohne Oberfläche. Beträge in Cent, nur der Tarif rechnet in vollen Euro.
    Gilt für Arbeitnehmer in Einzelveranlagung ohne Kinder. Das Ergebnis ist eine Schätzung. */
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'));
@@ -822,12 +838,17 @@ function taxOf(state, t) {
   const g = guessTax(t.note, t.amount);
   return g?.sure ? { k: g.k, auto: true } : null;
 }
+/* Rückgaben gehören zu ihrem Kauf: Was zurückkam, hat nichts gekostet. */
+function taxNet(state) {
+  const back = {}, ids = new Set(state.tx.map(t => t.id)); for (const t of state.tx) if (t.of && t.amount > 0 && ids.has(t.of)) back[t.of] = (back[t.of] || 0) + t.amount;
+  return t => t.of && ids.has(t.of) ? 0 : t.amount < 0 && back[t.id] ? Math.min(0, t.amount + back[t.id]) : t.amount;
+}
 function taxAsk(state, year) {
-  const out = {};
+  const out = {}, net = taxNet(state);
   for (const t of state.tx) {
     if (t.date.slice(0, 4) !== String(year) || t.tax || t.bonus || (t.amount < 0 && isBack(state, t)) || Object.hasOwn(state.tax.rules, norm(t.note))) continue;
-    const g = guessTax(t.note, t.amount); if (!g || g.sure) continue;
-    const o = out[norm(t.note)] ||= { key: norm(t.note), note: t.note, k: g.k, n: 0, sum: 0 }; o.n++; o.sum += Math.abs(t.amount);
+    const cost = net(t); if (!cost) continue; const g = guessTax(t.note, cost); if (!g || g.sure) continue;
+    const o = out[norm(t.note)] ||= { key: norm(t.note), note: t.note, k: g.k, n: 0, sum: 0 }; o.n++; o.sum += Math.abs(cost);
   }
   return Object.values(out).sort((a, b) => b.sum - a.sum);
 }
@@ -890,14 +911,14 @@ function itemValue(t, x, year) {
   return TAX[x.k].inc ? t.amount : cost;
 }
 function taxItems(state, year) {
-  const out = {};
+  const out = {}, net = taxNet(state);
   /* extra: Beträge, die nur für die Steuer zählen und keine Ausgabe in der App sind, etwa aus der Nebenkostenabrechnung. */
   for (const t of [...state.tx, ...state.tax.extra]) {
-    if (t.date.slice(0, 4) > String(year)) continue;
+    if (t.date.slice(0, 4) > String(year)) continue; const amount = net(t); if (!amount) continue;
     const x = taxOf(state, t); if (!x) continue;
     /* Wer das Geld zurückbekommt, hat keine Kosten. Tickets kürzt die App stattdessen beim Arbeitsweg. */
     if (t.amount < 0 && x.k !== 'oepnv' && isBack(state, t)) continue;
-    const v = itemValue(t, x, year), same = t.date.slice(0, 4) === String(year);
+    const v = itemValue(amount === t.amount ? t : { ...t, amount }, x, year), same = t.date.slice(0, 4) === String(year);
     if (v || same) (out[x.k] ||= []).push({ t, x, v, open: x.k === 'handwerk' && x.labor == null });
   }
   return out;
@@ -960,6 +981,17 @@ function taxYear(state, year) {
   return r;
 }
 
+/* Ältere Jahre, deren letzte Frist in den nächsten 60 Tagen ausläuft. refund ist null, solange zu dem Jahr kein Lohn eingetragen ist. Bringt die Erklärung nichts, bleibt es still.
+   Das letzte Jahr meldet die Steuerseite ohnehin. */
+function taxEnding(state, today) {
+  const out = [];
+  for (let y = firstTaxYear; y < +today.slice(0, 4) - 1; y++) {
+    const { frei } = taxParams(y), left = daysBetween(today, frei); if (left < 0 || left > 60 || state.tax.years[y]?.done) continue;
+    const r = taxYear(state, y); if (!r.pay || r.refund > 2000) out.push({ y, left, frei, refund: r.pay ? r.refund : null });
+  }
+  return out;
+}
+
 /* ---- Kurze Fragen: Was gab es in diesem Jahr? k ist die Art, a die Aktion bei „Ja“ ---- */
 const FRAGEN = [
   ['weg', 'Bist du zur Arbeit gefahren oder hast du zu Hause gearbeitet?', 'Einmal eintragen, die Tage zählt die App.', 'tax-way'],
@@ -997,7 +1029,7 @@ function checkTax(o, fail) {
   return o;
 }
 const checkTxTax = t => (!t.tax || ((t.tax.k === '' || Object.hasOwn(TAX, t.tax.k)) && [t.tax.share, t.tax.labor, t.tax.years].every(v => v == null || (Number.isSafeInteger(v) && v >= 0)))) && (!t.docs || (Array.isArray(t.docs) && t.docs.every(d => /^[a-z0-9]+$/i.test(d.id) && typeof d.name === 'string')));
-if (typeof module !== 'undefined') { module.exports = { TAXYEARS, TAX, TAXQ, FLAT, LAENDER, taxParams, guessTax, taxOf, taxAsk, easter, holidays, workDays, wayCost, tripCost, incomeTax, soliOf, ownShare, taxItems, taxYear, wayOf, FRAGEN, openQs, checkTax, checkTxTax }; Object.assign(globalThis, module.exports); }
+if (typeof module !== 'undefined') { module.exports = { TAXYEARS, TAX, TAXQ, FLAT, LAENDER, taxParams, guessTax, taxOf, taxAsk, taxNet, taxEnding, easter, holidays, workDays, wayCost, tripCost, incomeTax, soliOf, ownShare, taxItems, taxYear, wayOf, FRAGEN, openQs, checkTax, checkTxTax }; Object.assign(globalThis, module.exports); }
 /* Sonderzahlungen vom Arbeitgeber und offene Erstattungen. Ohne Oberfläche.
    Eine Sonderzahlung ist eine normale Einnahme mit dem Zusatz bonus: { k, tax, gross, from, to, memo, refs }.
    tax: lohn = normal versteuert, weg = steuerfrei oder pauschal und mindert den Arbeitsweg, frei = ohne Folgen für die Steuer.
@@ -1435,7 +1467,7 @@ function flow(state, from, to) {
 }
 function shops(state, from, to) {
   const o = {};
-  for (const t of state.tx) if (isFree(t) && t.note && between(t, from, to)) { const k = norm(t.note), x = o[k] ||= { key: k, name: t.note, sum: 0, n: 0 }; x.sum -= t.amount; x.n++; }
+  for (const t of state.tx) if (isFree(t) && t.note && between(t, from, to)) { const k = norm(t.note), x = o[k] ||= { key: k, name: t.note, sum: 0, n: 0 }; x.sum -= t.amount; if (!t.of) x.n++; }
   return Object.values(o).filter(x => x.sum > 0).sort((a, b) => b.sum - a.sum);
 }
 
@@ -2045,6 +2077,24 @@ function importCat(state, r) {
   if (inc) return g && (INCOME.includes(g) || BRANDS.some(([x]) => x === r.note)) ? g : 'einnahme';
   return g && !INCOME.includes(g) ? g : null;
 }
+/* ---- Geld zurück ---- */
+/* Derselbe Laden: gleicher Name, gleiche bekannte Marke oder gleiches erstes Wort, solange es nicht für viele Läden steht. */
+const PLAIN = /^(restaurant|caf[eé]|bistro|hotel|apotheke|bäckerei|baeckerei|bäcker|metzgerei|praxis|stadt|haus|markt|tankstelle|shop|online|deutsche|deutscher|firma|verein|kino|theater|buchladen|buchhandlung|fahrrad)$/, brandOf = s => BRANDS.find(([, re]) => re.test(s))?.[0] || null;
+function sameShop(a, b) {
+  const x = norm(a), y = norm(b); if (!x || !y) return false; if (x === y) return true;
+  const p = brandOf(a), q = brandOf(b); if (p || q) return p === q;
+  const v = x.split(' '), w = y.split(' '); return v[0] === w[0] && v[0].length > 3 && (!PLAIN.test(v[0]) || (v[1]?.length > 3 && v[1] === w[1]));
+}
+const NOSHOP = /finanzamt|steuer|krankenkasse|versicherung|gehalt|\blohn\b|\brente\b|kindergeld|familienkasse|arbeitsagentur|bafög|zinsen|dividende/i, RETURN = /retoure|rückgabe|rueckgabe|rücksendung|ruecksendung|rückzahlung|rueckzahlung|erstattung|gutschrift|storno|refund/i;
+/* Der Kauf, zu dem ein Eingang gehört: derselbe Laden, höchstens 130 Tage vorher, und es ist noch genug davon offen.
+   Ein Teilbetrag gilt nur bei bekannten Marken oder wenn der Text von einer Rückgabe spricht. Müller, Otto und Norma können auch Menschen sein. */
+function buyOf(all, r, rows, taken) {
+  if (r.note === 'Gehalt' || NOSHOP.test(`${r.note} ${r.raw}`) || bonusIncome(r.note)) return null; const own = Object.hasOwn(all.rules, norm(r.note)) ? all.rules[norm(r.note)] : null; if (own && INCOME.includes(own)) return null;
+  const brand = brandOf(r.note), part = (brand && !/^(Müller|OTTO|Norma)$/.test(brand)) || RETURN.test(r.raw), days = d => daysBetween(d, r.date), left = (key, amount, id) => -amount - (id ? backSum(all, id) : 0) - (taken.get(key) || 0);
+  const l = [...all.tx.filter(t => t.amount < 0 && !t.rid && !t.goal && t.cat !== 'sparen').map(t => ({ key: t.id, of: { tx: t.id }, t, open: left(t.id, t.amount, t.id) })), ...rows.filter(x => x.amount < 0 && x.st === 'neu').map(x => ({ key: `#${x.i}`, of: { row: x.i }, t: x, open: left(`#${x.i}`, x.amount) }))]
+    .filter(c => days(c.t.date) >= 0 && days(c.t.date) <= 130 && c.open >= r.amount && (part || c.open === r.amount) && sameShop(c.t.note, r.note)).sort((a, b) => (b.open === r.amount) - (a.open === r.amount) || days(a.t.date) - days(b.t.date));
+  if (!l.length) return null; taken.set(l[0].key, (taken.get(l[0].key) || 0) + r.amount); return l[0];
+}
 /* st: neu, da = steht schon drin, anders = steht mit anderem Betrag drin, plan = kommt laut Vertrag erst noch. */
 /* acc: Zu welchem Konto gehört der Auszug? Verglichen wird nur mit dem, was über dieses Konto lief, Umbuchungen eingeschlossen. */
 function matchRows(all, rows, today, acc = null) {
@@ -2060,6 +2110,7 @@ function matchRows(all, rows, today, acc = null) {
   for (const r of order) if (!r.st) take(r, state.tx.filter(t => !t.rid && !t.slip && !t.mv && Math.sign(t.amount) === Math.sign(r.amount) && dist(r, t) <= 2 && Math.abs(t.amount - r.amount) <= .15 * Math.abs(r.amount) && (alike(r.note, t.note) || alike(r.raw, t.note))), 'anders');
   for (const r of order) if (!r.st) { const v = state.rec.find(x => !x.until && !used.has(x.id) && Math.sign(x.amount) === Math.sign(r.amount) && x.next > r.date && daysBetween(r.date, x.next) <= 6 && Math.abs(x.amount - r.amount) < .5 * Math.abs(x.amount) && ((x.cat === 'gehalt' && r.note === 'Gehalt') || alike(r.note, x.name) || alike(r.raw, x.name))); if (v) { used.add(v.id); r.st = 'plan'; r.rid = v.id; } }
   for (const r of out) { r.st ||= 'neu'; r.cat = r.tx ? state.tx.find(t => t.id === r.tx).cat : r.rid ? state.rec.find(x => x.id === r.rid).cat : r.note === 'Bargeld' && cash ? '>' + cash.id : importCat(state, r); r.on = r.st !== 'da' && r.date <= today; }
+  const taken = new Map(); for (const r of order) if (r.st === 'neu' && r.amount > 0) { const b = buyOf(all, r, out, taken); if (b) { r.of = b.of; r.cat = b.t.cat || r.cat; } }
   return out;
 }
 /* Übernehmen. Der Kontostand am Ende des Auszugs gilt, wenn er neuer ist als der bekannte. */
@@ -2067,7 +2118,7 @@ function matchRows(all, rows, today, acc = null) {
 const START = 'Vor dem Start ausgegeben';
 const guessOf = (state, o) => state.tx.find(t => t.note === START && !t.rid && o.from <= addDays(period(periodOf(t.date, startOf(state)), startOf(state)).from, 3) && o.to >= addDays(t.date, -3)) || null;
 function applyRows(state, o, rows, now = Date.now(), drop = null, acc = null) {
-  let n = 0; if (drop) state.tx = state.tx.filter(t => t.id !== drop);
+  let n = 0; if (drop) state.tx = state.tx.filter(t => t.id !== drop); const made = new Map(), backs = [];
   for (const r of rows) {
     /* Das Gehalt hat die App am vereinbarten Tag gebucht, der Auszug kennt den echten. Danach richtet sich der Monat. */
     if (r.st === 'da' && !r.on) { const t = state.tx.find(t => t.id === r.tx); if (t?.auto && t.cat === 'gehalt') t.date = r.date; continue; }
@@ -2076,16 +2127,18 @@ function applyRows(state, o, rows, now = Date.now(), drop = null, acc = null) {
     if (!r.on) continue; const cat = r.cat || (r.amount > 0 ? 'einnahme' : 'sonst');
     if (r.st === 'anders') { const t = state.tx.find(t => t.id === r.tx); if (t) { t.amount = r.amount; t.date = r.date; n++; } continue; }
     const v = r.st === 'plan' && state.rec.find(x => x.id === r.rid);
-    state.tx.push({ id: uid(), date: r.date, amount: r.amount, note: v ? v.name : r.note, cat, c: now - 1, ...(acc ? { acc } : {}), ...(v ? { rid: v.id, auto: true, ...(v.goal ? { goal: v.goal } : {}) } : {}) }); n++;
+    const t = { id: uid(), date: r.date, amount: r.amount, note: v ? v.name : r.note, cat, c: now - 1, ...(acc ? { acc } : {}), ...(v ? { rid: v.id, auto: true, ...(v.goal ? { goal: v.goal } : {}) } : {}) }; state.tx.push(t); n++; if (r.i != null) made.set(r.i, t); if (r.of && !INCOME.includes(cat)) backs.push([r, t]);
     if (v) v.next = advance(v.next, v.freq, v.day); else if (r.own && r.cat) state.rules[norm(r.note)] = cat;
   }
+  /* Erst jetzt stehen alle Käufe fest. Die Rückgabe folgt ihrer Kategorie, außer du hast selbst gewählt. */
+  for (const [r, t] of backs) { const buy = r.of.tx ? state.tx.find(x => x.id === r.of.tx) : made.get(r.of.row); if (buy) { t.of = buy.id; if (!r.own) t.cat = buy.cat; } }
   const b = state.settings.balance, a = acc && state.assets.find(a => a.id === acc);
   if (a) { if (o.end !== null && o.to && !o.diff && a.vals.every(v => v.d <= o.to)) a.vals = [...a.vals.filter(v => v.d !== o.to), { d: o.to, v: o.end, t: now }]; }
   else if (o.end !== null && o.to && !o.diff && (!b || o.to >= b.date)) state.settings.balance = { amount: o.end, date: o.to, ts: now };
   if (state.check && o.to > state.check.done) state.check.done = o.to;
   return n;
 }
-if (typeof module !== 'undefined') { module.exports = { med, guessOf, START, tiltOf, straighten, ocrFix, toLines, moneys, dates, readStatement, readCsv, cells, num, decode, tidy, whoOf, matchRows, applyRows, importCat, at, near, full, MONRE, MON, BRANDS, SALARY }; Object.assign(globalThis, module.exports); }
+if (typeof module !== 'undefined') { module.exports = { med, guessOf, START, tiltOf, straighten, ocrFix, toLines, moneys, dates, readStatement, readCsv, cells, num, decode, tidy, whoOf, sameShop, buyOf, matchRows, applyRows, importCat, at, near, full, MONRE, MON, BRANDS, SALARY }; Object.assign(globalThis, module.exports); }
 /* Wertpapierabrechnungen und Kassenbons lesen. Ohne Oberfläche. Die Zeilen und Beträge liefert lesen.js.
    Auch hier gibt es keine Vorlage je Bank: Gesucht werden die Wörter, die auf jeder Abrechnung stehen, und am Ende muss die Rechnung aufgehen. */
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./depot.js'), require('./lesen.js'));
@@ -2339,6 +2392,8 @@ function readCert(pages, today) {
 }
 
 /* ---- Was für eine Datei ist das? ---- */
+/* Eine zweite, in sich stimmige Abrechnung für denselben Monat, etwa für eine Sonderzahlung. Übersichten mit Jahreswerten zählen nicht. */
+const another = (a, b, page) => b.diff === 0 && b.net < b.gross && b.gross !== a.gross && b.out !== a.out && !toLines(page).slice(0, 8).some(l => /jahres(übersicht|uebersicht|werte|summen)|lohnkonto/i.test(l.t));
 /* Mehrere Monate in einer PDF-Datei werden einzeln gelesen. */
 /* want: was die App erwartet, etwa Gehalt. same: Alle Seiten sind Lesedurchgänge desselben Blatts. */
 function readPages(pages, today, { want, same } = {}) {
@@ -2346,8 +2401,15 @@ function readPages(pages, today, { want, same } = {}) {
   const txt = pages.flat().map(i => i.s).join(' '), bank = /kontoauszug|kontostand|buchungstag|umsatzanzeige|(alter|neuer) saldo|verbuchungsdatum|kontoübersicht/i.test(txt), pay = /lohnsteuer|steuer-?\s?brutto|gesamt-?\s?brutto|entgeltabrechnung|gehaltsabrechnung|lohnabrechnung|brutto-?bezüge|entgeltnachweis/i.test(txt) && /netto|auszahlung/i.test(txt);
   const slips = () => {
     if (same) { const s = readSlip(pages, today); return s ? [s] : []; }
-    const by = []; for (const p of pages) { const ym = slipMonth(toLines(p), today), one = pages.length > 1 ? readSlip([p], today) : null; if (one?.ym && !by.some(b => b.ym === one.ym)) by.push({ ym: one.ym, l: [p], s: one }); else if (by.length && (!ym || ym === by.at(-1).ym)) by.at(-1).l.push(p); }
-    if (by.length > 1) return by.map(b => b.s); const s = readSlip(pages, today); return s ? [s] : by.map(b => b.s);
+    const by = []; let skip = null;
+    for (const p of pages) {
+      const ym = slipMonth(toLines(p), today), one = pages.length > 1 ? readSlip([p], today) : null, had = one?.ym && by.find(b => b.ym === one.ym);
+      if (one?.ym && !had) { by.push({ ym: one.ym, l: [p], s: one }); skip = null; }
+      else if (had && another(had.s, one, p)) { had.second ??= { gross: one.gross, out: one.out }; skip = ym; }
+      else if (by.length && (!ym || ym === by.at(-1).ym) && !skip) by.at(-1).l.push(p);
+    }
+    const mark = (s, b) => b?.second ? { ...s, second: b.second } : s;
+    if (by.length > 1) return by.map(b => mark(b.s, b)); const s = readSlip(by[0]?.second ? by[0].l : pages, today); return s ? [mark(s, by[0])] : by.map(b => mark(b.s, b));
   };
   const st = () => { const o = readStatement(pages, today); return o ? [o] : []; };
   /* Wertpapierabrechnung: jede Seite mit eigenem Papier einzeln, sonst alles zusammen. */
@@ -2370,7 +2432,8 @@ function slipPlan(state, s, today) {
   const reg = old && !old.one ? old.out - (old.way || 0) : rec?.amount || pays[0]?.amount || 0, over = rest - reg, cut = !gl ? 0 : reg && over > 0 && over <= gl ? over : Math.round(rest * Math.min(.9, gl / s.gross)); let left = cut;
   const parts = lohn.map((x, i) => { const v = i === lohn.length - 1 ? left : Math.round(cut * x.v / gl); left -= v; return { ...x, amount: v, gross: x.v }; }).concat(way.map(x => ({ ...x, amount: x.v }))).filter(x => x.amount > 0);
   const base = s.out - sumOf(parts, x => x.amount), day = rec?.day || +pays[0]?.date.slice(8) || 0;
-  const near = pays.sort((a, b) => Math.abs(a.amount - base) - Math.abs(b.amount - base))[0], tx = near && Math.abs(near.amount - base) < .5 * base ? near : null;
+  /* Gibt es für den Monat schon ein eingelesenes Gehalt, gilt diese Buchung, auch wenn der Betrag weit abweicht. Sonst stünde es doppelt da. */
+  const own = pays.find(t => t.slip === s.ym), near = pays.sort((a, b) => Math.abs(a.amount - base) - Math.abs(b.amount - base))[0], tx = own || (near && Math.abs(near.amount - base) < .5 * base ? near : null);
   /* Ohne Buchung: der gewohnte Tag, sonst der letzte Werktag des Monats. */
   let date = tx?.date; if (!date) { date = day ? onDay(day < 15 ? shiftMonth(s.ym, 1) : s.ym, day) : onDay(s.ym, 31); if (!day) while ([0, 6].includes(toDate(date).getDay())) date = addDays(date, -1); }
   return { tx, date, base, parts, rec, later: date > today };
@@ -3008,7 +3071,7 @@ function entry(o) {
   sheet({ new: F.goal ? 'Einzahlen' : 'Eintragen', extra: 'Nur für die Steuer', tx: 'Buchung', rec: e ? 'Fixkosten ändern' : 'Fixkosten anlegen' }[F.mode], `<form id="entry" class="f" novalidate>
   ${F.lead ? `<div class="calc">${F.lead}</div>` : ''}${extra ? '<p class="sub">Zählt für die Steuer, aber nicht als Ausgabe in deinem Monat.</p>' : ''}
   <label class="bigamt"><input class="amt" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Betrag in Euro" value="${F.amount ? plain(F.amount) : ''}"><span aria-hidden="true">€</span></label>
-  ${F.goal || extra || rec ? '' : '<p class="eff" id="eff" aria-live="polite"></p>'}${payScan()}
+  ${F.goal || extra || rec ? '' : '<p class="eff" id="eff" aria-live="polite"></p>'}${payScan()}${e && canBack(e) ? gotBack(e) : ''}
   ${F.goal || extra ? '' : `<label id="catLab">Kategorie</label><input type="hidden" name="cat" value="${cat0}"><div class="cats" id="cats" role="group" aria-labelledby="catLab"></div><div id="catNew"></div>`}
   <label><span>${rec ? 'Name' : 'Wofür'}</span><input name="note" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="80" value="${esc(F.note)}"></label>
   <div class="${F.goal || r || extra ? '' : 'two'}"><label><span>${rec ? 'Nächste Zahlung' : 'Datum'}</span><input name="date" type="date" value="${F.date}"></label>${F.goal || r || extra ? '' : `<label><span>Wie oft</span><select name="freq">${rec ? '' : '<option value="">einmal</option>'}${Object.entries(FREQ).map(([k, t]) => `<option value="${k}" ${k === F.freq ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}</div>
@@ -3018,6 +3081,7 @@ function entry(o) {
   ${r ? `<label class="chk gap"><input type="checkbox" name="carry"><span class="t">Betrag auch für künftige Zahlungen</span></label><button type="button" class="link" data-a="edit-rec" data-v="${r.id}">Fixkosten „${esc(r.name)}“ öffnen</button>` : ''}
   ${bonusFields()}${F.goal ? '' : moreFields()}<div id="same"></div>${ERR}<button class="btn">Speichern</button>${F.scan && SC?.n > 1 ? '<button type="button" class="btn sec" data-a="scan-skip">Überspringen</button>' : ''}
   ${rec && e && !e.until && !F.inc && e.cat !== 'sparen' ? '<button type="button" class="btn sec" data-a="cancel">Kündigung schreiben</button>' : ''}${rec && e ? (e.until ? '<button type="button" class="btn sec" data-a="resume">Läuft doch weiter</button>' : '<button type="button" class="btn sec" data-a="stop">Beenden</button>') : ''}
+  ${e && canBack(e) && backSum(S, e.id) < -e.amount ? `<button type="button" class="btn sec" data-a="back-new" data-v="${e.id}">Geld zurückbekommen</button>` : ''}
   ${e ? '<button type="button" class="btn del" data-a="del">Löschen</button>' : ''}</form>`, extra || F.goal ? '' : `<div class="seg${fresh ? ' tri' : ''}"><button type="button" data-a="inc" data-v="" aria-pressed="${!F.inc}">Ausgabe</button><button type="button" data-a="inc" data-v="1" aria-pressed="${F.inc}">Einnahme</button>${fresh ? '<button type="button" data-a="move-new" aria-pressed="false">Umbuchung</button>' : ''}</div>`);
   drawCats(); extToggle(); taxSync(); drawDocs(); effect();
 }
@@ -3099,9 +3163,27 @@ function moreFields() {
   return `${F.quick ? '<div id="moreD">' : `<details id="moreD" ${open ? 'open' : ''}><summary><span>Mehr Angaben</span></summary>`}${setField()}
   <div id="moreOut">${part.length > 1 ? `<p class="calc">Teil einer Zahlung über <b>${eur(Math.abs(sumBy(part, t => t.amount)))}</b>: ${part.map(t => `${esc(CATS[t.cat])} ${eur(Math.abs(t.amount))}`).join(', ')}.</p>` : ''}<div id="splitBox"></div><button type="button" class="link" data-a="split">${ic('split')}<span>Auf mehrere Kategorien aufteilen</span></button>
   <details ${l ? 'open' : ''}><summary>Für andere ausgelegt</summary>${l?.got ? `<p class="sub">${eur(l.v)} von ${esc(l.who)} sind seit ${dShort(l.got)} zurück.</p>` : ''}<div class="two">${moneyIn('lentV', 'Bekomme ich zurück in €', l?.v, 'nichts')}<label><span>Von wem</span><input name="lentW" maxlength="40" autocomplete="off" value="${esc(l?.who)}" placeholder="z. B. Lea" list="lentL"></label></div><datalist id="lentL">${[...new Set(S.tx.filter(t => t.lent).map(t => t.lent.who))].slice(-8).map(n => `<option value="${esc(n)}">`).join('')}</datalist><p class="sub gap">Der Betrag steht beim Monat, bis er zurück ist. Erst dann zählt er wieder als frei.</p></details>
-  <label class="chk"><input type="checkbox" name="ref" ${F.ref ? 'checked' : ''}><span class="t">Das ist eine Rückzahlung, zum Beispiel für eine Retoure</span></label></div>${taxFields()}${F.quick ? '</div>' : '</details>'}`;
+  <label class="chk"><input type="checkbox" name="ref" ${F.ref ? 'checked' : ''}><span class="t">Das ist eine Rückzahlung, zum Beispiel für eine Retoure</span></label><div id="ofBox"></div></div>${taxFields()}${F.quick ? '</div>' : '</details>'}`;
 }
-const extToggle = () => { const x = $('#ext'); if (x) { x.hidden = F.inc; $('#extInc').hidden = !F.inc; } if ($('#moreOut')) $('#moreOut').hidden = F.inc; if ($('#payScan')) $('#payScan').hidden = !F.inc; if (F.quick) $('#entry').note.placeholder = F.inc ? 'Woher?' : 'Wofür?'; };
+/* ---- Geld zurück ---- */
+/* Der Kauf, zu dem die Rückzahlung gehört. Passt genau ein Laden, wählt die App ihn vor. */
+function ofDraw() {
+  const box = $('#ofBox'), f = $('#entry'); if (!box) return; if (!f.ref.checked || F.inc) { box.innerHTML = box.old = ''; return; }
+  const note = noteNow().trim(), a = parseAmount(f.amount.value) || 0, own = F.obj?.of, was = F.touched.of ? f.of?.value ?? '' : null, l = buysFor(S, { note, amount: a, date: f.date.value || today(), self: F.obj?.id }, sameShop);
+  const id = was ?? (F.obj ? own || '' : note && l[0] && l[0].open >= a ? l[0].t.id : ''), keep = id && !l.some(x => x.t.id === id) && S.tx.find(t => t.id === id); if (keep) l.unshift({ t: keep });
+  const html = l.length ? `<label><span>Zu welchem Kauf?</span><select name="of"><option value="">keinem bestimmten</option>${l.map(({ t }) => `<option value="${t.id}" ${t.id === id ? 'selected' : ''}>${dShort(t.date)}, ${esc(t.note || CATS[t.cat])}, ${eur(-t.amount)}</option>`).join('')}</select></label>` : '<p class="sub gap">Dazu gibt es keinen passenden Kauf. Die Rückzahlung senkt trotzdem deine Ausgaben.</p>';
+  if (box.old !== html) { box.innerHTML = html; box.old = html; } ofPick(id);
+}
+/* Die Rückzahlung zählt in derselben Kategorie wie der Kauf. */
+function ofPick(id) { const t = id && S.tx.find(t => t.id === id), f = $('#entry'); if (!t) return; if (!F.touched.cat && f.cat.value !== t.cat) setCat(t.cat); if (F.touched.of && !f.note.value.trim()) { f.note.value = t.note; if (F.quick) suggest(t.note); } }
+/* Bei einem Kauf: was schon zurückkam, und der Weg, mehr einzutragen. */
+const gotBack = e => { const l = S.tx.filter(t => t.of === e.id && t.amount > 0), s = sumBy(l, t => t.amount); return l.length ? `<div class="calc">Zurück: ${l.map(t => `<button type="button" class="link" data-a="edit-tx" data-v="${t.id}">${eur(t.amount)} am ${dShort(t.date)}</button>`).join(', ')}<br>${s >= -e.amount ? 'Der Kauf hat dich am Ende nichts gekostet.' : `Gekostet hat dich der Kauf <b>${eur(-e.amount - s)}</b>.`}</div>` : ''; };
+const canBack = e => F.mode === 'tx' && e.amount < 0 && !e.goal && e.cat !== 'sparen';
+function backSheet(id) {
+  const t = S.tx.find(t => t.id === id), open = -t.amount - backSum(S, id); F = { buy: id };
+  sheet('Geld zurück', `<form id="backF" class="f"><p class="sub">${esc(t.note || CATS[t.cat])}, ${eur(-t.amount)} am ${dLong(t.date)}${open < -t.amount ? `. Davon sind noch ${eur(Math.max(0, open))} offen` : ''}.</p>${moneyIn('sum', 'Zurückbekommen in €', Math.max(0, open))}<label><span>Datum</span><input name="date" type="date" value="${today()}"></label><p class="sub gap">Zählt nicht als Einnahme, sondern senkt deine Ausgaben bei ${esc(CATS[t.cat])}.</p>${ERR}<button class="btn">Speichern</button></form>`);
+}
+const extToggle = () => { const x = $('#ext'); if (x) { x.hidden = F.inc; $('#extInc').hidden = !F.inc; } if ($('#moreOut')) $('#moreOut').hidden = F.inc; if ($('#payScan')) $('#payScan').hidden = !F.inc; ofDraw(); if (F.quick) $('#entry').note.placeholder = F.inc ? 'Woher?' : 'Wofür?'; };
 
 /* ---- Kategorien als Kacheln ---- */
 /* Die acht, die du am häufigsten benutzt. Die Reihenfolge bleibt fest, solange das Blatt offen ist. */
@@ -3182,7 +3264,8 @@ function submitEntry(f) {
   }
   const cat = goal ? 'sparen' : f.cat.value, isInc = INCOME.includes(cat), ref = out && f.ref.checked && !isInc, amount = isInc ? bo?.amount ?? a : ref ? a : -a, freq = f.freq?.value || '', back = !goal && amount < 0 && !!f.back?.checked, nk = norm(note), all = f.all?.checked, day = +date.slice(8);
   if (lv && !isInc && !ref && !freq) extra.lent = { v: lv, who, ...(e?.lent?.got ? { got: e.lent.got } : {}) };
-  const n0 = S.tx.length, F0 = F, cut = parts.length && !isInc && !freq, sg = ref ? 1 : -1, gid = e?.sp || uid();
+  if (ref && !freq && !parts.length && f.of?.value) extra.of = f.of.value;
+  const n0 = S.tx.length, F0 = F, was = catsNow(S), cut = parts.length && !isInc && !freq, sg = ref ? 1 : -1, gid = e?.sp || uid();
   let made; change(() => bo?.cut ? `Gespeichert, ${eur(bo.cut)} normales Gehalt abgezogen` : savedText(date, cat), () => {
     if (note && mode !== 'rec' && !goal && !cut && !e?.sp) S.rules[norm(note)] = cat;
     /* Bei Fixkosten gilt die Steuerwahl für alle Zahlungen mit diesem Namen. */
@@ -3200,10 +3283,11 @@ function submitEntry(f) {
       const t = S.tx.find(t => t.id === e.id), r = t.rid && S.rec.find(r => r.id === t.rid);
       if (f.carry?.checked && r) r.amount = amount;
       if (all) S.tx.forEach(x => { if (norm(x.note) === norm(e.note) && INCOME.includes(x.cat) === isInc) x.cat = cat; });
-      for (const k of ['tax', 'docs', 'bonus', 'back', 'lent', ...(f.set ? ['set'] : []), ...(f.acc ? ['acc'] : [])]) delete t[k]; Object.assign(t, { amount, date, note, cat }, extra); if (cut) Object.assign(t, split(extra, t.c));
+      for (const k of ['tax', 'docs', 'bonus', 'back', 'lent', ...(f.ref ? ['of'] : []), ...(f.set ? ['set'] : []), ...(f.acc ? ['acc'] : [])]) delete t[k]; Object.assign(t, { amount, date, note, cat }, extra); if (cut) Object.assign(t, split(extra, t.c));
       if (freq) { const id = uid(); t.rid = id; S.rec.push({ id, name: note || CATS[cat], amount, cat, freq, day, next: advance(date, freq, day), acc: extra.acc || null }); }
     } else if (freq) S.rec.push({ id: uid(), name: note || CATS[cat], amount, cat, freq, day, next: date, acc: extra.acc || null });
     else { const c = Date.now(); S.tx.push({ id: made = uid(), date, amount, note, cat, c, ...(goal ? { goal } : {}), ...extra, ...(cut ? split(extra, c) : {}) }); }
+    alignBacks(S, was);
   });
   const auto = S.tx.length - n0;
   if (freq && mode !== 'tx') toast(auto > 1 ? `Gespeichert und ${auto} vergangene Zahlungen eingetragen` : 'Gespeichert, läuft ab jetzt automatisch', true);
@@ -3231,6 +3315,7 @@ const A_EINTRAG = {
   ecat: v => { F.touched.cat = 1; setCat(v); sameAsk(); splitSync(); taxSync(); effect(); if (F.quick) dock('pad'); }, 'ecat-all': () => { F.allcats = 1; drawCats(); },
   'ecat-new': () => { F.icon = 'sonst'; $('#catNew').innerHTML = `<div class="calc"><label style="margin-top:0"><span>Neue Kategorie</span><input name="catName" maxlength="40" autocomplete="off" placeholder="z. B. Haustier"></label>${iconPick('sonst')}<button type="button" class="btn sec" data-a="ecat-add">Anlegen</button></div>`; $('#entry').catName.focus(); },
   'ecat-add': () => { const f = $('#entry'), n = f.catName.value.trim(), inc = F.inc, ico = F.icon; if (!n) return f.catName.focus(); let id; change('Kategorie angelegt', () => { id = addCat(n, ico, inc); }); $('#catNew').innerHTML = ''; F.touched.cat = 1; F.allcats = 0; setCat(id); sameAsk(); effect(); if (F.quick) dock('pad'); },
+  'back-new': backSheet,
   cicon: (v, b) => { F.icon = v; $$('[data-a=cicon]', D()).forEach(x => x.setAttribute('aria-pressed', x === b)); },
   /* Ein früherer Empfänger: Text und Kategorie, der Betrag bleibt deiner. */
   sug: v => { const t = S.tx.find(t => t.id === v), f = $('#entry'); f.note.value = t.note; F.q = null; $('#qHint').hidden = true; F.touched.cat = 1; setInc(INCOME.includes(t.cat), t.cat); setCatLab('Kategorie'); accSync(f); taxSync(); suggest(t.note); effect(); if (!f.amount.value && !TOUCH) f.amount.focus(); },
@@ -3241,6 +3326,11 @@ const A_EINTRAG = {
   'cat-del': () => { const id = F.own, inc = F.inc; change('Kategorie gelöscht', () => { const to = inc ? 'einnahme' : 'sonst'; for (const l of [S.tx, S.rec]) for (const t of l) if (t.cat === id) t.cat = to; for (const k in S.rules) if (S.rules[k] === id) delete S.rules[k]; delete S.budgets[id]; for (const k in S.shift) delete S.shift[k][id]; S.cats = S.cats.filter(c => c.id !== id); useCats(S.cats); }); settingsSheet('cats'); }
 };
 const SUB_EINTRAG = {
+  backF: f => {
+    const buy = S.tx.find(t => t.id === F.buy), a = parseAmount(f.sum.value), date = f.date.value, back0 = UI.ck; if (!a) return showErr(f, 'Gib einen Betrag ein, zum Beispiel 12,50.'); if (!validIso(date) || date < buy.date) return showErr(f, 'Wähle ein Datum nach dem Kauf.');
+    if (a > -buy.amount - backSum(S, buy.id)) return showErr(f, `Mehr als ${eur(-buy.amount - backSum(S, buy.id))} kann davon nicht zurückkommen.`);
+    let id; change(() => savedText(date, buy.cat), () => { S.tx.push({ id: id = uid(), date, amount: a, note: buy.note, cat: buy.cat, c: Date.now(), of: buy.id, ...(buy.acc ? { acc: buy.acc } : {}) }); }); MO.aim = MO.goal = id; sayFrom(f.sum, a); close(); backToCheck(back0);
+  },
   ownF: f => { const name = f.what.value.trim(), { own: id, icon, inc } = F; if (!name) return showErr(f, 'Gib der Kategorie einen Namen.'); if (Object.entries(CATS).some(([k, n]) => k !== id && norm(n) === norm(name))) return showErr(f, 'Diese Kategorie gibt es schon.'); change('Kategorie gespeichert', () => { const c = S.cats.find(c => c.id === id); if (c) { Object.assign(c, { name, icon }); useCats(S.cats); } else addCat(name, icon, inc); }); settingsSheet('cats'); }
 };
 function entryInput(t) {
@@ -3249,6 +3339,7 @@ function entryInput(t) {
   if (t.name === 'note' && !F.obj && F.mode !== 'extra') { quickSync(); if (!F.q) { autoCat(); accSync(t.form); } suggest(F.q || F.multi ? '\u0000' : t.value); }
   if (/^s[pc]\d/.test(t.name)) splitSync();
   if (t.name === 'date') setSync(t.form);
+  if (t.name === 'of') ofPick(t.value); else if (['ref', 'note', 'amount', 'date'].includes(t.name)) ofDraw();
   taxSync(); effect();
 }
 /* Oberfläche Buchungen: Liste mit Filtern, mehrere ändern, Fixkosten, Gehalt. */
@@ -3258,7 +3349,9 @@ const FILT = {
 };
 const signed = a => `<span class="a ${a > 0 ? 'pos' : ''}">${a > 0 && !HIDE ? '+' : ''}${zahl(a)}</span>`;
 const rowRec = (r, sub) => `<li><button class="row" data-a="edit-rec" data-v="${r.id}">${tile(r.cat)}<span class="m"><b>${esc(r.name)}</b><small>${sub}</small></span>${signed(r.amount)}</button></li>`;
-const txSub = (t, date) => `${date ? `${dShort(t.date)}, ` : ''}${esc(CATS[t.cat])}${t.auto ? ', automatisch' : ''}${t.sp ? ', aufgeteilt' : ''}${backNote(t)}${t.lent ? `, ${eur(t.lent.v)} ${t.lent.got ? 'zurück' : 'offen'} von ${esc(t.lent.who)}` : ''}${span(t.bonus?.from, t.bonus?.to) ? `, für ${span(t.bonus.from, t.bonus.to)}` : ''}${t.acc ? `, ${esc(accName(t.acc))}` : ''}`;
+/* Steht beim Kauf: wie viel davon zurückkam. */
+const gotNote = t => { const s = t.amount < 0 ? backSum(S, t.id) : 0; return !s ? '' : s >= -t.amount ? ', ganz zurück' : `, ${eur(s)} zurück`; };
+const txSub = (t, date) => `${date ? `${dShort(t.date)}, ` : ''}${esc(CATS[t.cat])}${t.auto ? ', automatisch' : ''}${t.sp ? ', aufgeteilt' : ''}${t.of ? ', Geld zurück' : ''}${gotNote(t)}${backNote(t)}${t.lent ? `, ${eur(t.lent.v)} ${t.lent.got ? 'zurück' : 'offen'} von ${esc(t.lent.who)}` : ''}${span(t.bonus?.from, t.bonus?.to) ? `, für ${span(t.bonus.from, t.bonus.to)}` : ''}${t.acc ? `, ${esc(accName(t.acc))}` : ''}`;
 const rowTx = (t, date) => `<li><button class="row" data-a="edit-tx" data-v="${t.id}">${tile(t.cat)}<span class="m"><b>${esc(t.note || CATS[t.cat])}</b><small>${txSub(t, date === true)}</small></span>${signed(t.amount)}</button></li>`;
 const rowSel = t => `<li><label class="row"><input type="checkbox" class="on" data-sel="${t.id}" ${UI.sel.has(t.id) ? 'checked' : ''}><span class="m"><b>${esc(t.note || CATS[t.cat])}</b><small>${txSub(t)}</small></span>${signed(t.amount)}</label></li>`;
 function listRows() {
@@ -3347,7 +3440,7 @@ const A_LISTEN = {
 };
 const SUB_LISTEN = {
   selF: f => { const ids = UI.sel, cat = f.cat.value, set = f.set?.value || '', acc = f.acc ? f.acc.value : '?', note = f.note.value.trim(); if (!cat && !set && acc === '?' && !note) return showErr(f, 'Wähle, was sich ändern soll.'); UI.sel = null; close();
-    change(`${nTx(ids.size)} geändert`, () => { for (const t of S.tx) if (ids.has(t.id)) { if (cat) { t.cat = cat; if (INCOME.includes(cat) && t.amount < 0) t.amount = -t.amount; } if (set) { if (set === '-') delete t.set; else t.set = set; } if (acc !== '?') { if (acc) t.acc = acc; else delete t.acc; } if (note) t.note = note; } }); }
+    const was = catsNow(S); change(`${nTx(ids.size)} geändert`, () => { for (const t of S.tx) if (ids.has(t.id)) { if (cat) { t.cat = cat; if (INCOME.includes(cat) && t.amount < 0) t.amount = -t.amount; } if (set) { if (set === '-') delete t.set; else t.set = set; } if (acc !== '?') { if (acc) t.acc = acc; else delete t.acc; } if (note) t.note = note; } alignBacks(S, was); }); }
 };
 /* Nach dem Zeichnen bleibt die Seite stehen, wo sie war. */
 const keepY = fn => { const y = scrollY; fn(); scrollTo(0, y); };
@@ -3597,7 +3690,7 @@ const A_TAX = {
   'tax-multi': v => { const { t } = readTrip($('#tripF')); tripSheet(F.trip, { ...t, km: t.km || '', multi: !!v }); },
   'tax-tripdel': () => { const id = F.trip; close(); change('Gelöscht', () => { S.tax.trips = S.tax.trips.filter(t => t.id !== id); }); },
   'tax-cap': capSheet, 'tax-cat': taxCatSheet, 'tax-calc': calcSheet, 'tax-elster': elsterSheet, 'tax-zip': taxZip, 'tax-add': () => { const y = taxY(); entry({ mode: 'extra', tax: true, date: y === +today().slice(0, 4) ? today() : `${y}-12-31` }); $('#entry').note.focus(); },
-  'edit-extra': v => { const t = S.tax.extra.find(t => t.id === v); entry({ mode: 'extra', tax: true, obj: { ...t }, note: t.note, amount: t.amount, date: t.date }); }, 'tax-go': () => { UI.ty = null; A.tab('tax'); },
+  'edit-extra': v => { const t = S.tax.extra.find(t => t.id === v); entry({ mode: 'extra', tax: true, obj: { ...t }, note: t.note, amount: t.amount, date: t.date }); }, 'tax-open-go': v => { UI.ty = UI.ky = +v; A.tab('tax'); }, 'tax-go': () => { UI.ty = null; A.tab('tax'); },
   copy: async v => { try { await navigator.clipboard.writeText(v); toast(HIDE ? 'Kopiert' : `${v} kopiert`); } catch { toast('Kopieren geht hier nicht.'); } },
   'doc-add': () => pickDocs(l => { if (!F) return; F.docs.push(...l); drawDocs(); taxSync(); }), 'doc-view': viewDoc, 'doc-del': v => { F.docs = F.docs.filter(d => d.id !== v); drawDocs(); taxSync(); },
   'doc-year': v => { const y = taxY(), have = (S.tax.years[y]?.docs || []).filter(d => d.name === v); if (v && have.length) return docYearSheet(v); pickDocs(l => change('Unterlage gespeichert', () => { const o = Y(y); (o.docs ||= []).push(...l.map(d => ({ id: d.id, name: v || d.name }))); })); },
@@ -3624,6 +3717,8 @@ function taxHints() {
   const T = today(), y = taxNow(), ask = taxAsk(S, y), out = [], id = `steuer:${T.slice(0, 7)}`, r = taxParams(y), rec = S.tax.years[y] || {}, h = (id, k, t, b, a) => ({ id, k, t, b, a });
   if (ask.length && !S.dismissed[id]) out.push(h(id, 'tax', `<b>${ask.length === 1 ? 'Eine Ausgabe' : `${ask.length} Ausgaben`}</b> könnte${ask.length === 1 ? '' : 'n'} deine Steuer senken.`, 'Kurz klären', 'tax-go'));
   if (y < +T.slice(0, 4) && T.slice(5) >= '03-01' && !rec.done && (rec.pay || S.tax.way) && !S.dismissed['erkl:' + y]) out.push(h('erkl:' + y, 'tax', `Deine Steuererklärung <b>${y}</b> ist noch offen${r.pflicht && T <= r.pflicht ? `. Mit Abgabepflicht gilt der ${dLong(r.pflicht)}` : ''}.`, 'Steuer öffnen', 'tax-go'));
+  /* Letzte Frist für ein älteres Jahr. */
+  for (const x of taxEnding(S, T)) if (!S.dismissed['frist:' + x.y]) out.unshift({ ...h('frist:' + x.y, 'tax', x.refund === null ? `Hast du <b>${x.y}</b> gearbeitet und keine Steuererklärung abgegeben? Freiwillig geht das nur noch bis <b>${dLong(x.frei)}</b>.` : `Die Steuererklärung <b>${x.y}</b> kannst du nur noch bis <b>${dLong(x.frei)}</b> abgeben. Geschätzt bekommst du <b>${eur0(x.refund)}</b> zurück.`, 'Ansehen', 'tax-open-go'), v: x.y });
   /* Vor dem Jahreswechsel: Der Rest vom Pauschbetrag verfällt. */
   const j = +T.slice(0, 4), kid = 'frei:' + j; if (T.slice(5) >= '11-15' && !S.dismissed[kid] && !S.tax.years[j]?.cap && S.trades.length) { const rest = capSum(S, j).rest, l = rest > 5000 && depots().some(a => a.kind === 'depot' && hasUnits(S, a) && (fillRest(S, a, T, rest)?.gain || 0) > 5000); if (l) out.push(h(kid, 'trend', `Von deinem Pauschbetrag für Zinsen und Depot sind noch <b>${eur0(rest)}</b> frei. Am 31. Dezember verfällt der Rest.`, 'Ansehen', 'kap-go')); }
   return out;
@@ -4291,18 +4386,34 @@ function stmtSheet(o) {
   const acc = SC.acc || null, rows = SC.rows = matchRows(S, o.rows, today(), acc), T = today(); F = { scan: 1 };
   const guess = acc ? null : guessOf(S, o), neu = rows.filter(r => r.st !== 'da'), ask = {}, inn = rows.filter(r => r.amount > 0), out = rows.filter(r => r.amount < 0), sum = l => Math.abs(l.reduce((a, r) => a + r.amount, 0)); for (const r of neu) if (!r.cat) (ask[norm(r.note)] ||= []).push(r);
   const opt = (r, none) => (none ? '<option value="">Bitte wählen</option>' : '') + (r.amount > 0 ? [...INCOME, ...EXPENSE] : EXPENSE).map(c => `<option value="${c}" ${c === r.cat ? 'selected' : ''}>${CATS[c]}</option>`).join('') + [null, ...accountsOf(S).map(a => a.id)].filter(k => k !== acc).map(k => `<option value=">${k || ''}" ${r.cat === '>' + (k || '') ? 'selected' : ''}>Umbuchung ${r.amount < 0 ? 'nach' : 'von'} ${esc(accName(k))}</option>`).join('');
-  const name = r => `<input class="nm" data-i="${r.i}" aria-label="Name" maxlength="60" value="${esc(r.note)}">`, li = r => `<li class="imp" data-r="${r.i}"><input type="checkbox" class="on" data-i="${r.i}" ${r.on ? 'checked' : ''} aria-label="${esc(r.note)} übernehmen"><div class="m">${name(r)}${r.st === 'neu' ? `<div class="wh"><small>${dShort(r.date)}</small><select data-i="${r.i}" aria-label="Kategorie">${opt(r)}</select></div>` : `<small>${dShort(r.date)}${r.st === 'anders' ? `, bisher ${eur(S.tx.find(t => t.id === r.tx).amount)}` : r.st === 'plan' ? ', gehört zu deinen Fixkosten' : ''}</small>`}</div>${signed(r.amount)}</li>`;
-  const asks = Object.values(ask).sort((a, b) => sum(b) - sum(a)), rest = neu.filter(r => r.cat), da = rows.filter(r => r.st === 'da');
+  const name = r => `<input class="nm" data-i="${r.i}" aria-label="Name" maxlength="60" value="${esc(r.note)}">`, li = r => `<li class="imp" data-r="${r.i}"><input type="checkbox" class="on" data-i="${r.i}" ${r.on ? 'checked' : ''} aria-label="${esc(r.note)} übernehmen"><div class="m">${name(r)}${r.st === 'neu' ? `<div class="wh"><small>${dShort(r.date)}</small><select data-i="${r.i}" aria-label="Kategorie">${opt(r)}</select></div>${r.of ? `<small class="zu">${buyText(r)}</small>` : ''}` : `<small>${dShort(r.date)}${r.st === 'anders' ? `, bisher ${eur(S.tx.find(t => t.id === r.tx).amount)}` : r.st === 'plan' ? ', gehört zu deinen Fixkosten' : ''}</small>`}</div>${signed(r.amount)}</li>`;
+  const asks = Object.values(ask).sort((a, b) => sum(b) - sum(a)), odd = neu.filter(r => r.st === 'anders'), rest = neu.filter(r => r.cat && r.st !== 'anders'), da = rows.filter(r => r.st === 'da'); SC.kat = rest.length > 6 ? kats(rest) : null;
   const proof = o.diff === 0 ? checkLine(true, `Geprüft: Alle Buchungen zusammen ergeben genau den Kontostand von ${eur(o.end)}.`) : o.diff ? checkLine(false, `Bis zum Kontostand auf dem Auszug fehlen ${eur(Math.abs(o.diff))}. Wahrscheinlich ist eine Buchung nicht richtig gelesen. Vergleiche kurz, dein Kontostand in der App bleibt unverändert.`) : checkLine(null, `Eingänge ${eur(sum(inn))}, Ausgänge ${eur(sum(out))}. ${o.ocr || !o.skipped && o.start === null && o.end === null ? 'Ein Kontostand zum Gegenprüfen steht nicht dabei.' : ''}`);
   sheet('Kontoauszug', `<form id="stmtF" class="f">${headOf()}<p><b>${dSpan(o.from, o.to)}</b><br><span class="sub">${nTx(rows.length)}, ${neu.length} neu${da.length ? `, ${da.length === 1 ? 'eine steht' : `${da.length} stehen`} schon drin` : ''}</span></p>${accountsOf(S).length ? `<label><span>Auszug von</span><select id="stmtAcc">${accOpts(acc)}</select></label>` : ''}${proof}
-  ${asks.length ? `<section><h2>Kurz zuordnen</h2><p class="sub">Die App merkt sich deine Wahl. Was offen bleibt, landet unter Sonstiges.</p><ul class="list">${asks.map(l => `<li class="imp grp" data-r="${l[0].i}"><input type="checkbox" class="on" data-i="${l[0].i}" data-g="1" checked aria-label="${esc(l[0].note)} übernehmen"><div class="m">${name(l[0])}<small>${l.length === 1 ? dShort(l[0].date) : `${l.length} Buchungen`}</small><select data-i="${l[0].i}" aria-label="Kategorie">${opt(l[0], true)}</select></div>${signed(l.reduce((a, r) => a + r.amount, 0))}</li>`).join('')}</ul></section>` : ''}
-  ${rest.length ? `<section><h2>${asks.length ? 'Schon zugeordnet' : 'Neu'}</h2><ul class="list">${rest.map(li).join('')}</ul></section>` : ''}
+  ${asks.length ? `<section><h2>Kurz zuordnen</h2><p class="sub">Die App merkt sich deine Wahl. Was offen bleibt, landet unter Sonstiges.</p><ul class="list">${asks.map(l => `<li class="imp grp" data-r="${l[0].i}"><input type="checkbox" class="on" data-i="${l[0].i}" data-g="1" checked aria-label="${esc(l[0].note)} übernehmen"><div class="m">${name(l[0])}<div class="wh"><small>${l.length === 1 ? dShort(l[0].date) : `${l.length} Buchungen`}</small><select data-i="${l[0].i}" aria-label="Kategorie">${opt(l[0], true)}</select></div></div>${signed(l.reduce((a, r) => a + r.amount, 0))}</li>`).join('')}</ul></section>` : ''}
+  ${odd.length ? `<section><h2>Betrag weicht ab</h2><p class="sub">Diese Buchungen stehen schon mit einem anderen Betrag drin. Mit Haken gilt der Betrag vom Auszug.</p><ul class="list">${odd.map(li).join('')}</ul></section>` : ''}
+  ${rest.length ? `<section><h2>${asks.length ? 'Schon zugeordnet' : 'Neu'}</h2>${SC.kat ? `${SC.kat.map(k => `<details class="kat" data-k="${esc(k.key)}"><summary></summary><ul class="list">${k.l.map(li).join('')}</ul></details>`).join('')}` : `<ul class="list">${rest.map(li).join('')}</ul>`}</section>` : ''}
   ${da.length ? `<details ${neu.length ? '' : 'open'}><summary>Steht schon drin (${da.length})</summary><p class="sub">Diese Beträge gibt es in der App schon. Setz einen Haken, wenn es doch eine weitere Buchung ist.</p><ul class="list">${da.map(li).join('')}</ul></details>` : ''}
   ${o.skipped ? `<p class="sub">${o.skipped === 1 ? 'Eine Zeile' : `${o.skipped} Zeilen`} ausgelassen, weil sie noch nicht gebucht oder nicht in Euro sind.</p>` : ''}${guess ? `<label class="chk gap"><input type="checkbox" name="drop" checked><span class="t">„${START}“ mit ${eur(Math.abs(guess.amount))} entfernen. Das war nur eine Schätzung, jetzt sind die echten Buchungen da.</span></label>` : ''}${ERR}<button class="btn" id="stmtGo"></button></form>`);
   stmtCount();
 }
+/* Was fertig zugeordnet ist, steht nach Kategorien gebündelt. So passt auch ein voller Monat auf einen Bildschirm. Rückgaben und Einnahmen zuerst, danach nach Größe. */
+const katOf = r => r.of ? '!back' : r.st === 'plan' ? '!plan' : r.cat[0] === '>' ? '!move' : r.cat, KATN = { '!back': ['Geld zurück', 'retour'], '!plan': ['Fixkosten', 'rec'], '!move': ['Umbuchungen', 'move'] };
+function kats(rest) {
+  const o = {}; for (const r of rest) (o[katOf(r)] ||= []).push(r); const rank = k => k === '!back' ? 0 : INCOME.includes(k) ? 1 : 2, sum = l => Math.abs(sumBy(l, r => r.amount));
+  return Object.entries(o).map(([key, l]) => ({ key, l })).sort((a, b) => rank(a.key) - rank(b.key) || sum(b.l) - sum(a.l));
+}
+/* Überschrift einer Gruppe. Sie zählt, was gerade angehakt ist und noch in diese Kategorie gehört. */
+function katSync() {
+  for (const { key, l } of SC.kat || []) {
+    const now = l.filter(r => r.on && (key[0] === '!' || r.cat === key)), n = [...new Set(now.map(r => r.note))], [t, k] = KATN[key] || [CATS[key], key], e = $(`.kat[data-k="${key}"]>summary`, D()); if (!e) continue;
+    const html = `${tile(k)}<span class="m"><b>${esc(t)}${now.length > 1 ? ` (${now.length})` : ''}</b><small>${now.length ? esc(n.join(', ')) : 'nichts ausgewählt'}</small></span>${signed(sumBy(now, r => r.amount))}`; if (e.old !== html) { e.innerHTML = html; e.old = html; }
+  }
+}
+/* Der Kauf hinter einer Rückgabe: schon gebucht oder auf demselben Auszug. */
+const buyText = r => { const b = r.of.tx ? S.tx.find(t => t.id === r.of.tx) : SC.rows[r.of.row]; return `zum Kauf vom ${dShort(b.date)} über ${eur(-b.amount)}`; };
 const groupOf = r => SC.rows.filter(x => x.st !== 'da' && !x.cat0 && norm(x.note0 ?? x.note) === norm(r.note0 ?? r.note));
-function stmtCount() { const n = SC.rows.filter(r => r.on).length, o = SC.cur.o, b = $('#stmtGo'); b.textContent = n ? `${nTx(n)} übernehmen` : o.end !== null && !o.diff && o.to >= (SC.acc ? S.assets.find(a => a.id === SC.acc).vals.reduce((m, v) => v.d > m ? v.d : m, '') : S.settings.balance?.date || '') ? 'Nur Kontostand übernehmen' : 'Fertig'; }
+function stmtCount() { katSync(); const n = SC.rows.filter(r => r.on).length, o = SC.cur.o, b = $('#stmtGo'); b.textContent = n ? `${nTx(n)} übernehmen` : o.end !== null && !o.diff && o.to >= (SC.acc ? S.assets.find(a => a.id === SC.acc).vals.reduce((m, v) => v.d > m ? v.d : m, '') : S.settings.balance?.date || '') ? 'Nur Kontostand übernehmen' : 'Fertig'; }
 function stmtInput(t) {
   if (t.id === 'stmtAcc') { SC.acc = t.value || null; return real(() => stmtSheet(SC.cur.o)); }
   const r = SC.rows[+t.dataset.i]; if (!r) return; const li = t.closest('.imp'), l = li.classList.contains('grp') ? groupOf(r) : [r];
@@ -4326,7 +4437,7 @@ const SLIPF = [['gross', 'Brutto'], ['lst', 'Lohnsteuer'], ['kist', 'Kirchensteu
 function slipGuess() { let k = today().slice(8) >= '15' ? today().slice(0, 7) : shiftMonth(today().slice(0, 7), -1); for (let i = 0; i < 6 && S.pays[k]; i++) k = shiftMonth(k, -1); return k; }
 const SLIPN = Object.fromEntries([...SLIPF, ['out', 'Auszahlung']]);
 /* Was die App nicht sicher weiß, sagt sie, statt es still einzusetzen. */
-const slipAsk = o => [!o.hand && !o.ym ? 'Der Monat steht nicht auf dem Bild. Stimmt er so?' : '', o.miss?.length && !o.hand ? `Nicht lesbar: ${o.miss.map(k => SLIPN[k]).join(', ')}. Trag das bitte nach.` : '', o.open ? 'Die Auszahlung war nicht lesbar, hier steht dein Netto. Vergleiche sie mit dem Blatt.' : '', o.calc ? `${SLIPN[o.calc]} war nicht lesbar. ${eur(o[o.calc])} ergeben sich aus den übrigen Beträgen.` : ''].filter(Boolean).map(t => checkLine(null, t)).join('');
+const slipAsk = o => [o.second ? `In der Datei steht noch eine zweite Abrechnung mit ${eur(o.second.out)} Auszahlung. Hier steht nur die erste. Hast du die zweite zusätzlich bekommen, trag sie danach als Einnahme ein.` : '', !o.hand && !o.ym ? 'Der Monat steht nicht auf dem Bild. Stimmt er so?' : '', o.miss?.length && !o.hand ? `Nicht lesbar: ${o.miss.map(k => SLIPN[k]).join(', ')}. Trag das bitte nach.` : '', o.open ? 'Die Auszahlung war nicht lesbar, hier steht dein Netto. Vergleiche sie mit dem Blatt.' : '', o.calc ? `${SLIPN[o.calc]} war nicht lesbar. ${eur(o[o.calc])} ergeben sich aus den übrigen Beträgen.` : ''].filter(Boolean).map(t => checkLine(null, t)).join('');
 function slipSheet(o) {
   F = { scan: 1, on: o.extra.map(() => true) }; const last = !o.ym || !Object.keys(S.pays).some(k => k > o.ym), p = o.ym && o.gross && o.out ? slipPlan(S, o, today()) : null, m0 = o.ym || slipGuess(), months = Array.from({ length: 30 }, (_, i) => shiftMonth(today().slice(0, 7), 1 - i)); if (!months.includes(m0)) months.push(m0);
   sheet('Gehaltsabrechnung', `<form id="slipF" class="f">${headOf()}<div id="slipP"></div>${slipAsk(o)}
@@ -4348,6 +4459,7 @@ function slipRead() {
 function slipSync() {
   const f = $('#slipF'), { s, bad } = slipRead(), ok = !bad && s.gross && s.out; if (!ok) { $('#slipOut').hidden = true; $('#slipP').innerHTML = ''; return; }
   $('#slipP').innerHTML = s.diff === 0 ? checkLine(true, 'Geprüft: Brutto minus Abzüge ergibt genau das Netto.') : checkLine(false, s.diff === null ? 'Vergleiche die Beträge mit deiner Abrechnung.' : `Brutto minus Abzüge passt nicht zum Netto, der Unterschied sind ${eur(Math.abs(s.diff))}. Vergleiche die Beträge mit deiner Abrechnung.`);
+  const had = S.pays[s.ym], swap = had && (had.out !== s.out || had.gross !== s.gross); if (swap) $('#slipP').innerHTML += checkLine(false, `Für ${mName(s.ym)} ist schon eine Abrechnung mit ${eur(had.out)} Auszahlung gespeichert. „Übernehmen“ ersetzt sie samt Buchung. Kommt diese hier zusätzlich, trag ihre Auszahlung stattdessen als Einnahme ein.`);
   const p = slipPlan(S, s, today()), l = [[p.tx?.note || p.rec?.name || 'Gehalt', p.base], ...p.parts.map(x => [x.name, x.amount])]; $('#slipD').hidden = !!p.tx || !f.book.checked; if (!F.dated) f.date.value = p.date;
   $('#slipOut').hidden = !f.book.checked; $('#slipOut').innerHTML = S.pays[s.ym]?.out === s.out && S.tx.some(t => t.slip === s.ym) ? 'Diese Abrechnung ist schon eingelesen. Noch einmal übernehmen bucht nichts doppelt.' : p.tx && l.length === 1 && p.tx.amount === p.base ? `Dein Gehalt vom ${dShort(p.tx.date)} steht schon mit ${eur(p.base)} drin.` : `${p.tx ? `Deine Buchung vom ${dShort(p.tx.date)} bekommt den genauen Betrag` : 'Wird eingetragen'}: ${l.map(([n, v]) => `${esc(n)} <b>${eur(v)}</b>`).join(', ')}.${p.parts.some(x => x.tax === 'lohn') ? ' Das Netto der Sonderzahlung ist aus deinem normalen Gehalt abgeleitet.' : ''}`;
   const r = $('#slipR'); if (r) { r.hidden = !p.rec || p.rec.amount === p.base; $('.t', r).textContent = `Künftig mit ${eur(p.base)} Gehalt rechnen`; if (r.hidden) f.rec.checked = false; }
@@ -4429,7 +4541,7 @@ async function lockOff() {
 }
 async function lock() {
   if (!DEK || LOCKED) return;
-  const f = $('#entry'), key = DEK, d = !TEST && f && F && ['new', 'extra'].includes(F.mode) ? JSON.stringify({ ...F, note: f.note.value, amount: parseAmount(f.amount.value), date: f.date.value, cat: f.cat?.value || '', freq: f.freq?.value || '', acc: f.acc?.value || '', taxk: f.taxk?.value, backv: f.back?.checked, bon: $('#bonD') && bonusDraft(f), q: $('#q')?.value || '' }) : null;
+  const f = $('#entry'), key = DEK, d = !TEST && f && F && ['new', 'extra'].includes(F.mode) ? JSON.stringify({ ...F, note: f.note.value, amount: parseAmount(f.amount.value), date: f.date.value, cat: f.cat?.value || '', freq: f.freq?.value || '', acc: f.acc?.value || '', taxk: f.taxk?.value, backv: f.back?.checked, refv: f.ref?.checked, ofv: f.of?.value, bon: $('#bonD') && bonusDraft(f), q: $('#q')?.value || '' }) : null;
   LOCKED = true; await WRITING; DRAFT = d && await sealText(key, d);
   DEK = null; NEXT = null; TEST = null; adopt(freshState()); undo = null; READY = null; DOCCB = null; ASK = null; PASS = null; UI = freshUI();
   for (const x of $$('dialog')) if (x.open) x.close(); D().innerHTML = ''; $('#view img').removeAttribute('src'); F = null; $('#toast').hidden = true; $('#toast').innerHTML = ''; render(); scrollTo(0, 0);
@@ -4439,7 +4551,7 @@ async function unlock(key) {
   if (lockMeta().fails) patchMeta({ fails: 0, until: 0 });
   DEK = key; LOCKED = false; TOUCHED = Date.now(); if (D().open) close(); S = readState(text, raw); hideStart(); if (raw && !isSealed(raw)) save();
   begin(); convert(true, key).catch(() => {});
-  if (DRAFT) { try { const o = JSON.parse(await openText(key, DRAFT)), pics = o.docs; entry(o); const f = $('#entry'); if (o.q && $('#q')) $('#q').value = o.q; F.touched = o.touched; F.docs = pics || []; if (o.taxk) f.taxk.value = o.taxk; if (f.back) f.back.checked = o.backv; taxSync(); drawDocs(); } catch {} DRAFT = null; }
+  if (DRAFT) { try { const o = JSON.parse(await openText(key, DRAFT)), pics = o.docs; entry(o); const f = $('#entry'); if (o.q && $('#q')) $('#q').value = o.q; F.touched = o.touched; F.docs = pics || []; if (o.taxk) f.taxk.value = o.taxk; if (f.back) f.back.checked = o.backv; if (o.refv && f.ref) { f.ref.checked = true; ofDraw(); if (F.touched.of && f.of) f.of.value = o.ofv; } taxSync(); drawDocs(); } catch {} DRAFT = null; }
 }
 /* Prüft den Code und merkt sich Fehlversuche, auch über einen Neustart hinweg. */
 async function tryCode(f, code) {
@@ -4645,7 +4757,7 @@ const SUB_KONTEN = {
   }
 };
 /* Einstellungen als Menü, Anleitung, „Was ist neu?“, Testbereich, Excel, Druck und Termine für den Kalender. */
-const NEWSID = 'neu:2026-12-28b';
+const NEWSID = 'neu:2026-12-28c';
 const SETT = {
   monat: ['Mein Monat beginnt', () => `<label><span>Beginn</span><select id="startDay">${payRec(S) ? `<option value="pay" ${typeof startOf(S) === 'number' ? '' : 'selected'}>mit dem Gehalt, etwa am ${payRec(S).day}.</option>` : ''}${Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}" ${startOf(S) === i + 1 ? 'selected' : ''}>immer am ${i + 1}.</option>`).join('')}</select></label><p class="sub gap">${payRec(S) ? 'Kommt das Gehalt früher oder später, richtet sich der Monat nach dem Datum der Buchung. „Noch frei“ reicht so genau bis zum nächsten Gehalt.' : 'Trag dein Gehalt unter Fixkosten ein, dann kann der Monat mit dem Gehalt beginnen.'}</p>`],
   cats: ['Eigene Kategorien', () => catSettings()],
@@ -4694,7 +4806,8 @@ const HELP = [
   ['Kann ich mir das leisten?', '<p>Die Rechnung rechnet beim Tippen mit und zeigt, was danach noch frei ist und was das pro Tag heißt. Bei größeren Beträgen führt <b>Kauf durchrechnen</b> weiter: jetzt kaufen, nächsten Monat oder ansparen. Du findest es auch beim Monat unter <b>Weitere Seiten</b> und bei den Rechnern.</p>'],
   ['Wischen und Ziehen', '<p>Wisch auf der Rechnung nach links oder rechts, um den Monat zu wechseln. Ein Fenster schließt sich, wenn du es oben nach unten ziehst. Hattest du schon etwas getippt, holt <b>Weiter eintragen</b> es zurück.</p>'],
   ['Fixkosten und Verträge', '<p>Die App trägt sie am Fälligkeitstag selbst ein. Mit Laufzeit und Kündigungsfrist erinnert sie dich rechtzeitig und schreibt dir auf Wunsch die Kündigung.</p><p>Ist eine Rate nur einmal anders, nimm <b>Nur beim nächsten Mal anders</b>.</p>'],
-  ['Dateien einlesen', '<p>Die Gehaltsabrechnung liest du unter <b>Eintragen</b>, <b>Einnahme</b> ein, einen Kontoauszug unter Buchungen.</p><p>Es gehen Kontoauszug, Gehaltsabrechnung, Lohnsteuerbescheinigung, Wertpapierabrechnung und Kassenbon. Die App erkennt selbst, was es ist, und zeigt dir alles, bevor sie etwas einträgt. Was schon drinsteht, kommt nicht doppelt.</p><p>PDF und CSV sind genauer als ein Foto.</p>'],
+  ['Dateien einlesen', '<p>Die Gehaltsabrechnung liest du unter <b>Eintragen</b>, <b>Einnahme</b> ein, einen Kontoauszug unter Buchungen.</p><p>Es gehen Kontoauszug, Gehaltsabrechnung, Lohnsteuerbescheinigung, Wertpapierabrechnung und Kassenbon. Die App erkennt selbst, was es ist, und zeigt dir alles, bevor sie etwas einträgt. Was schon drinsteht, kommt nicht doppelt.</p><p>Beim Kontoauszug stehen oben die Namen, die sie noch nicht kennt. Alles andere ist nach Kategorien gebündelt. Tipp auf eine Zeile, um die Buchungen darin zu sehen oder zu ändern.</p><p>PDF und CSV sind genauer als ein Foto.</p>'],
+  ['Etwas zurückgeschickt?', '<p>Öffne den Kauf unter Buchungen und tipp auf <b>Geld zurückbekommen</b>. Der Betrag zählt dann nicht als Einnahme, sondern senkt die Ausgabe in derselben Kategorie. Was du zurückbekommen hast, setzt die App auch nicht mehr von der Steuer ab.</p><p>Beim Einlesen eines Kontoauszugs sucht sie den passenden Kauf selbst.</p>'],
   ['Mehrere Buchungen auf einmal ändern', '<p>Tippe unter Buchungen auf <b>Mehrere ändern</b>. Dann bekommen alle dieselbe Kategorie, dasselbe Projekt oder werden gelöscht.</p>'],
   ['Depot, Käufe und Verkäufe', '<p>Leg den Posten unter Vermögen an. Mit eingetragenen Käufen, Verkäufen und Dividenden kennt die App deine Stückzahl, deinen Gewinn und die Rendite im Jahr. Den Kurs trägst du selbst ein, weil die App keine Verbindung ins Netz aufbaut.</p>'],
   ['Kapitalerträge und Pauschbetrag', '<p>Unter Steuer, Kapitalerträge steht, wie viel von deinem Pauschbetrag noch frei ist und wie du ihn auf deine Banken verteilt hast. Gewinne aus Verkäufen rechnet die App nach dem Prinzip „zuerst gekauft, zuerst verkauft“.</p>'],
@@ -4705,6 +4818,7 @@ const HELP = [
 ];
 const helpSheet = () => sheet('Anleitung', `<p class="sub">Tippe auf ein Thema.</p>${HELP.map(([t, h]) => `<details><summary>${t}</summary>${h}</details>`).join('')}${PREVIEW || TEST ? '' : '<button class="btn sec" data-a="settings" data-v="test">Im Testbereich ausprobieren</button>'}`);
 const NEWS = [
+  ['28. Dezember 2026, Abend', ['Geld zurück: Eine Rücksendung hängt jetzt am Kauf. Sie zählt nicht als Einnahme, sondern senkt die Ausgabe, auch bei der Steuer.', 'Beim Kontoauszug findet die App den passenden Kauf zur Gutschrift selbst', 'Kontoauszug schneller prüfen: Zugeordnetes ist nach Kategorien gebündelt, offen bleibt nur, was du entscheiden musst', 'Steckt in der Datei eine zweite Gehaltsabrechnung für denselben Monat, vermischt die App sie nicht mehr mit der ersten', 'Läuft die Frist für eine alte Steuererklärung ab, steht das ganz oben']],
   ['28. Dezember 2026, Nachmittag', ['Neuer Aufbau: Monat, Jahr, Vermögen und Steuer stehen da wie eine Rechnung. Jede Zeile klappt auf.', 'Eintragen mit eigenem Zahlenfeld. Die Rechnung rechnet beim Tippen mit.', 'Gespeicherte Beträge fliegen in ihre Zeile, das Ergebnis rollt weiter', 'Strichliste für Tage, an denen du im Rahmen bleibst, und eine kleine Feier, wenn ein Sparziel voll ist', 'Vier Farben zur Wahl, neu ist Oliv', 'Deine Einträge sind alle noch da']],
   ['28. Dezember 2026, Vormittag', ['Gehaltsabrechnung einlesen direkt beim Eintragen: Plus, Einnahme, dann PDF oder Foto wählen', 'Fotos von Abrechnungen liest die App viel sicherer, auch ohne Kommas in den Beträgen, und fragt nach, wenn etwas fehlt']],
   ['24. Dezember 2026, Nachmittag', ['Schnell eintragen: Was du oft kaufst, ist mit einem Tipp gebucht', 'Beim Tippen steht sofort da, was danach noch frei ist', 'Kauf durchrechnen: jetzt, nächsten Monat oder ansparen', 'Der Betrag für heute auf der Übersicht', 'Mehrere Zahlungen in einem Satz, getippt oder diktiert', 'Speichern liegt jetzt über der Tastatur', 'Monat wechseln durch Wischen, Fenster schließen durch Ziehen']],
@@ -4848,6 +4962,7 @@ const dShort = d => df({ day: 'numeric', month: 'short' })(d).replace(' ', '\u00
 const mName = ym => { const s = df({ month: 'long' })(ym + '-15'); return ym.slice(0, 4) === today().slice(0, 4) ? s : `${s} ${ym.slice(0, 4)}`; };
 const today = () => iso(new Date());
 const P = {
+  retour: 'M9 6L4 11l5 5M4 11h10.500a4.500 4.500 0 0 1 0 9H11',
   wohnen: 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6', lebensmittel: 'M4 9h16l-2 11H6zM8 9l3-5M16 9l-3-5', essen: 'M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 1-3 4-3 8h3zM17 11v10', mobil: 'M5 11l2-5h10l2 5M4 11h16v6H4zM7 17v2M17 17v2M7.5 14h.01M16.5 14h.01',
   shopping: 'M5 8h14l1 13H4zM9 11V7a3 3 0 0 1 6 0v4', freizeit: 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10', gesund: 'M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z', abos: 'M4 5h16v11H4zM9 20h6M11 8.5l3 2-3 2z',
   vers: 'M12 3l8 3v5c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V6z', netz: 'M8 3h8v18H8zM11 18h2', bildung: 'M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14', reisen: 'M5 8h14v12H5zM9 8V5h6v3M9 12v4M15 12v4',
@@ -4946,15 +5061,16 @@ function homeHints() {
     return h(x.id, tile('stat', 'rot'), `Bei <b>${CATS[x.cat]}</b> landest du bis Monatsende bei etwa <b>${eur0(x.proj)}</b>. Dein Budget ist ${eur0(x.budget)}.`, '');
   });
   l.push(...bonusHints(h));
-  for (const x of taxHints()) l.push(h(x.id, tile(x.k), x.t, `<button class="do" data-a="${x.a}">${x.b}</button>`));
-  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Monatsblick rechnet dir jetzt alles vor wie auf einer Rechnung.', '<button class="do" data-a="news">Ansehen</button>'));
+  const due = []; for (const x of taxHints()) (x.v ? due : l).push(h(x.id, tile(x.k, x.v && 'rot'), x.t, `<button class="do" data-a="${x.a}"${x.v ? ` data-v="${x.v}"` : ''}>${x.b}</button>`));
+  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Neu: Rücksendungen hängen am Kauf, und der Kontoauszug ist schneller geprüft.', '<button class="do" data-a="news">Ansehen</button>'));
   const pay = payRec(S); if (pay && S.settings.payday === null && typeof startOf(S) === 'number') l.push(h('zahltag', tile('gehalt'), `Dein Gehalt kommt am ${pay.day}. Soll dein Monat dann beginnen? „Noch frei“ reicht so genau bis zum nächsten Gehalt.`, '<button class="do" data-a="payday">Ja, umstellen</button>'));
   const st = S.settings, old = staleAssets(S, today()), oid = 'werte:' + today().slice(0, 7);
   if (old.length && !S.dismissed[oid]) l.push(h(oid, tile('wealth'), `${old.length === 1 ? `Der Wert von <b>${esc(old[0].name)}</b> ist` : `<b>${old.length} Werte</b> in deinem Vermögen sind`} älter als einen Monat.`, '<button class="do" data-a="asset-all">Aktualisieren</button>'));
   if (!st.demo && !PREVIEW && !TEST && st.changes >= 15 && (!st.lastBackup || daysBetween(st.lastBackup, today()) >= 14)) l.unshift(`<div class="hint"><div class="m">${tile('sparen')}<p>Deine Daten liegen nur auf diesem Gerät. Sichere sie jetzt einmal.</p></div><div class="acts"><button class="do" data-a="export">Sicherung speichern</button></div></div>`);
   if (!st.imp && !st.demo && !S.dismissed.auszug && S.tx.some(isFree)) l.push(h('auszug', tile('up'), 'Dein Kontoauszug lässt sich als PDF, CSV oder Foto einlesen. Dann musst du kaum noch tippen.', '<button class="do" data-a="scan">Einlesen</button>'));
   if (!st.demo && !PREVIEW && !TEST && !DEK && !S.dismissed.sperre) l.push(h('sperre', tile('lock'), 'Schütze deine Zahlen mit einem Code. Dann sind sie auf diesem Gerät verschlüsselt.', '<button class="do" data-a="lock-set">Code festlegen</button>'));
-  return l;
+  /* Eine Steuerfrist, die bald abläuft, steht vor allem anderen. */
+  return [...due, ...l];
 }
 function budgetBlock(s) {
   const l = budgetsOf(S, ymNow(), today());

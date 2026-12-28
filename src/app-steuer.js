@@ -244,7 +244,7 @@ const A_TAX = {
   'tax-multi': v => { const { t } = readTrip($('#tripF')); tripSheet(F.trip, { ...t, km: t.km || '', multi: !!v }); },
   'tax-tripdel': () => { const id = F.trip; close(); change('Gelöscht', () => { S.tax.trips = S.tax.trips.filter(t => t.id !== id); }); },
   'tax-cap': capSheet, 'tax-cat': taxCatSheet, 'tax-calc': calcSheet, 'tax-elster': elsterSheet, 'tax-zip': taxZip, 'tax-add': () => { const y = taxY(); entry({ mode: 'extra', tax: true, date: y === +today().slice(0, 4) ? today() : `${y}-12-31` }); $('#entry').note.focus(); },
-  'edit-extra': v => { const t = S.tax.extra.find(t => t.id === v); entry({ mode: 'extra', tax: true, obj: { ...t }, note: t.note, amount: t.amount, date: t.date }); }, 'tax-go': () => { UI.ty = null; A.tab('tax'); },
+  'edit-extra': v => { const t = S.tax.extra.find(t => t.id === v); entry({ mode: 'extra', tax: true, obj: { ...t }, note: t.note, amount: t.amount, date: t.date }); }, 'tax-open-go': v => { UI.ty = UI.ky = +v; A.tab('tax'); }, 'tax-go': () => { UI.ty = null; A.tab('tax'); },
   copy: async v => { try { await navigator.clipboard.writeText(v); toast(HIDE ? 'Kopiert' : `${v} kopiert`); } catch { toast('Kopieren geht hier nicht.'); } },
   'doc-add': () => pickDocs(l => { if (!F) return; F.docs.push(...l); drawDocs(); taxSync(); }), 'doc-view': viewDoc, 'doc-del': v => { F.docs = F.docs.filter(d => d.id !== v); drawDocs(); taxSync(); },
   'doc-year': v => { const y = taxY(), have = (S.tax.years[y]?.docs || []).filter(d => d.name === v); if (v && have.length) return docYearSheet(v); pickDocs(l => change('Unterlage gespeichert', () => { const o = Y(y); (o.docs ||= []).push(...l.map(d => ({ id: d.id, name: v || d.name }))); })); },
@@ -271,6 +271,8 @@ function taxHints() {
   const T = today(), y = taxNow(), ask = taxAsk(S, y), out = [], id = `steuer:${T.slice(0, 7)}`, r = taxParams(y), rec = S.tax.years[y] || {}, h = (id, k, t, b, a) => ({ id, k, t, b, a });
   if (ask.length && !S.dismissed[id]) out.push(h(id, 'tax', `<b>${ask.length === 1 ? 'Eine Ausgabe' : `${ask.length} Ausgaben`}</b> könnte${ask.length === 1 ? '' : 'n'} deine Steuer senken.`, 'Kurz klären', 'tax-go'));
   if (y < +T.slice(0, 4) && T.slice(5) >= '03-01' && !rec.done && (rec.pay || S.tax.way) && !S.dismissed['erkl:' + y]) out.push(h('erkl:' + y, 'tax', `Deine Steuererklärung <b>${y}</b> ist noch offen${r.pflicht && T <= r.pflicht ? `. Mit Abgabepflicht gilt der ${dLong(r.pflicht)}` : ''}.`, 'Steuer öffnen', 'tax-go'));
+  /* Letzte Frist für ein älteres Jahr. */
+  for (const x of taxEnding(S, T)) if (!S.dismissed['frist:' + x.y]) out.unshift({ ...h('frist:' + x.y, 'tax', x.refund === null ? `Hast du <b>${x.y}</b> gearbeitet und keine Steuererklärung abgegeben? Freiwillig geht das nur noch bis <b>${dLong(x.frei)}</b>.` : `Die Steuererklärung <b>${x.y}</b> kannst du nur noch bis <b>${dLong(x.frei)}</b> abgeben. Geschätzt bekommst du <b>${eur0(x.refund)}</b> zurück.`, 'Ansehen', 'tax-open-go'), v: x.y });
   /* Vor dem Jahreswechsel: Der Rest vom Pauschbetrag verfällt. */
   const j = +T.slice(0, 4), kid = 'frei:' + j; if (T.slice(5) >= '11-15' && !S.dismissed[kid] && !S.tax.years[j]?.cap && S.trades.length) { const rest = capSum(S, j).rest, l = rest > 5000 && depots().some(a => a.kind === 'depot' && hasUnits(S, a) && (fillRest(S, a, T, rest)?.gain || 0) > 5000); if (l) out.push(h(kid, 'trend', `Von deinem Pauschbetrag für Zinsen und Depot sind noch <b>${eur0(rest)}</b> frei. Am 31. Dezember verfällt der Rest.`, 'Ansehen', 'kap-go')); }
   return out;

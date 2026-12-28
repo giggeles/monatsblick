@@ -83,6 +83,15 @@ test('Einfache Abrechnung und mehrere Monate in einer Datei', () => {
   const l = W.readPages([page(EINFACH), page(EINFACH.replace('September', 'August'))], T); a.deepEqual(l.map(x => [x.kind, x.ym]), [['lohn', '2026-09'], ['lohn', '2026-08']]);
   a.equal(W.readPages([page(DATEV)], T)[0].kind, 'lohn'); a.deepEqual(W.readPages([page('Rechnung\nSumme 12,00')], T), []);
 });
+test('Zweite Abrechnung für denselben Monat vermischt sich nicht mit der ersten', () => {
+  const two = `Gehaltsabrechnung September 2026\nSonderzahlung            600,00\nGesamtbrutto             600,00\nLohnsteuer                90,00\nRentenversicherung        55,80\nNettoverdienst           454,20\nAuszahlung               454,20`;
+  const alone = W.readPages([page(EINFACH)], T)[0], l = W.readPages([page(EINFACH), page(two)], T); a.equal(l.length, 1); a.deepEqual(l[0].extra, alone.extra); a.deepEqual([l[0].gross, l[0].out, l[0].second], [320000, 209585, { gross: 60000, out: 45420 }]); a.equal(alone.second, undefined);
+  /* Eine andere Abrechnung für einen schon eingelesenen Monat ersetzt die Buchung, sie kommt nicht dazu. */
+  const s = st({}), one = W.readSlip([page(EINFACH)], T), other = W.readSlip([page(two)], T); W.applySlip(s, one, { book: true }, T); W.applySlip(s, other, { book: true }, T);
+  a.equal(s.tx.filter(t => t.slip === '2026-09').reduce((n, t) => n + t.amount, 0), 45420); a.equal(s.pays['2026-09'].out, 45420);
+  /* Zweimal dieselbe Seite ist keine zweite Abrechnung. */
+  a.equal(W.readPages([page(EINFACH), page(EINFACH)], T)[0].second, undefined);
+});
 test('Lohnsteuerbescheinigung', () => {
   const s = W.readCert([page(`
 Ausdruck der elektronischen Lohnsteuerbescheinigung für 2025

@@ -39,7 +39,7 @@ function flow(state, from, to) {
 }
 function shops(state, from, to) {
   const o = {};
-  for (const t of state.tx) if (isFree(t) && t.note && between(t, from, to)) { const k = norm(t.note), x = o[k] ||= { key: k, name: t.note, sum: 0, n: 0 }; x.sum -= t.amount; x.n++; }
+  for (const t of state.tx) if (isFree(t) && t.note && between(t, from, to)) { const k = norm(t.note), x = o[k] ||= { key: k, name: t.note, sum: 0, n: 0 }; x.sum -= t.amount; if (!t.of) x.n++; }
   return Object.values(o).filter(x => x.sum > 0).sort((a, b) => b.sum - a.sum);
 }
 

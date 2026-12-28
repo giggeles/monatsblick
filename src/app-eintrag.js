@@ -15,7 +15,7 @@ function entry(o) {
   sheet({ new: F.goal ? 'Einzahlen' : 'Eintragen', extra: 'Nur für die Steuer', tx: 'Buchung', rec: e ? 'Fixkosten ändern' : 'Fixkosten anlegen' }[F.mode], `<form id="entry" class="f" novalidate>
   ${F.lead ? `<div class="calc">${F.lead}</div>` : ''}${extra ? '<p class="sub">Zählt für die Steuer, aber nicht als Ausgabe in deinem Monat.</p>' : ''}
   <label class="bigamt"><input class="amt" name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Betrag in Euro" value="${F.amount ? plain(F.amount) : ''}"><span aria-hidden="true">€</span></label>
-  ${F.goal || extra || rec ? '' : '<p class="eff" id="eff" aria-live="polite"></p>'}${payScan()}
+  ${F.goal || extra || rec ? '' : '<p class="eff" id="eff" aria-live="polite"></p>'}${payScan()}${e && canBack(e) ? gotBack(e) : ''}
   ${F.goal || extra ? '' : `<label id="catLab">Kategorie</label><input type="hidden" name="cat" value="${cat0}"><div class="cats" id="cats" role="group" aria-labelledby="catLab"></div><div id="catNew"></div>`}
   <label><span>${rec ? 'Name' : 'Wofür'}</span><input name="note" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="80" value="${esc(F.note)}"></label>
   <div class="${F.goal || r || extra ? '' : 'two'}"><label><span>${rec ? 'Nächste Zahlung' : 'Datum'}</span><input name="date" type="date" value="${F.date}"></label>${F.goal || r || extra ? '' : `<label><span>Wie oft</span><select name="freq">${rec ? '' : '<option value="">einmal</option>'}${Object.entries(FREQ).map(([k, t]) => `<option value="${k}" ${k === F.freq ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}</div>
@@ -25,6 +25,7 @@ function entry(o) {
   ${r ? `<label class="chk gap"><input type="checkbox" name="carry"><span class="t">Betrag auch für künftige Zahlungen</span></label><button type="button" class="link" data-a="edit-rec" data-v="${r.id}">Fixkosten „${esc(r.name)}“ öffnen</button>` : ''}
   ${bonusFields()}${F.goal ? '' : moreFields()}<div id="same"></div>${ERR}<button class="btn">Speichern</button>${F.scan && SC?.n > 1 ? '<button type="button" class="btn sec" data-a="scan-skip">Überspringen</button>' : ''}
   ${rec && e && !e.until && !F.inc && e.cat !== 'sparen' ? '<button type="button" class="btn sec" data-a="cancel">Kündigung schreiben</button>' : ''}${rec && e ? (e.until ? '<button type="button" class="btn sec" data-a="resume">Läuft doch weiter</button>' : '<button type="button" class="btn sec" data-a="stop">Beenden</button>') : ''}
+  ${e && canBack(e) && backSum(S, e.id) < -e.amount ? `<button type="button" class="btn sec" data-a="back-new" data-v="${e.id}">Geld zurückbekommen</button>` : ''}
   ${e ? '<button type="button" class="btn del" data-a="del">Löschen</button>' : ''}</form>`, extra || F.goal ? '' : `<div class="seg${fresh ? ' tri' : ''}"><button type="button" data-a="inc" data-v="" aria-pressed="${!F.inc}">Ausgabe</button><button type="button" data-a="inc" data-v="1" aria-pressed="${F.inc}">Einnahme</button>${fresh ? '<button type="button" data-a="move-new" aria-pressed="false">Umbuchung</button>' : ''}</div>`);
   drawCats(); extToggle(); taxSync(); drawDocs(); effect();
 }
@@ -106,9 +107,27 @@ function moreFields() {
   return `${F.quick ? '<div id="moreD">' : `<details id="moreD" ${open ? 'open' : ''}><summary><span>Mehr Angaben</span></summary>`}${setField()}
   <div id="moreOut">${part.length > 1 ? `<p class="calc">Teil einer Zahlung über <b>${eur(Math.abs(sumBy(part, t => t.amount)))}</b>: ${part.map(t => `${esc(CATS[t.cat])} ${eur(Math.abs(t.amount))}`).join(', ')}.</p>` : ''}<div id="splitBox"></div><button type="button" class="link" data-a="split">${ic('split')}<span>Auf mehrere Kategorien aufteilen</span></button>
   <details ${l ? 'open' : ''}><summary>Für andere ausgelegt</summary>${l?.got ? `<p class="sub">${eur(l.v)} von ${esc(l.who)} sind seit ${dShort(l.got)} zurück.</p>` : ''}<div class="two">${moneyIn('lentV', 'Bekomme ich zurück in €', l?.v, 'nichts')}<label><span>Von wem</span><input name="lentW" maxlength="40" autocomplete="off" value="${esc(l?.who)}" placeholder="z. B. Lea" list="lentL"></label></div><datalist id="lentL">${[...new Set(S.tx.filter(t => t.lent).map(t => t.lent.who))].slice(-8).map(n => `<option value="${esc(n)}">`).join('')}</datalist><p class="sub gap">Der Betrag steht beim Monat, bis er zurück ist. Erst dann zählt er wieder als frei.</p></details>
-  <label class="chk"><input type="checkbox" name="ref" ${F.ref ? 'checked' : ''}><span class="t">Das ist eine Rückzahlung, zum Beispiel für eine Retoure</span></label></div>${taxFields()}${F.quick ? '</div>' : '</details>'}`;
+  <label class="chk"><input type="checkbox" name="ref" ${F.ref ? 'checked' : ''}><span class="t">Das ist eine Rückzahlung, zum Beispiel für eine Retoure</span></label><div id="ofBox"></div></div>${taxFields()}${F.quick ? '</div>' : '</details>'}`;
 }
-const extToggle = () => { const x = $('#ext'); if (x) { x.hidden = F.inc; $('#extInc').hidden = !F.inc; } if ($('#moreOut')) $('#moreOut').hidden = F.inc; if ($('#payScan')) $('#payScan').hidden = !F.inc; if (F.quick) $('#entry').note.placeholder = F.inc ? 'Woher?' : 'Wofür?'; };
+/* ---- Geld zurück ---- */
+/* Der Kauf, zu dem die Rückzahlung gehört. Passt genau ein Laden, wählt die App ihn vor. */
+function ofDraw() {
+  const box = $('#ofBox'), f = $('#entry'); if (!box) return; if (!f.ref.checked || F.inc) { box.innerHTML = box.old = ''; return; }
+  const note = noteNow().trim(), a = parseAmount(f.amount.value) || 0, own = F.obj?.of, was = F.touched.of ? f.of?.value ?? '' : null, l = buysFor(S, { note, amount: a, date: f.date.value || today(), self: F.obj?.id }, sameShop);
+  const id = was ?? (F.obj ? own || '' : note && l[0] && l[0].open >= a ? l[0].t.id : ''), keep = id && !l.some(x => x.t.id === id) && S.tx.find(t => t.id === id); if (keep) l.unshift({ t: keep });
+  const html = l.length ? `<label><span>Zu welchem Kauf?</span><select name="of"><option value="">keinem bestimmten</option>${l.map(({ t }) => `<option value="${t.id}" ${t.id === id ? 'selected' : ''}>${dShort(t.date)}, ${esc(t.note || CATS[t.cat])}, ${eur(-t.amount)}</option>`).join('')}</select></label>` : '<p class="sub gap">Dazu gibt es keinen passenden Kauf. Die Rückzahlung senkt trotzdem deine Ausgaben.</p>';
+  if (box.old !== html) { box.innerHTML = html; box.old = html; } ofPick(id);
+}
+/* Die Rückzahlung zählt in derselben Kategorie wie der Kauf. */
+function ofPick(id) { const t = id && S.tx.find(t => t.id === id), f = $('#entry'); if (!t) return; if (!F.touched.cat && f.cat.value !== t.cat) setCat(t.cat); if (F.touched.of && !f.note.value.trim()) { f.note.value = t.note; if (F.quick) suggest(t.note); } }
+/* Bei einem Kauf: was schon zurückkam, und der Weg, mehr einzutragen. */
+const gotBack = e => { const l = S.tx.filter(t => t.of === e.id && t.amount > 0), s = sumBy(l, t => t.amount); return l.length ? `<div class="calc">Zurück: ${l.map(t => `<button type="button" class="link" data-a="edit-tx" data-v="${t.id}">${eur(t.amount)} am ${dShort(t.date)}</button>`).join(', ')}<br>${s >= -e.amount ? 'Der Kauf hat dich am Ende nichts gekostet.' : `Gekostet hat dich der Kauf <b>${eur(-e.amount - s)}</b>.`}</div>` : ''; };
+const canBack = e => F.mode === 'tx' && e.amount < 0 && !e.goal && e.cat !== 'sparen';
+function backSheet(id) {
+  const t = S.tx.find(t => t.id === id), open = -t.amount - backSum(S, id); F = { buy: id };
+  sheet('Geld zurück', `<form id="backF" class="f"><p class="sub">${esc(t.note || CATS[t.cat])}, ${eur(-t.amount)} am ${dLong(t.date)}${open < -t.amount ? `. Davon sind noch ${eur(Math.max(0, open))} offen` : ''}.</p>${moneyIn('sum', 'Zurückbekommen in €', Math.max(0, open))}<label><span>Datum</span><input name="date" type="date" value="${today()}"></label><p class="sub gap">Zählt nicht als Einnahme, sondern senkt deine Ausgaben bei ${esc(CATS[t.cat])}.</p>${ERR}<button class="btn">Speichern</button></form>`);
+}
+const extToggle = () => { const x = $('#ext'); if (x) { x.hidden = F.inc; $('#extInc').hidden = !F.inc; } if ($('#moreOut')) $('#moreOut').hidden = F.inc; if ($('#payScan')) $('#payScan').hidden = !F.inc; ofDraw(); if (F.quick) $('#entry').note.placeholder = F.inc ? 'Woher?' : 'Wofür?'; };
 
 /* ---- Kategorien als Kacheln ---- */
 /* Die acht, die du am häufigsten benutzt. Die Reihenfolge bleibt fest, solange das Blatt offen ist. */
@@ -189,7 +208,8 @@ function submitEntry(f) {
   }
   const cat = goal ? 'sparen' : f.cat.value, isInc = INCOME.includes(cat), ref = out && f.ref.checked && !isInc, amount = isInc ? bo?.amount ?? a : ref ? a : -a, freq = f.freq?.value || '', back = !goal && amount < 0 && !!f.back?.checked, nk = norm(note), all = f.all?.checked, day = +date.slice(8);
   if (lv && !isInc && !ref && !freq) extra.lent = { v: lv, who, ...(e?.lent?.got ? { got: e.lent.got } : {}) };
-  const n0 = S.tx.length, F0 = F, cut = parts.length && !isInc && !freq, sg = ref ? 1 : -1, gid = e?.sp || uid();
+  if (ref && !freq && !parts.length && f.of?.value) extra.of = f.of.value;
+  const n0 = S.tx.length, F0 = F, was = catsNow(S), cut = parts.length && !isInc && !freq, sg = ref ? 1 : -1, gid = e?.sp || uid();
   let made; change(() => bo?.cut ? `Gespeichert, ${eur(bo.cut)} normales Gehalt abgezogen` : savedText(date, cat), () => {
     if (note && mode !== 'rec' && !goal && !cut && !e?.sp) S.rules[norm(note)] = cat;
     /* Bei Fixkosten gilt die Steuerwahl für alle Zahlungen mit diesem Namen. */
@@ -207,10 +227,11 @@ function submitEntry(f) {
       const t = S.tx.find(t => t.id === e.id), r = t.rid && S.rec.find(r => r.id === t.rid);
       if (f.carry?.checked && r) r.amount = amount;
       if (all) S.tx.forEach(x => { if (norm(x.note) === norm(e.note) && INCOME.includes(x.cat) === isInc) x.cat = cat; });
-      for (const k of ['tax', 'docs', 'bonus', 'back', 'lent', ...(f.set ? ['set'] : []), ...(f.acc ? ['acc'] : [])]) delete t[k]; Object.assign(t, { amount, date, note, cat }, extra); if (cut) Object.assign(t, split(extra, t.c));
+      for (const k of ['tax', 'docs', 'bonus', 'back', 'lent', ...(f.ref ? ['of'] : []), ...(f.set ? ['set'] : []), ...(f.acc ? ['acc'] : [])]) delete t[k]; Object.assign(t, { amount, date, note, cat }, extra); if (cut) Object.assign(t, split(extra, t.c));
       if (freq) { const id = uid(); t.rid = id; S.rec.push({ id, name: note || CATS[cat], amount, cat, freq, day, next: advance(date, freq, day), acc: extra.acc || null }); }
     } else if (freq) S.rec.push({ id: uid(), name: note || CATS[cat], amount, cat, freq, day, next: date, acc: extra.acc || null });
     else { const c = Date.now(); S.tx.push({ id: made = uid(), date, amount, note, cat, c, ...(goal ? { goal } : {}), ...extra, ...(cut ? split(extra, c) : {}) }); }
+    alignBacks(S, was);
   });
   const auto = S.tx.length - n0;
   if (freq && mode !== 'tx') toast(auto > 1 ? `Gespeichert und ${auto} vergangene Zahlungen eingetragen` : 'Gespeichert, läuft ab jetzt automatisch', true);
@@ -238,6 +259,7 @@ const A_EINTRAG = {
   ecat: v => { F.touched.cat = 1; setCat(v); sameAsk(); splitSync(); taxSync(); effect(); if (F.quick) dock('pad'); }, 'ecat-all': () => { F.allcats = 1; drawCats(); },
   'ecat-new': () => { F.icon = 'sonst'; $('#catNew').innerHTML = `<div class="calc"><label style="margin-top:0"><span>Neue Kategorie</span><input name="catName" maxlength="40" autocomplete="off" placeholder="z. B. Haustier"></label>${iconPick('sonst')}<button type="button" class="btn sec" data-a="ecat-add">Anlegen</button></div>`; $('#entry').catName.focus(); },
   'ecat-add': () => { const f = $('#entry'), n = f.catName.value.trim(), inc = F.inc, ico = F.icon; if (!n) return f.catName.focus(); let id; change('Kategorie angelegt', () => { id = addCat(n, ico, inc); }); $('#catNew').innerHTML = ''; F.touched.cat = 1; F.allcats = 0; setCat(id); sameAsk(); effect(); if (F.quick) dock('pad'); },
+  'back-new': backSheet,
   cicon: (v, b) => { F.icon = v; $$('[data-a=cicon]', D()).forEach(x => x.setAttribute('aria-pressed', x === b)); },
   /* Ein früherer Empfänger: Text und Kategorie, der Betrag bleibt deiner. */
   sug: v => { const t = S.tx.find(t => t.id === v), f = $('#entry'); f.note.value = t.note; F.q = null; $('#qHint').hidden = true; F.touched.cat = 1; setInc(INCOME.includes(t.cat), t.cat); setCatLab('Kategorie'); accSync(f); taxSync(); suggest(t.note); effect(); if (!f.amount.value && !TOUCH) f.amount.focus(); },
@@ -248,6 +270,11 @@ const A_EINTRAG = {
   'cat-del': () => { const id = F.own, inc = F.inc; change('Kategorie gelöscht', () => { const to = inc ? 'einnahme' : 'sonst'; for (const l of [S.tx, S.rec]) for (const t of l) if (t.cat === id) t.cat = to; for (const k in S.rules) if (S.rules[k] === id) delete S.rules[k]; delete S.budgets[id]; for (const k in S.shift) delete S.shift[k][id]; S.cats = S.cats.filter(c => c.id !== id); useCats(S.cats); }); settingsSheet('cats'); }
 };
 const SUB_EINTRAG = {
+  backF: f => {
+    const buy = S.tx.find(t => t.id === F.buy), a = parseAmount(f.sum.value), date = f.date.value, back0 = UI.ck; if (!a) return showErr(f, 'Gib einen Betrag ein, zum Beispiel 12,50.'); if (!validIso(date) || date < buy.date) return showErr(f, 'Wähle ein Datum nach dem Kauf.');
+    if (a > -buy.amount - backSum(S, buy.id)) return showErr(f, `Mehr als ${eur(-buy.amount - backSum(S, buy.id))} kann davon nicht zurückkommen.`);
+    let id; change(() => savedText(date, buy.cat), () => { S.tx.push({ id: id = uid(), date, amount: a, note: buy.note, cat: buy.cat, c: Date.now(), of: buy.id, ...(buy.acc ? { acc: buy.acc } : {}) }); }); MO.aim = MO.goal = id; sayFrom(f.sum, a); close(); backToCheck(back0);
+  },
   ownF: f => { const name = f.what.value.trim(), { own: id, icon, inc } = F; if (!name) return showErr(f, 'Gib der Kategorie einen Namen.'); if (Object.entries(CATS).some(([k, n]) => k !== id && norm(n) === norm(name))) return showErr(f, 'Diese Kategorie gibt es schon.'); change('Kategorie gespeichert', () => { const c = S.cats.find(c => c.id === id); if (c) { Object.assign(c, { name, icon }); useCats(S.cats); } else addCat(name, icon, inc); }); settingsSheet('cats'); }
 };
 function entryInput(t) {
@@ -256,5 +283,6 @@ function entryInput(t) {
   if (t.name === 'note' && !F.obj && F.mode !== 'extra') { quickSync(); if (!F.q) { autoCat(); accSync(t.form); } suggest(F.q || F.multi ? '\u0000' : t.value); }
   if (/^s[pc]\d/.test(t.name)) splitSync();
   if (t.name === 'date') setSync(t.form);
+  if (t.name === 'of') ofPick(t.value); else if (['ref', 'note', 'amount', 'date'].includes(t.name)) ofDraw();
   taxSync(); effect();
 }

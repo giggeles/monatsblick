@@ -5,7 +5,9 @@ const FILT = {
 };
 const signed = a => `<span class="a ${a > 0 ? 'pos' : ''}">${a > 0 && !HIDE ? '+' : ''}${zahl(a)}</span>`;
 const rowRec = (r, sub) => `<li><button class="row" data-a="edit-rec" data-v="${r.id}">${tile(r.cat)}<span class="m"><b>${esc(r.name)}</b><small>${sub}</small></span>${signed(r.amount)}</button></li>`;
-const txSub = (t, date) => `${date ? `${dShort(t.date)}, ` : ''}${esc(CATS[t.cat])}${t.auto ? ', automatisch' : ''}${t.sp ? ', aufgeteilt' : ''}${backNote(t)}${t.lent ? `, ${eur(t.lent.v)} ${t.lent.got ? 'zurück' : 'offen'} von ${esc(t.lent.who)}` : ''}${span(t.bonus?.from, t.bonus?.to) ? `, für ${span(t.bonus.from, t.bonus.to)}` : ''}${t.acc ? `, ${esc(accName(t.acc))}` : ''}`;
+/* Steht beim Kauf: wie viel davon zurückkam. */
+const gotNote = t => { const s = t.amount < 0 ? backSum(S, t.id) : 0; return !s ? '' : s >= -t.amount ? ', ganz zurück' : `, ${eur(s)} zurück`; };
+const txSub = (t, date) => `${date ? `${dShort(t.date)}, ` : ''}${esc(CATS[t.cat])}${t.auto ? ', automatisch' : ''}${t.sp ? ', aufgeteilt' : ''}${t.of ? ', Geld zurück' : ''}${gotNote(t)}${backNote(t)}${t.lent ? `, ${eur(t.lent.v)} ${t.lent.got ? 'zurück' : 'offen'} von ${esc(t.lent.who)}` : ''}${span(t.bonus?.from, t.bonus?.to) ? `, für ${span(t.bonus.from, t.bonus.to)}` : ''}${t.acc ? `, ${esc(accName(t.acc))}` : ''}`;
 const rowTx = (t, date) => `<li><button class="row" data-a="edit-tx" data-v="${t.id}">${tile(t.cat)}<span class="m"><b>${esc(t.note || CATS[t.cat])}</b><small>${txSub(t, date === true)}</small></span>${signed(t.amount)}</button></li>`;
 const rowSel = t => `<li><label class="row"><input type="checkbox" class="on" data-sel="${t.id}" ${UI.sel.has(t.id) ? 'checked' : ''}><span class="m"><b>${esc(t.note || CATS[t.cat])}</b><small>${txSub(t)}</small></span>${signed(t.amount)}</label></li>`;
 function listRows() {
@@ -94,7 +96,7 @@ const A_LISTEN = {
 };
 const SUB_LISTEN = {
   selF: f => { const ids = UI.sel, cat = f.cat.value, set = f.set?.value || '', acc = f.acc ? f.acc.value : '?', note = f.note.value.trim(); if (!cat && !set && acc === '?' && !note) return showErr(f, 'Wähle, was sich ändern soll.'); UI.sel = null; close();
-    change(`${nTx(ids.size)} geändert`, () => { for (const t of S.tx) if (ids.has(t.id)) { if (cat) { t.cat = cat; if (INCOME.includes(cat) && t.amount < 0) t.amount = -t.amount; } if (set) { if (set === '-') delete t.set; else t.set = set; } if (acc !== '?') { if (acc) t.acc = acc; else delete t.acc; } if (note) t.note = note; } }); }
+    const was = catsNow(S); change(`${nTx(ids.size)} geändert`, () => { for (const t of S.tx) if (ids.has(t.id)) { if (cat) { t.cat = cat; if (INCOME.includes(cat) && t.amount < 0) t.amount = -t.amount; } if (set) { if (set === '-') delete t.set; else t.set = set; } if (acc !== '?') { if (acc) t.acc = acc; else delete t.acc; } if (note) t.note = note; } alignBacks(S, was); }); }
 };
 /* Nach dem Zeichnen bleibt die Seite stehen, wo sie war. */
 const keepY = fn => { const y = scrollY; fn(); scrollTo(0, y); };

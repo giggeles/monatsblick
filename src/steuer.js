@@ -70,12 +70,17 @@ function taxOf(state, t) {
   const g = guessTax(t.note, t.amount);
   return g?.sure ? { k: g.k, auto: true } : null;
 }
+/* Rückgaben gehören zu ihrem Kauf: Was zurückkam, hat nichts gekostet. */
+function taxNet(state) {
+  const back = {}, ids = new Set(state.tx.map(t => t.id)); for (const t of state.tx) if (t.of && t.amount > 0 && ids.has(t.of)) back[t.of] = (back[t.of] || 0) + t.amount;
+  return t => t.of && ids.has(t.of) ? 0 : t.amount < 0 && back[t.id] ? Math.min(0, t.amount + back[t.id]) : t.amount;
+}
 function taxAsk(state, year) {
-  const out = {};
+  const out = {}, net = taxNet(state);
   for (const t of state.tx) {
     if (t.date.slice(0, 4) !== String(year) || t.tax || t.bonus || (t.amount < 0 && isBack(state, t)) || Object.hasOwn(state.tax.rules, norm(t.note))) continue;
-    const g = guessTax(t.note, t.amount); if (!g || g.sure) continue;
-    const o = out[norm(t.note)] ||= { key: norm(t.note), note: t.note, k: g.k, n: 0, sum: 0 }; o.n++; o.sum += Math.abs(t.amount);
+    const cost = net(t); if (!cost) continue; const g = guessTax(t.note, cost); if (!g || g.sure) continue;
+    const o = out[norm(t.note)] ||= { key: norm(t.note), note: t.note, k: g.k, n: 0, sum: 0 }; o.n++; o.sum += Math.abs(cost);
   }
   return Object.values(out).sort((a, b) => b.sum - a.sum);
 }
@@ -138,14 +143,14 @@ function itemValue(t, x, year) {
   return TAX[x.k].inc ? t.amount : cost;
 }
 function taxItems(state, year) {
-  const out = {};
+  const out = {}, net = taxNet(state);
   /* extra: Beträge, die nur für die Steuer zählen und keine Ausgabe in der App sind, etwa aus der Nebenkostenabrechnung. */
   for (const t of [...state.tx, ...state.tax.extra]) {
-    if (t.date.slice(0, 4) > String(year)) continue;
+    if (t.date.slice(0, 4) > String(year)) continue; const amount = net(t); if (!amount) continue;
     const x = taxOf(state, t); if (!x) continue;
     /* Wer das Geld zurückbekommt, hat keine Kosten. Tickets kürzt die App stattdessen beim Arbeitsweg. */
     if (t.amount < 0 && x.k !== 'oepnv' && isBack(state, t)) continue;
-    const v = itemValue(t, x, year), same = t.date.slice(0, 4) === String(year);
+    const v = itemValue(amount === t.amount ? t : { ...t, amount }, x, year), same = t.date.slice(0, 4) === String(year);
     if (v || same) (out[x.k] ||= []).push({ t, x, v, open: x.k === 'handwerk' && x.labor == null });
   }
   return out;
@@ -208,6 +213,17 @@ function taxYear(state, year) {
   return r;
 }
 
+/* Ältere Jahre, deren letzte Frist in den nächsten 60 Tagen ausläuft. refund ist null, solange zu dem Jahr kein Lohn eingetragen ist. Bringt die Erklärung nichts, bleibt es still.
+   Das letzte Jahr meldet die Steuerseite ohnehin. */
+function taxEnding(state, today) {
+  const out = [];
+  for (let y = firstTaxYear; y < +today.slice(0, 4) - 1; y++) {
+    const { frei } = taxParams(y), left = daysBetween(today, frei); if (left < 0 || left > 60 || state.tax.years[y]?.done) continue;
+    const r = taxYear(state, y); if (!r.pay || r.refund > 2000) out.push({ y, left, frei, refund: r.pay ? r.refund : null });
+  }
+  return out;
+}
+
 /* ---- Kurze Fragen: Was gab es in diesem Jahr? k ist die Art, a die Aktion bei „Ja“ ---- */
 const FRAGEN = [
   ['weg', 'Bist du zur Arbeit gefahren oder hast du zu Hause gearbeitet?', 'Einmal eintragen, die Tage zählt die App.', 'tax-way'],
@@ -245,4 +261,4 @@ function checkTax(o, fail) {
   return o;
 }
 const checkTxTax = t => (!t.tax || ((t.tax.k === '' || Object.hasOwn(TAX, t.tax.k)) && [t.tax.share, t.tax.labor, t.tax.years].every(v => v == null || (Number.isSafeInteger(v) && v >= 0)))) && (!t.docs || (Array.isArray(t.docs) && t.docs.every(d => /^[a-z0-9]+$/i.test(d.id) && typeof d.name === 'string')));
-if (typeof module !== 'undefined') { module.exports = { TAXYEARS, TAX, TAXQ, FLAT, LAENDER, taxParams, guessTax, taxOf, taxAsk, easter, holidays, workDays, wayCost, tripCost, incomeTax, soliOf, ownShare, taxItems, taxYear, wayOf, FRAGEN, openQs, checkTax, checkTxTax }; Object.assign(globalThis, module.exports); }
+if (typeof module !== 'undefined') { module.exports = { TAXYEARS, TAX, TAXQ, FLAT, LAENDER, taxParams, guessTax, taxOf, taxAsk, taxNet, taxEnding, easter, holidays, workDays, wayCost, tripCost, incomeTax, soliOf, ownShare, taxItems, taxYear, wayOf, FRAGEN, openQs, checkTax, checkTxTax }; Object.assign(globalThis, module.exports); }

@@ -15,6 +15,7 @@ const dShort = d => df({ day: 'numeric', month: 'short' })(d).replace(' ', '\u00
 const mName = ym => { const s = df({ month: 'long' })(ym + '-15'); return ym.slice(0, 4) === today().slice(0, 4) ? s : `${s} ${ym.slice(0, 4)}`; };
 const today = () => iso(new Date());
 const P = {
+  retour: 'M9 6L4 11l5 5M4 11h10.500a4.500 4.500 0 0 1 0 9H11',
   wohnen: 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6', lebensmittel: 'M4 9h16l-2 11H6zM8 9l3-5M16 9l-3-5', essen: 'M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 1-3 4-3 8h3zM17 11v10', mobil: 'M5 11l2-5h10l2 5M4 11h16v6H4zM7 17v2M17 17v2M7.5 14h.01M16.5 14h.01',
   shopping: 'M5 8h14l1 13H4zM9 11V7a3 3 0 0 1 6 0v4', freizeit: 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10', gesund: 'M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z', abos: 'M4 5h16v11H4zM9 20h6M11 8.5l3 2-3 2z',
   vers: 'M12 3l8 3v5c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V6z', netz: 'M8 3h8v18H8zM11 18h2', bildung: 'M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14', reisen: 'M5 8h14v12H5zM9 8V5h6v3M9 12v4M15 12v4',
@@ -113,15 +114,16 @@ function homeHints() {
     return h(x.id, tile('stat', 'rot'), `Bei <b>${CATS[x.cat]}</b> landest du bis Monatsende bei etwa <b>${eur0(x.proj)}</b>. Dein Budget ist ${eur0(x.budget)}.`, '');
   });
   l.push(...bonusHints(h));
-  for (const x of taxHints()) l.push(h(x.id, tile(x.k), x.t, `<button class="do" data-a="${x.a}">${x.b}</button>`));
-  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Monatsblick rechnet dir jetzt alles vor wie auf einer Rechnung.', '<button class="do" data-a="news">Ansehen</button>'));
+  const due = []; for (const x of taxHints()) (x.v ? due : l).push(h(x.id, tile(x.k, x.v && 'rot'), x.t, `<button class="do" data-a="${x.a}"${x.v ? ` data-v="${x.v}"` : ''}>${x.b}</button>`));
+  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Neu: Rücksendungen hängen am Kauf, und der Kontoauszug ist schneller geprüft.', '<button class="do" data-a="news">Ansehen</button>'));
   const pay = payRec(S); if (pay && S.settings.payday === null && typeof startOf(S) === 'number') l.push(h('zahltag', tile('gehalt'), `Dein Gehalt kommt am ${pay.day}. Soll dein Monat dann beginnen? „Noch frei“ reicht so genau bis zum nächsten Gehalt.`, '<button class="do" data-a="payday">Ja, umstellen</button>'));
   const st = S.settings, old = staleAssets(S, today()), oid = 'werte:' + today().slice(0, 7);
   if (old.length && !S.dismissed[oid]) l.push(h(oid, tile('wealth'), `${old.length === 1 ? `Der Wert von <b>${esc(old[0].name)}</b> ist` : `<b>${old.length} Werte</b> in deinem Vermögen sind`} älter als einen Monat.`, '<button class="do" data-a="asset-all">Aktualisieren</button>'));
   if (!st.demo && !PREVIEW && !TEST && st.changes >= 15 && (!st.lastBackup || daysBetween(st.lastBackup, today()) >= 14)) l.unshift(`<div class="hint"><div class="m">${tile('sparen')}<p>Deine Daten liegen nur auf diesem Gerät. Sichere sie jetzt einmal.</p></div><div class="acts"><button class="do" data-a="export">Sicherung speichern</button></div></div>`);
   if (!st.imp && !st.demo && !S.dismissed.auszug && S.tx.some(isFree)) l.push(h('auszug', tile('up'), 'Dein Kontoauszug lässt sich als PDF, CSV oder Foto einlesen. Dann musst du kaum noch tippen.', '<button class="do" data-a="scan">Einlesen</button>'));
   if (!st.demo && !PREVIEW && !TEST && !DEK && !S.dismissed.sperre) l.push(h('sperre', tile('lock'), 'Schütze deine Zahlen mit einem Code. Dann sind sie auf diesem Gerät verschlüsselt.', '<button class="do" data-a="lock-set">Code festlegen</button>'));
-  return l;
+  /* Eine Steuerfrist, die bald abläuft, steht vor allem anderen. */
+  return [...due, ...l];
 }
 function budgetBlock(s) {
   const l = budgetsOf(S, ymNow(), today());

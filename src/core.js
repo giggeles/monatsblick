@@ -311,6 +311,21 @@ function lentOpen(state) {
   return Object.values(g).sort((a, b) => b.sum - a.sum);
 }
 
+/* Geld zurück: of = id des Kaufs, zu dem die Zahlung gehört. */
+const backSum = (state, id) => state.tx.reduce((a, t) => t.of === id && t.amount > 0 ? a + t.amount : a, 0);
+/* Wechselt ein Kauf die Kategorie, zieht seine Rückgabe mit. was: Kategorien vor der Änderung, aus catsNow. */
+const catsNow = state => new Map(state.tx.map(t => [t.id, t.cat]));
+function alignBacks(state, was) {
+  const buys = new Map(state.tx.map(t => [t.id, t]));
+  for (const t of state.tx) { const b = t.of && buys.get(t.of); if (b && was.has(b.id) && was.get(b.id) !== b.cat && !INCOME.includes(b.cat)) t.cat = b.cat; }
+}
+/* Käufe, zu denen eine Rückzahlung passen kann, der passendste zuerst. Ohne Text die letzten Käufe. same: derselbe Laden? */
+function buysFor(state, { note = '', amount = 0, date, self = null }, same) {
+  const open = t => -t.amount - state.tx.reduce((a, x) => x.of === t.id && x.id !== self && x.amount > 0 ? a + x.amount : a, 0), n = note.trim();
+  return state.tx.filter(t => t.amount < 0 && !t.goal && t.cat !== 'sparen' && t.id !== self && t.date <= date && daysBetween(t.date, date) <= 365 && (!n || same(t.note, n))).map(t => ({ t, open: open(t) })).filter(x => x.open > 0)
+    .sort((a, b) => (b.open === amount) - (a.open === amount) || (b.open >= amount) - (a.open >= amount) || (a.t.date < b.t.date ? 1 : a.t.date > b.t.date ? -1 : b.t.c - a.t.c)).slice(0, 12);
+}
+
 /* ---- Sicherung ---- */
 function checkBackup(o) {
   const amt = Number.isSafeInteger, str = x => typeof x === 'string', cat = c => Object.hasOwn(CATS, c), safeId = x => /^[a-z0-9]+$/i.test(x);
@@ -318,7 +333,7 @@ function checkBackup(o) {
   if (!o || o.v !== 1) fail();
   const own = checkCats(o.cats, fail); useCats(own);
   if (!Array.isArray(o.tx) || !Array.isArray(o.rec) || !Array.isArray(o.goals) || !o.settings) fail();
-  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t) || (t.set != null && !safeId(t.set)) || (t.acc != null && !safeId(t.acc)) || (t.slip != null && !/^20\d\d-\d\d$/.test(t.slip)) || (t.sp != null && !safeId(t.sp)) || !checkLent(t)) fail();
+  for (const t of o.tx) if (!safeId(t.id) || !validIso(t.date) || !amt(t.amount) || !cat(t.cat) || !str(t.note) || !checkTxTax(t) || !checkTxBonus(t) || (t.set != null && !safeId(t.set)) || (t.acc != null && !safeId(t.acc)) || (t.slip != null && !/^20\d\d-\d\d$/.test(t.slip)) || (t.sp != null && !safeId(t.sp)) || (t.of != null && !safeId(t.of)) || !checkLent(t)) fail();
   for (const r of o.rec) if (!safeId(r.id) || !validIso(r.next) || !amt(r.amount) || !cat(r.cat) || !Object.hasOwn(FREQ, r.freq) || !str(r.name) || !(r.day >= 1 && r.day <= 31) || (r.end && !validIso(r.end)) || (r.until && !validIso(r.until)) || (r.acc != null && !safeId(r.acc)) || (r.wd != null && !['vor', 'nach'].includes(r.wd)) || (r.no != null && !str(r.no)) || (r.once != null && (!validIso(r.once.d) || !amt(r.once.a)))) fail();
   for (const g of o.goals) if (!safeId(g.id) || !str(g.name) || !amt(g.target) || !amt(g.start) || (g.acc != null && !safeId(g.acc))) fail();
   for (const [c, b] of Object.entries(o.budgets || {})) if (!cat(c) || !amt(b)) fail();
@@ -391,4 +406,4 @@ function demoState(today) {
   st.tax.years[y] = { ill: 4, pay: { month: true, n: 12, gross: 375000, lst: 45400, soli: 0, kist: 0, rv: null, kv: null, pv: null, av: null, extra: 0 } };
   return st;
 }
-if (typeof module !== 'undefined') module.exports = { ACCT, accountsOf, flowsOf, payWith, lastAcc, checkMoves, easter, bankOff, dueOn, payRec, startOf, LOOKS, OWNCAT, useCats, dueAmount, checkLent, lentOpen, pad, iso, toDate, daysBetween, norm, uid, onDay, CATS, INCOME, EXPENSE, FREQ, freshState, parseAmount, parseQuick, guessCat, advance, perMonth, postDue, upcoming, cancelBy, period, periodOf, summary, balanceNow, averages, detect, hints, forecast, goalInfo, goalAcc, checkBackup, demoState, shiftMonth, addDays, validIso };
+if (typeof module !== 'undefined') module.exports = { ACCT, accountsOf, flowsOf, payWith, lastAcc, checkMoves, easter, bankOff, dueOn, payRec, startOf, LOOKS, OWNCAT, useCats, dueAmount, backSum, catsNow, alignBacks, buysFor, checkLent, lentOpen, pad, iso, toDate, daysBetween, norm, uid, onDay, CATS, INCOME, EXPENSE, FREQ, freshState, parseAmount, parseQuick, guessCat, advance, perMonth, postDue, upcoming, cancelBy, period, periodOf, summary, balanceNow, averages, detect, hints, forecast, goalInfo, goalAcc, checkBackup, demoState, shiftMonth, addDays, validIso };

@@ -246,6 +246,24 @@ function importCat(state, r) {
   if (inc) return g && (INCOME.includes(g) || BRANDS.some(([x]) => x === r.note)) ? g : 'einnahme';
   return g && !INCOME.includes(g) ? g : null;
 }
+/* ---- Geld zurück ---- */
+/* Derselbe Laden: gleicher Name, gleiche bekannte Marke oder gleiches erstes Wort, solange es nicht für viele Läden steht. */
+const PLAIN = /^(restaurant|caf[eé]|bistro|hotel|apotheke|bäckerei|baeckerei|bäcker|metzgerei|praxis|stadt|haus|markt|tankstelle|shop|online|deutsche|deutscher|firma|verein|kino|theater|buchladen|buchhandlung|fahrrad)$/, brandOf = s => BRANDS.find(([, re]) => re.test(s))?.[0] || null;
+function sameShop(a, b) {
+  const x = norm(a), y = norm(b); if (!x || !y) return false; if (x === y) return true;
+  const p = brandOf(a), q = brandOf(b); if (p || q) return p === q;
+  const v = x.split(' '), w = y.split(' '); return v[0] === w[0] && v[0].length > 3 && (!PLAIN.test(v[0]) || (v[1]?.length > 3 && v[1] === w[1]));
+}
+const NOSHOP = /finanzamt|steuer|krankenkasse|versicherung|gehalt|\blohn\b|\brente\b|kindergeld|familienkasse|arbeitsagentur|bafög|zinsen|dividende/i, RETURN = /retoure|rückgabe|rueckgabe|rücksendung|ruecksendung|rückzahlung|rueckzahlung|erstattung|gutschrift|storno|refund/i;
+/* Der Kauf, zu dem ein Eingang gehört: derselbe Laden, höchstens 130 Tage vorher, und es ist noch genug davon offen.
+   Ein Teilbetrag gilt nur bei bekannten Marken oder wenn der Text von einer Rückgabe spricht. Müller, Otto und Norma können auch Menschen sein. */
+function buyOf(all, r, rows, taken) {
+  if (r.note === 'Gehalt' || NOSHOP.test(`${r.note} ${r.raw}`) || bonusIncome(r.note)) return null; const own = Object.hasOwn(all.rules, norm(r.note)) ? all.rules[norm(r.note)] : null; if (own && INCOME.includes(own)) return null;
+  const brand = brandOf(r.note), part = (brand && !/^(Müller|OTTO|Norma)$/.test(brand)) || RETURN.test(r.raw), days = d => daysBetween(d, r.date), left = (key, amount, id) => -amount - (id ? backSum(all, id) : 0) - (taken.get(key) || 0);
+  const l = [...all.tx.filter(t => t.amount < 0 && !t.rid && !t.goal && t.cat !== 'sparen').map(t => ({ key: t.id, of: { tx: t.id }, t, open: left(t.id, t.amount, t.id) })), ...rows.filter(x => x.amount < 0 && x.st === 'neu').map(x => ({ key: `#${x.i}`, of: { row: x.i }, t: x, open: left(`#${x.i}`, x.amount) }))]
+    .filter(c => days(c.t.date) >= 0 && days(c.t.date) <= 130 && c.open >= r.amount && (part || c.open === r.amount) && sameShop(c.t.note, r.note)).sort((a, b) => (b.open === r.amount) - (a.open === r.amount) || days(a.t.date) - days(b.t.date));
+  if (!l.length) return null; taken.set(l[0].key, (taken.get(l[0].key) || 0) + r.amount); return l[0];
+}
 /* st: neu, da = steht schon drin, anders = steht mit anderem Betrag drin, plan = kommt laut Vertrag erst noch. */
 /* acc: Zu welchem Konto gehört der Auszug? Verglichen wird nur mit dem, was über dieses Konto lief, Umbuchungen eingeschlossen. */
 function matchRows(all, rows, today, acc = null) {
@@ -261,6 +279,7 @@ function matchRows(all, rows, today, acc = null) {
   for (const r of order) if (!r.st) take(r, state.tx.filter(t => !t.rid && !t.slip && !t.mv && Math.sign(t.amount) === Math.sign(r.amount) && dist(r, t) <= 2 && Math.abs(t.amount - r.amount) <= .15 * Math.abs(r.amount) && (alike(r.note, t.note) || alike(r.raw, t.note))), 'anders');
   for (const r of order) if (!r.st) { const v = state.rec.find(x => !x.until && !used.has(x.id) && Math.sign(x.amount) === Math.sign(r.amount) && x.next > r.date && daysBetween(r.date, x.next) <= 6 && Math.abs(x.amount - r.amount) < .5 * Math.abs(x.amount) && ((x.cat === 'gehalt' && r.note === 'Gehalt') || alike(r.note, x.name) || alike(r.raw, x.name))); if (v) { used.add(v.id); r.st = 'plan'; r.rid = v.id; } }
   for (const r of out) { r.st ||= 'neu'; r.cat = r.tx ? state.tx.find(t => t.id === r.tx).cat : r.rid ? state.rec.find(x => x.id === r.rid).cat : r.note === 'Bargeld' && cash ? '>' + cash.id : importCat(state, r); r.on = r.st !== 'da' && r.date <= today; }
+  const taken = new Map(); for (const r of order) if (r.st === 'neu' && r.amount > 0) { const b = buyOf(all, r, out, taken); if (b) { r.of = b.of; r.cat = b.t.cat || r.cat; } }
   return out;
 }
 /* Übernehmen. Der Kontostand am Ende des Auszugs gilt, wenn er neuer ist als der bekannte. */
@@ -268,7 +287,7 @@ function matchRows(all, rows, today, acc = null) {
 const START = 'Vor dem Start ausgegeben';
 const guessOf = (state, o) => state.tx.find(t => t.note === START && !t.rid && o.from <= addDays(period(periodOf(t.date, startOf(state)), startOf(state)).from, 3) && o.to >= addDays(t.date, -3)) || null;
 function applyRows(state, o, rows, now = Date.now(), drop = null, acc = null) {
-  let n = 0; if (drop) state.tx = state.tx.filter(t => t.id !== drop);
+  let n = 0; if (drop) state.tx = state.tx.filter(t => t.id !== drop); const made = new Map(), backs = [];
   for (const r of rows) {
     /* Das Gehalt hat die App am vereinbarten Tag gebucht, der Auszug kennt den echten. Danach richtet sich der Monat. */
     if (r.st === 'da' && !r.on) { const t = state.tx.find(t => t.id === r.tx); if (t?.auto && t.cat === 'gehalt') t.date = r.date; continue; }
@@ -277,13 +296,15 @@ function applyRows(state, o, rows, now = Date.now(), drop = null, acc = null) {
     if (!r.on) continue; const cat = r.cat || (r.amount > 0 ? 'einnahme' : 'sonst');
     if (r.st === 'anders') { const t = state.tx.find(t => t.id === r.tx); if (t) { t.amount = r.amount; t.date = r.date; n++; } continue; }
     const v = r.st === 'plan' && state.rec.find(x => x.id === r.rid);
-    state.tx.push({ id: uid(), date: r.date, amount: r.amount, note: v ? v.name : r.note, cat, c: now - 1, ...(acc ? { acc } : {}), ...(v ? { rid: v.id, auto: true, ...(v.goal ? { goal: v.goal } : {}) } : {}) }); n++;
+    const t = { id: uid(), date: r.date, amount: r.amount, note: v ? v.name : r.note, cat, c: now - 1, ...(acc ? { acc } : {}), ...(v ? { rid: v.id, auto: true, ...(v.goal ? { goal: v.goal } : {}) } : {}) }; state.tx.push(t); n++; if (r.i != null) made.set(r.i, t); if (r.of && !INCOME.includes(cat)) backs.push([r, t]);
     if (v) v.next = advance(v.next, v.freq, v.day); else if (r.own && r.cat) state.rules[norm(r.note)] = cat;
   }
+  /* Erst jetzt stehen alle Käufe fest. Die Rückgabe folgt ihrer Kategorie, außer du hast selbst gewählt. */
+  for (const [r, t] of backs) { const buy = r.of.tx ? state.tx.find(x => x.id === r.of.tx) : made.get(r.of.row); if (buy) { t.of = buy.id; if (!r.own) t.cat = buy.cat; } }
   const b = state.settings.balance, a = acc && state.assets.find(a => a.id === acc);
   if (a) { if (o.end !== null && o.to && !o.diff && a.vals.every(v => v.d <= o.to)) a.vals = [...a.vals.filter(v => v.d !== o.to), { d: o.to, v: o.end, t: now }]; }
   else if (o.end !== null && o.to && !o.diff && (!b || o.to >= b.date)) state.settings.balance = { amount: o.end, date: o.to, ts: now };
   if (state.check && o.to > state.check.done) state.check.done = o.to;
   return n;
 }
-if (typeof module !== 'undefined') { module.exports = { med, guessOf, START, tiltOf, straighten, ocrFix, toLines, moneys, dates, readStatement, readCsv, cells, num, decode, tidy, whoOf, matchRows, applyRows, importCat, at, near, full, MONRE, MON, BRANDS, SALARY }; Object.assign(globalThis, module.exports); }
+if (typeof module !== 'undefined') { module.exports = { med, guessOf, START, tiltOf, straighten, ocrFix, toLines, moneys, dates, readStatement, readCsv, cells, num, decode, tidy, whoOf, sameShop, buyOf, matchRows, applyRows, importCat, at, near, full, MONRE, MON, BRANDS, SALARY }; Object.assign(globalThis, module.exports); }

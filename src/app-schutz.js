@@ -28,7 +28,7 @@ async function lockOff() {
 }
 async function lock() {
   if (!DEK || LOCKED) return;
-  const f = $('#entry'), key = DEK, d = !TEST && f && F && ['new', 'extra'].includes(F.mode) ? JSON.stringify({ ...F, note: f.note.value, amount: parseAmount(f.amount.value), date: f.date.value, cat: f.cat?.value || '', freq: f.freq?.value || '', acc: f.acc?.value || '', taxk: f.taxk?.value, backv: f.back?.checked, bon: $('#bonD') && bonusDraft(f), q: $('#q')?.value || '' }) : null;
+  const f = $('#entry'), key = DEK, d = !TEST && f && F && ['new', 'extra'].includes(F.mode) ? JSON.stringify({ ...F, note: f.note.value, amount: parseAmount(f.amount.value), date: f.date.value, cat: f.cat?.value || '', freq: f.freq?.value || '', acc: f.acc?.value || '', taxk: f.taxk?.value, backv: f.back?.checked, refv: f.ref?.checked, ofv: f.of?.value, bon: $('#bonD') && bonusDraft(f), q: $('#q')?.value || '' }) : null;
   LOCKED = true; await WRITING; DRAFT = d && await sealText(key, d);
   DEK = null; NEXT = null; TEST = null; adopt(freshState()); undo = null; READY = null; DOCCB = null; ASK = null; PASS = null; UI = freshUI();
   for (const x of $$('dialog')) if (x.open) x.close(); D().innerHTML = ''; $('#view img').removeAttribute('src'); F = null; $('#toast').hidden = true; $('#toast').innerHTML = ''; render(); scrollTo(0, 0);
@@ -38,7 +38,7 @@ async function unlock(key) {
   if (lockMeta().fails) patchMeta({ fails: 0, until: 0 });
   DEK = key; LOCKED = false; TOUCHED = Date.now(); if (D().open) close(); S = readState(text, raw); hideStart(); if (raw && !isSealed(raw)) save();
   begin(); convert(true, key).catch(() => {});
-  if (DRAFT) { try { const o = JSON.parse(await openText(key, DRAFT)), pics = o.docs; entry(o); const f = $('#entry'); if (o.q && $('#q')) $('#q').value = o.q; F.touched = o.touched; F.docs = pics || []; if (o.taxk) f.taxk.value = o.taxk; if (f.back) f.back.checked = o.backv; taxSync(); drawDocs(); } catch {} DRAFT = null; }
+  if (DRAFT) { try { const o = JSON.parse(await openText(key, DRAFT)), pics = o.docs; entry(o); const f = $('#entry'); if (o.q && $('#q')) $('#q').value = o.q; F.touched = o.touched; F.docs = pics || []; if (o.taxk) f.taxk.value = o.taxk; if (f.back) f.back.checked = o.backv; if (o.refv && f.ref) { f.ref.checked = true; ofDraw(); if (F.touched.of && f.of) f.of.value = o.ofv; } taxSync(); drawDocs(); } catch {} DRAFT = null; }
 }
 /* Prüft den Code und merkt sich Fehlversuche, auch über einen Neustart hinweg. */
 async function tryCode(f, code) {

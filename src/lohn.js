@@ -182,6 +182,8 @@ function readCert(pages, today) {
 }
 
 /* ---- Was für eine Datei ist das? ---- */
+/* Eine zweite, in sich stimmige Abrechnung für denselben Monat, etwa für eine Sonderzahlung. Übersichten mit Jahreswerten zählen nicht. */
+const another = (a, b, page) => b.diff === 0 && b.net < b.gross && b.gross !== a.gross && b.out !== a.out && !toLines(page).slice(0, 8).some(l => /jahres(übersicht|uebersicht|werte|summen)|lohnkonto/i.test(l.t));
 /* Mehrere Monate in einer PDF-Datei werden einzeln gelesen. */
 /* want: was die App erwartet, etwa Gehalt. same: Alle Seiten sind Lesedurchgänge desselben Blatts. */
 function readPages(pages, today, { want, same } = {}) {
@@ -189,8 +191,15 @@ function readPages(pages, today, { want, same } = {}) {
   const txt = pages.flat().map(i => i.s).join(' '), bank = /kontoauszug|kontostand|buchungstag|umsatzanzeige|(alter|neuer) saldo|verbuchungsdatum|kontoübersicht/i.test(txt), pay = /lohnsteuer|steuer-?\s?brutto|gesamt-?\s?brutto|entgeltabrechnung|gehaltsabrechnung|lohnabrechnung|brutto-?bezüge|entgeltnachweis/i.test(txt) && /netto|auszahlung/i.test(txt);
   const slips = () => {
     if (same) { const s = readSlip(pages, today); return s ? [s] : []; }
-    const by = []; for (const p of pages) { const ym = slipMonth(toLines(p), today), one = pages.length > 1 ? readSlip([p], today) : null; if (one?.ym && !by.some(b => b.ym === one.ym)) by.push({ ym: one.ym, l: [p], s: one }); else if (by.length && (!ym || ym === by.at(-1).ym)) by.at(-1).l.push(p); }
-    if (by.length > 1) return by.map(b => b.s); const s = readSlip(pages, today); return s ? [s] : by.map(b => b.s);
+    const by = []; let skip = null;
+    for (const p of pages) {
+      const ym = slipMonth(toLines(p), today), one = pages.length > 1 ? readSlip([p], today) : null, had = one?.ym && by.find(b => b.ym === one.ym);
+      if (one?.ym && !had) { by.push({ ym: one.ym, l: [p], s: one }); skip = null; }
+      else if (had && another(had.s, one, p)) { had.second ??= { gross: one.gross, out: one.out }; skip = ym; }
+      else if (by.length && (!ym || ym === by.at(-1).ym) && !skip) by.at(-1).l.push(p);
+    }
+    const mark = (s, b) => b?.second ? { ...s, second: b.second } : s;
+    if (by.length > 1) return by.map(b => mark(b.s, b)); const s = readSlip(by[0]?.second ? by[0].l : pages, today); return s ? [mark(s, by[0])] : by.map(b => mark(b.s, b));
   };
   const st = () => { const o = readStatement(pages, today); return o ? [o] : []; };
   /* Wertpapierabrechnung: jede Seite mit eigenem Papier einzeln, sonst alles zusammen. */
@@ -213,7 +222,8 @@ function slipPlan(state, s, today) {
   const reg = old && !old.one ? old.out - (old.way || 0) : rec?.amount || pays[0]?.amount || 0, over = rest - reg, cut = !gl ? 0 : reg && over > 0 && over <= gl ? over : Math.round(rest * Math.min(.9, gl / s.gross)); let left = cut;
   const parts = lohn.map((x, i) => { const v = i === lohn.length - 1 ? left : Math.round(cut * x.v / gl); left -= v; return { ...x, amount: v, gross: x.v }; }).concat(way.map(x => ({ ...x, amount: x.v }))).filter(x => x.amount > 0);
   const base = s.out - sumOf(parts, x => x.amount), day = rec?.day || +pays[0]?.date.slice(8) || 0;
-  const near = pays.sort((a, b) => Math.abs(a.amount - base) - Math.abs(b.amount - base))[0], tx = near && Math.abs(near.amount - base) < .5 * base ? near : null;
+  /* Gibt es für den Monat schon ein eingelesenes Gehalt, gilt diese Buchung, auch wenn der Betrag weit abweicht. Sonst stünde es doppelt da. */
+  const own = pays.find(t => t.slip === s.ym), near = pays.sort((a, b) => Math.abs(a.amount - base) - Math.abs(b.amount - base))[0], tx = own || (near && Math.abs(near.amount - base) < .5 * base ? near : null);
   /* Ohne Buchung: der gewohnte Tag, sonst der letzte Werktag des Monats. */
   let date = tx?.date; if (!date) { date = day ? onDay(day < 15 ? shiftMonth(s.ym, 1) : s.ym, day) : onDay(s.ym, 31); if (!day) while ([0, 6].includes(toDate(date).getDay())) date = addDays(date, -1); }
   return { tx, date, base, parts, rec, later: date > today };
