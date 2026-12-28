@@ -62,10 +62,28 @@ test('Sicherung: neue Teile bleiben, Unsinn fällt weg', () => {
   const r = f({ check: { done: '2026-12-22', since: '2026-12-01' }, sets: [{ id: 'a1', name: 'Reise' }, { id: '"><b', name: 'x' }], shift: { '2026-12': { essen: 500, böse: 1 }, '<b>': {} }, closed: { '2026-11': 1, '2026': 1, '<i>': 1 } });
   a.deepEqual([r.check.done, r.sets.length, r.shift, r.closed], ['2026-12-22', 1, { '2026-12': { essen: 500 } }, { '2026-11': 1, 2026: 1 }]);
   const old = f({}); for (const k of ['check', 'sets', 'shift', 'closed']) delete old[k]; const o = C.checkBackup(old); a.deepEqual([o.check, o.sets, o.shift, o.closed], [null, [], {}, {}]);
-  a.throws(() => f({ tx: [tx('2026-01-01', -100, 'x', 'sonst', { set: '"><img>' })] })); a.equal(f({ settings: { ...s.settings, farbe: '<b>', roll: 'x' } }).settings.farbe, 'tinte');
+  a.throws(() => f({ tx: [tx('2026-01-01', -100, 'x', 'sonst', { set: '"><img>' })] })); const look = o => f({ settings: { ...s.settings, ton: undefined, ...o } }).settings; a.deepEqual([look({ ton: '<b>', roll: 'x' }).ton, look({ farbe: 'tinte' }).ton, look({ farbe: 'kiefer' }).ton, look({ ton: 'tinte' }).ton, look({ serie: '<b>' }).serie, look({ serie: 7 }).serie], ['oliv', 'oliv', 'kiefer', 'tinte', 0, 7]); a.equal('farbe' in JSON.parse(JSON.stringify(look({ farbe: '<b>' }))), false);
+});
+test('Strichliste: Tage in Folge unter dem Tagesbetrag', () => {
+  /* 3.000 € auf 30 Tage sind 100 € am Tag. Der 5. war zu teuer, danach lief es. */
+  const pay = tx('2026-06-01', 300000, 'Gehalt', 'gehalt'), day = (d, v) => tx(`2026-06-${d}`, -v, 'Rewe', 'lebensmittel'), s = o => st({ check: { done: '2026-05-31', since: '2026-05-31' }, ...o });
+  const l = [pay, day('02', 1000), day('03', 9000), day('04', 5000), day('05', 40000), day('06', 2000), day('07', 9900), day('08', 100)];
+  a.equal(E.serie(s({ tx: l }), '2026-06-09').n, 3); a.equal(E.serie(s({ tx: l.slice(0, 4) }), '2026-06-05').n, 4);
+  /* Ein Tag ohne Eintrag zählt erst, wenn der Kurz-Check ihn bestätigt hat. */
+  const gap = l.filter(t => t.date !== '2026-06-07'); a.equal(E.serie(s({ tx: gap }), '2026-06-09').n, 1); a.equal(E.serie(s({ tx: gap, check: { done: '2026-06-08', since: '2026-05-31' } }), '2026-06-09').n, 3);
+  /* Heute zählt noch nicht mit, die App sagt nur, ob es gut aussieht. */
+  a.deepEqual([E.serie(s({ tx: [...l, day('09', 100)] }), '2026-06-09').heute, E.serie(s({ tx: [...l, day('09', 90000)] }), '2026-06-09').heute], [true, false]);
+  a.equal(E.serie(st({}), '2026-06-09').n, 0); a.equal(E.serie(s({ tx: [day('08', 100)] }), '2026-06-09').n, 0);
 });
 test('Mehrere Zeilen: Uhrzeit, Doppelte, fehlender Betrag, Einnahme', () => {
   const s = st({ tx: [tx('2026-12-22', -1250, 'Rewe', 'lebensmittel')] }), l = E.parseLines('12,50 Rewe gestern\n4,20 € Bäcker 21.12.26, 14:05\n\nohne Betrag\n+50 Oma\n7 Kaffee\n7 Kaffee\n1.234,56 € MediaMarkt 20.12.2026 um 9:30 Uhr', '2026-12-23', s);
   a.deepEqual(l.map(x => [x.date, x.amount, x.note, x.dup]), [['2026-12-22', -1250, 'Rewe', true], ['2026-12-21', -420, 'Bäcker', false], ['2026-12-23', null, 'ohne Betrag', false], ['2026-12-23', 5000, 'Oma', false], ['2026-12-23', -700, 'Kaffee', false], ['2026-12-23', -700, 'Kaffee', true], ['2026-12-20', -123456, 'MediaMarkt', false]]);
   a.deepEqual([l[1].cat, l[3].cat], ['lebensmittel', 'einnahme']);
+});
+
+test('Auf ganze Euro gerundete Posten ergeben genau die gerundete Summe', () => {
+  for (const l of [[149, 149, 149], [12345, -6789, 333, 950], [50, 50, 50, 50], [-3849, 10049, 1050], [100000]]) {
+    const r = ganz(l), s = l.reduce((x, y) => x + y, 0); a.ok(r.every((v, i) => v % 100 === 0 && Math.abs(v - l[i]) <= 100), String(r)); a.equal(r.reduce((x, y) => x + y, 0), Math.round(s / 100) * 100);
+  }
+  a.deepEqual(ganz([]), []);
 });

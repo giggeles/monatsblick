@@ -48,9 +48,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const norm = s => (s || '').toLowerCase().replace(/[^a-zäöüß0-9&.+ -]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /* Farbschemata, die Werte stehen in app.css. */
-const LOOKS = ['tinte', 'graphit', 'kiefer'];
+const LOOKS = ['oliv', 'tinte', 'graphit', 'kiefer'];
 function freshState() {
-  return { v: 1, settings: { onboarded: false, demo: false, startDay: 1, payday: null, balance: null, lastBackup: null, changes: 0, farbe: 'tinte', roll: null, reserve: 0, cards: null, imp: null },
+  return { v: 1, settings: { onboarded: false, demo: false, startDay: 1, payday: null, balance: null, lastBackup: null, changes: 0, ton: 'oliv', serie: 0, roll: null, reserve: 0, cards: null, imp: null },
     tx: [], rec: [], cats: [], budgets: {}, goals: [], rules: {}, dismissed: {}, backs: {}, check: null, sets: [], shift: {}, closed: {}, pays: {}, assets: [], trades: [], fsa: [], moves: [], me: null, tax: { way: null, trips: [], extra: [], years: {}, rules: {} } };
 }
 
@@ -322,8 +322,8 @@ function checkBackup(o) {
   for (const r of o.rec) if (!safeId(r.id) || !validIso(r.next) || !amt(r.amount) || !cat(r.cat) || !Object.hasOwn(FREQ, r.freq) || !str(r.name) || !(r.day >= 1 && r.day <= 31) || (r.end && !validIso(r.end)) || (r.until && !validIso(r.until)) || (r.acc != null && !safeId(r.acc)) || (r.wd != null && !['vor', 'nach'].includes(r.wd)) || (r.no != null && !str(r.no)) || (r.once != null && (!validIso(r.once.d) || !amt(r.once.a)))) fail();
   for (const g of o.goals) if (!safeId(g.id) || !str(g.name) || !amt(g.target) || !amt(g.start) || (g.acc != null && !safeId(g.acc))) fail();
   for (const [c, b] of Object.entries(o.budgets || {})) if (!cat(c) || !amt(b)) fail();
-  const f = freshState(), d = +o.settings.startDay, assets = checkAssets(o.assets, fail);
-  return { ...f, ...o, settings: { ...f.settings, ...o.settings, payday: typeof o.settings.payday === 'boolean' ? o.settings.payday : null, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1, farbe: LOOKS.includes(o.settings.farbe) ? o.settings.farbe : 'tinte', reserve: amt(o.settings.reserve) && o.settings.reserve > 0 ? o.settings.reserve : 0, cards: Array.isArray(o.settings.cards) ? o.settings.cards.filter(str) : null, imp: validIso(o.settings.imp) ? o.settings.imp : null, roll: /^\d{4}-\d\d$/.test(o.settings.roll) ? o.settings.roll : null }, cats: own, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, backs: Object.fromEntries(Object.entries(o.backs || {}).filter(([, v]) => typeof v === 'boolean')), ...checkInsight(o), moves: checkMoves(o.moves, fail), me: o.me && str(o.me.name) && str(o.me.addr) ? { name: o.me.name, addr: o.me.addr } : null, pays: checkPays(o.pays), assets, trades: checkTrades(o.trades, fail, assets), fsa: checkFsa(o.fsa), tax: checkTax(o.tax, fail) };
+  const { farbe, ...set } = o.settings, f = freshState(), d = +set.startDay, assets = checkAssets(o.assets, fail);
+  return { ...f, ...o, settings: { ...f.settings, ...set, payday: typeof o.settings.payday === 'boolean' ? o.settings.payday : null, startDay: d >= 1 && d <= 28 ? Math.floor(d) : 1, ton: LOOKS.includes(set.ton) ? set.ton : ['graphit', 'kiefer'].includes(farbe) ? farbe : 'oliv', serie: o.settings.serie >= 0 && o.settings.serie < 1e4 ? Math.floor(o.settings.serie) : 0, reserve: amt(o.settings.reserve) && o.settings.reserve > 0 ? o.settings.reserve : 0, cards: Array.isArray(o.settings.cards) ? o.settings.cards.filter(str) : null, imp: validIso(o.settings.imp) ? o.settings.imp : null, roll: /^\d{4}-\d\d$/.test(o.settings.roll) ? o.settings.roll : null }, cats: own, budgets: o.budgets || {}, rules: o.rules || {}, dismissed: o.dismissed || {}, backs: Object.fromEntries(Object.entries(o.backs || {}).filter(([, v]) => typeof v === 'boolean')), ...checkInsight(o), moves: checkMoves(o.moves, fail), me: o.me && str(o.me.name) && str(o.me.addr) ? { name: o.me.name, addr: o.me.addr } : null, pays: checkPays(o.pays), assets, trades: checkTrades(o.trades, fail, assets), fsa: checkFsa(o.fsa), tax: checkTax(o.tax, fail) };
 }
 
 /* ---- Beispieldaten (erfunden), immer passend zum heutigen Datum ---- */

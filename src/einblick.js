@@ -51,6 +51,23 @@ function openDays(state, today) {
   for (let d = addDays(state.check.done, 1); d < today; d = addDays(d, 1)) if (d >= first && !has.has(d)) out.push(d);
   return out;
 }
+/* Strichliste: So viele Tage in Folge, bis gestern, blieb die Ausgabe unter dem Tagesbetrag vom Morgen. Ein Tag zählt nur, wenn er festgehalten ist: mit einer eigenen Buchung oder über den Kurz-Check. */
+function serie(state, today) {
+  if (!state.check) return { n: 0, heute: false };
+  const own = new Set(), sum = {}, pot = {}; for (const t of state.tx) { if (!t.auto) own.add(t.date); if (isFree(t)) sum[t.date] = (sum[t.date] || 0) - t.amount; }
+  const ok = d => {
+    const ym = periodOf(d, startOf(state)), p = pot[ym] ||= (s => ({ from: s.from, to: s.to, v: s.free + s.spent }))(summary(state, ym, today)); if (p.v <= 0) return false;
+    let gone = 0; for (let x = p.from; x < d; x = addDays(x, 1)) gone += sum[x] || 0; return (sum[d] || 0) <= Math.max(0, (p.v - gone) / (daysBetween(d, p.to) + 1));
+  };
+  let n = 0, d = addDays(today, -1); while (n < 400 && (own.has(d) || (d >= state.check.since && d <= state.check.done)) && ok(d)) { n++; d = addDays(d, -1); }
+  return { n, heute: ok(today) };
+}
+/* Auf ganze Euro gerundet geht eine Rechnung oft um einen Euro nicht auf. Der Rest geht dorthin, wo am meisten gerundet wurde.
+   l: Beträge in Cent mit Vorzeichen, Ergebnis: volle Euro in Cent, deren Summe die gerundete Summe ist. */
+function ganz(l) {
+  const r = l.map(v => Math.round(v / 100)), sum = a => a.reduce((x, y) => x + y, 0), e = Math.round(sum(l) / 100) - sum(r), d = Math.sign(e), o = l.map((v, i) => [d * (v / 100 - r[i]), i]).sort((a, b) => b[0] - a[0]);
+  for (let i = 0; i < Math.abs(e); i++) r[o[i % o.length][1]] += d; return r.map(v => v * 100);
+}
 /* Was sich oft wiederholt, mit dem mittleren Betrag. Gleicher Wochentag zählt mehr, heute schon Eingetragenes fällt weg. */
 function usual(state, today, n = 4) {
   const o = {}, wd = d => toDate(d).getDay();
@@ -146,4 +163,4 @@ function checkInsight(o) {
   for (const [ym, l] of Object.entries(o.shift || {})) if (YM.test(ym) && l) { const x = Object.entries(l).filter(([k, v]) => Object.hasOwn(CATS, k) && okAmt(v)); if (x.length) shift[ym] = Object.fromEntries(x); }
   return { check: c && validIso(c.done) && validIso(c.since) ? { done: c.done, since: c.since } : null, sets, shift, closed: Object.fromEntries(Object.keys(o.closed || {}).filter(k => /^\d{4}(-\d\d)?$/.test(k)).map(k => [k, 1])) };
 }
-if (typeof module !== 'undefined') { module.exports = { sumBy, isIn, isSave, isFree, paceOf, daysOf, monthCurve, flow, shops, openDays, usual, parseLines, carryOf, budgetsOf, reservedOf, priceChanges, setFor, setInfo, report, dueReport, yearReport, future, runway, checkInsight }; Object.assign(globalThis, module.exports); }
+if (typeof module !== 'undefined') { module.exports = { ganz, serie, sumBy, isIn, isSave, isFree, paceOf, daysOf, monthCurve, flow, shops, openDays, usual, parseLines, carryOf, budgetsOf, reservedOf, priceChanges, setFor, setInfo, report, dueReport, yearReport, future, runway, checkInsight }; Object.assign(globalThis, module.exports); }

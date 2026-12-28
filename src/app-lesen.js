@@ -4,7 +4,6 @@ const SLIPDOC = 'Gehaltsabrechnungen', nTx = n => n === 1 ? '1 Buchung' : `${n} 
 /* want: was erwartet wird. „lohn“, wenn der Knopf ausdrücklich eine Gehaltsabrechnung verlangt. */
 let WANT = null;
 const pickScan = want => { WANT = want || null; if (S.settings.demo && !PREVIEW) return toast('Das sind Beispieldaten. Tippe oben auf „Selbst starten“, dann kannst du einlesen.'); hold(); $('#scan').click(); };
-const scanLink = t => `<button type="button" class="link" data-a="scan">${ic('cam')}<span>${t}</span></button>`;
 const dSpan = (a, b) => a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}. bis ${dLong(b)}` : `${a.slice(0, 4) === b.slice(0, 4) ? df({ day: 'numeric', month: 'long' })(a) : dLong(a)} bis ${dLong(b)}`;
 
 /* ---- Lesen ---- */
@@ -49,7 +48,7 @@ function stmtSheet(o) {
   const asks = Object.values(ask).sort((a, b) => sum(b) - sum(a)), rest = neu.filter(r => r.cat), da = rows.filter(r => r.st === 'da');
   const proof = o.diff === 0 ? checkLine(true, `Geprüft: Alle Buchungen zusammen ergeben genau den Kontostand von ${eur(o.end)}.`) : o.diff ? checkLine(false, `Bis zum Kontostand auf dem Auszug fehlen ${eur(Math.abs(o.diff))}. Wahrscheinlich ist eine Buchung nicht richtig gelesen. Vergleiche kurz, dein Kontostand in der App bleibt unverändert.`) : checkLine(null, `Eingänge ${eur(sum(inn))}, Ausgänge ${eur(sum(out))}. ${o.ocr || !o.skipped && o.start === null && o.end === null ? 'Ein Kontostand zum Gegenprüfen steht nicht dabei.' : ''}`);
   sheet('Kontoauszug', `<form id="stmtF" class="f">${headOf()}<p><b>${dSpan(o.from, o.to)}</b><br><span class="sub">${nTx(rows.length)}, ${neu.length} neu${da.length ? `, ${da.length === 1 ? 'eine steht' : `${da.length} stehen`} schon drin` : ''}</span></p>${accountsOf(S).length ? `<label><span>Auszug von</span><select id="stmtAcc">${accOpts(acc)}</select></label>` : ''}${proof}
-  ${asks.length ? `<section><h2>Kurz zuordnen</h2><p class="sub">Die App merkt sich deine Wahl. Was offen bleibt, landet unter Sonstiges.</p><ul class="list">${asks.map(l => `<li class="imp ask" data-r="${l[0].i}"><input type="checkbox" class="on" data-i="${l[0].i}" data-g="1" checked aria-label="${esc(l[0].note)} übernehmen"><div class="m">${name(l[0])}<small>${l.length === 1 ? dShort(l[0].date) : `${l.length} Buchungen`}</small><select data-i="${l[0].i}" aria-label="Kategorie">${opt(l[0], true)}</select></div>${signed(l.reduce((a, r) => a + r.amount, 0))}</li>`).join('')}</ul></section>` : ''}
+  ${asks.length ? `<section><h2>Kurz zuordnen</h2><p class="sub">Die App merkt sich deine Wahl. Was offen bleibt, landet unter Sonstiges.</p><ul class="list">${asks.map(l => `<li class="imp grp" data-r="${l[0].i}"><input type="checkbox" class="on" data-i="${l[0].i}" data-g="1" checked aria-label="${esc(l[0].note)} übernehmen"><div class="m">${name(l[0])}<small>${l.length === 1 ? dShort(l[0].date) : `${l.length} Buchungen`}</small><select data-i="${l[0].i}" aria-label="Kategorie">${opt(l[0], true)}</select></div>${signed(l.reduce((a, r) => a + r.amount, 0))}</li>`).join('')}</ul></section>` : ''}
   ${rest.length ? `<section><h2>${asks.length ? 'Schon zugeordnet' : 'Neu'}</h2><ul class="list">${rest.map(li).join('')}</ul></section>` : ''}
   ${da.length ? `<details ${neu.length ? '' : 'open'}><summary>Steht schon drin (${da.length})</summary><p class="sub">Diese Beträge gibt es in der App schon. Setz einen Haken, wenn es doch eine weitere Buchung ist.</p><ul class="list">${da.map(li).join('')}</ul></details>` : ''}
   ${o.skipped ? `<p class="sub">${o.skipped === 1 ? 'Eine Zeile' : `${o.skipped} Zeilen`} ausgelassen, weil sie noch nicht gebucht oder nicht in Euro sind.</p>` : ''}${guess ? `<label class="chk gap"><input type="checkbox" name="drop" checked><span class="t">„${START}“ mit ${eur(Math.abs(guess.amount))} entfernen. Das war nur eine Schätzung, jetzt sind die echten Buchungen da.</span></label>` : ''}${ERR}<button class="btn" id="stmtGo"></button></form>`);
@@ -59,19 +58,19 @@ const groupOf = r => SC.rows.filter(x => x.st !== 'da' && !x.cat0 && norm(x.note
 function stmtCount() { const n = SC.rows.filter(r => r.on).length, o = SC.cur.o, b = $('#stmtGo'); b.textContent = n ? `${nTx(n)} übernehmen` : o.end !== null && !o.diff && o.to >= (SC.acc ? S.assets.find(a => a.id === SC.acc).vals.reduce((m, v) => v.d > m ? v.d : m, '') : S.settings.balance?.date || '') ? 'Nur Kontostand übernehmen' : 'Fertig'; }
 function stmtInput(t) {
   if (t.id === 'stmtAcc') { SC.acc = t.value || null; return real(() => stmtSheet(SC.cur.o)); }
-  const r = SC.rows[+t.dataset.i]; if (!r) return; const li = t.closest('.imp'), l = li.classList.contains('ask') ? groupOf(r) : [r];
+  const r = SC.rows[+t.dataset.i]; if (!r) return; const li = t.closest('.imp'), l = li.classList.contains('grp') ? groupOf(r) : [r];
   if (t.classList.contains('on')) l.forEach(x => { x.on = t.checked; });
   else if (t.classList.contains('nm')) l.forEach(x => { x.note0 ??= x.note; x.note = t.value.trim() || x.note0; x.own = true; });
   else if (t.tagName === 'SELECT') {
     l.forEach(x => { x.cat = t.value || null; x.own = !!t.value; });
     /* Gleicher Name, gleiche Kategorie. */
-    if (!li.classList.contains('ask')) for (const x of SC.rows) if (x !== r && x.st === 'neu' && norm(x.note) === norm(r.note) && x.amount > 0 === r.amount > 0) { x.cat = r.cat; x.own = true; const s = $(`.imp[data-r="${x.i}"] select`, D()); if (s) s.value = r.cat; }
+    if (!li.classList.contains('grp')) for (const x of SC.rows) if (x !== r && x.st === 'neu' && norm(x.note) === norm(r.note) && x.amount > 0 === r.amount > 0) { x.cat = r.cat; x.own = true; const s = $(`.imp[data-r="${x.i}"] select`, D()); if (s) s.value = r.cat; }
   }
   stmtCount();
 }
 function stmtSave() {
   const { o } = SC.cur, rows = SC.rows, ym = periodOf(o.to, startOf(S)), n = rows.filter(r => r.on).length, acc = SC.acc || null, drop = $('#stmtF').drop?.checked ? guessOf(S, o)?.id : null;
-  change(n ? `${nTx(n)} übernommen` : 'Gespeichert', () => { applyRows(S, o, rows, Date.now(), drop, acc); S.settings.imp = today(); }); UI.tab = 'list'; UI.ym = ym === cur() ? null : ym; UI.cat = UI.kind = UI.q = ''; delete UI.acc; render(); scrollTo(0, 0); scanNext();
+  change(n ? `${nTx(n)} übernommen` : 'Gespeichert', () => { applyRows(S, o, rows, Date.now(), drop, acc); S.settings.imp = today(); }); goTo('list', { ym: ym === cur() ? null : ym }); scanNext();
 }
 
 /* ---- Gehaltsabrechnung ---- */

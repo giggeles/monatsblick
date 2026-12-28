@@ -2,23 +2,47 @@
    Ein Blatt ist { name, head: [Titel], rows: [[Wert]], w: [Breite] }. Werte: Text, Zahl, { e: Cent }, { d: 'JJJJ-MM-TT' }, { p: Anteil }. */
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'), require('./steuer.js'), require('./sonder.js'), require('./vermoegen.js'), require('./depot.js'));
 const xEsc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+/* Ein XML-Element. Eigenschaften werden geschützt, Inhalte sind schon fertiges XML. */
+const xEl = (name, props = {}, ...inner) => { const start = name + Object.entries(props).map(([k, v]) => ` ${k}="${xEsc(v)}"`).join(''), body = inner.flat().join(''); return body ? `<${start}>${body}</${name}>` : `<${start}/>`; };
 const colName = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26);
-/* Excel zählt Tage seit dem 30.12.1899. */
-const xDay = d => daysBetween('1899-12-30', d);
+/* Aussehen der Zellen, die Nummer ist die Stelle in dieser Liste: normal, Überschrift, Euro, Datum, Anteil. */
+const XLOOK = [{}, { bold: 1 }, { fmt: '#,##0.00\\ "€"' }, { fmt: 'dd\\.mm\\.yyyy' }, { fmt: '0.00%' }], [, XHEAD, XEURO, XDAY, XSHARE] = XLOOK.keys();
+const textCell = (ref, text, s) => xEl('c', { r: ref, ...(s ? { s } : {}), t: 'inlineStr' }, xEl('is', {}, xEl('t', { 'xml:space': 'preserve' }, xEsc(text)))), numCell = (ref, n, s) => xEl('c', { r: ref, ...(s ? { s } : {}) }, xEl('v', {}, String(n)));
 function xCell(v, ref) {
-  if (v == null || v === '') return ''; if (typeof v === 'number') return `<c r="${ref}"><v>${v}</v></c>`;
-  if (typeof v === 'object') return 'e' in v ? v.e == null ? '' : `<c r="${ref}" s="2"><v>${v.e / 100}</v></c>` : 'd' in v ? v.d ? `<c r="${ref}" s="3"><v>${xDay(v.d)}</v></c>` : '' : `<c r="${ref}" s="4"><v>${v.p}</v></c>`;
-  return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xEsc(v)}</t></is></c>`;
+  if (v == null || v === '') return ''; if (typeof v === 'number') return numCell(ref, v); if (typeof v !== 'object') return textCell(ref, v);
+  if ('e' in v) return v.e == null ? '' : numCell(ref, v.e / 100, XEURO);
+  /* Excel zählt Tage seit dem 30.12.1899. */
+  if ('d' in v) return v.d ? numCell(ref, daysBetween('1899-12-30', v.d), XDAY) : '';
+  return numCell(ref, v.p, XSHARE);
+}
+const XTYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.', XNS = 'http://schemas.openxmlformats.org/', XMAIN = XNS + 'spreadsheetml/2006/main', XLINKS = XNS + 'officeDocument/2006/relationships';
+function sheetXml({ head, rows, w = [] }) {
+  const line = (n, cells) => xEl('row', { r: n }, cells), last = `${colName(head.length - 1)}${rows.length + 1}`;
+  return xEl('worksheet', { xmlns: XMAIN },
+    /* Die Überschriften bleiben beim Scrollen stehen. */
+    xEl('sheetViews', {}, xEl('sheetView', { workbookViewId: 0 }, xEl('pane', { ySplit: 1, topLeftCell: 'A2', activePane: 'bottomLeft', state: 'frozen' }))),
+    xEl('cols', {}, head.map((_, i) => xEl('col', { min: i + 1, max: i + 1, width: w[i] || 14, customWidth: 1 }))),
+    xEl('sheetData', {}, line(1, head.map((t, i) => textCell(colName(i) + 1, t, XHEAD))), rows.map((r, n) => line(n + 2, r.map((v, i) => xCell(v, colName(i) + (n + 2)))))),
+    rows.length ? xEl('autoFilter', { ref: `A1:${last}` }) : '');
+}
+function stylesXml() {
+  const own = XLOOK.filter(l => l.fmt), id = l => l.fmt ? 164 + own.indexOf(l) : 0, font = bold => xEl('font', {}, bold ? xEl('b') : '', xEl('sz', { val: 11 }), xEl('name', { val: 'Calibri' })), list = (name, items) => xEl(name, { count: items.length }, items), plain = { numFmtId: 0, fontId: 0, fillId: 0, borderId: 0 };
+  return xEl('styleSheet', { xmlns: XMAIN }, list('numFmts', own.map(l => xEl('numFmt', { numFmtId: id(l), formatCode: l.fmt }))), list('fonts', [font(), font(1)]),
+    /* Zwei Füllungen und ein leerer Rahmen sind Pflicht, sonst meldet Excel einen Fehler. */
+    list('fills', ['none', 'gray125'].map(t => xEl('fill', {}, xEl('patternFill', { patternType: t })))), list('borders', [xEl('border', {}, ['left', 'right', 'top', 'bottom', 'diagonal'].map(x => xEl(x)))]), list('cellStyleXfs', [xEl('xf', plain)]),
+    list('cellXfs', XLOOK.map(l => xEl('xf', { ...plain, numFmtId: id(l), fontId: l.bold ? 1 : 0, xfId: 0, ...(l.fmt ? { applyNumberFormat: 1 } : {}), ...(l.bold ? { applyFont: 1 } : {}) }))), list('cellStyles', [xEl('cellStyle', { name: 'Normal', xfId: 0, builtinId: 0 })]));
 }
 function xlsxFiles(sheets) {
-  const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', M = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = 'http://schemas.openxmlformats.org/package/2006/relationships', C = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
-  const one = s => `${H}<worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${s.head.map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${s.w?.[i] || 14}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${s.head.map((t, i) => `<c r="${colName(i)}1" s="1" t="inlineStr"><is><t>${xEsc(t)}</t></is></c>`).join('')}</row>${s.rows.map((r, n) => `<row r="${n + 2}">${r.map((v, i) => xCell(v, colName(i) + (n + 2))).join('')}</row>`).join('')}</sheetData>${s.rows.length ? `<autoFilter ref="A1:${colName(s.head.length - 1)}${s.rows.length + 1}"/>` : ''}</worksheet>`;
-  return [['[Content_Types].xml', `${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${C}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${C}.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${C}.worksheet+xml"/>`).join('')}</Types>`],
-    ['_rels/.rels', `${H}<Relationships xmlns="${P}"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ['xl/workbook.xml', `${H}<workbook xmlns="${M}" xmlns:r="${R}"><sheets>${sheets.map((s, i) => `<sheet name="${xEsc(s.name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
-    ['xl/_rels/workbook.xml.rels', `${H}<Relationships xmlns="${P}">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
-    ['xl/styles.xml', `${H}<styleSheet xmlns="${M}"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="dd\\.mm\\.yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
-    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, one(s)])];
+  const parts = sheets.map((s, i) => ({ id: `blatt${i + 1}`, file: `worksheets/sheet${i + 1}.xml`, kind: 'worksheet', xml: sheetXml(s), title: s.name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) })), all = [...parts, { id: 'aussehen', file: 'styles.xml', kind: 'styles', xml: stylesXml() }];
+  const links = l => xEl('Relationships', { xmlns: XNS + 'package/2006/relationships' }, l.map(x => xEl('Relationship', { Id: x.id, Type: `${XLINKS}/${x.kind}`, Target: x.file })));
+  const files = {
+    '[Content_Types].xml': xEl('Types', { xmlns: XNS + 'package/2006/content-types' }, xEl('Default', { Extension: 'rels', ContentType: 'application/vnd.openxmlformats-package.relationships+xml' }), xEl('Default', { Extension: 'xml', ContentType: 'application/xml' }), xEl('Override', { PartName: '/xl/workbook.xml', ContentType: XTYPE + 'sheet.main+xml' }), all.map(x => xEl('Override', { PartName: '/xl/' + x.file, ContentType: `${XTYPE}${x.kind}+xml` }))),
+    '_rels/.rels': links([{ id: 'mappe', kind: 'officeDocument', file: 'xl/workbook.xml' }]),
+    'xl/workbook.xml': xEl('workbook', { xmlns: XMAIN, 'xmlns:r': XLINKS }, xEl('sheets', {}, parts.map((x, i) => xEl('sheet', { name: x.title, sheetId: i + 1, 'r:id': x.id })))),
+    'xl/_rels/workbook.xml.rels': links(all)
+  };
+  for (const x of all) files['xl/' + x.file] = x.xml;
+  return Object.entries(files).map(([name, xml]) => [name, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + xml]);
 }
 /* Was in die Datei kommt. Leere Bereiche bekommen kein Blatt. */
 function bookOf(state, today) {

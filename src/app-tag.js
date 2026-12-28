@@ -3,20 +3,20 @@ const monthTo = d => df({ day: 'numeric', month: 'long' })(d);
 
 /* ---- Schnell eintragen ---- */
 /* Mit Preis: Ein Tipp trägt ein. Ohne Preis schwankt der Betrag, dann fragt das Blatt danach. */
-const habChip = (x, a = x.amount) => `<button type="button" data-a="hab" data-v="${esc(x.key)}">${esc(x.name)}${a ? `<small>${eur(a)}</small>` : ''}</button>`;
+const habChip = (x, a = x.amount) => `<button type="button" data-a="hab" data-v="${esc(x.key)}">${esc(x.name)}${a ? `<small>${zahl(a)}</small>` : ''}${hx()}</button>`;
 function quickRow(s) { const l = s.current ? habits(S, today()) : []; return l.length ? `<section class="quick"><p class="sub" id="quickL">Schnell eintragen</p><div class="chips" role="group" aria-labelledby="quickL">${l.map(x => habChip(x)).join('')}</div></section>` : ''; }
 /* extra: das Projekt, in dessen Zeitraum der Tag fällt */
 function putTx(l) { const c = Date.now(); l.forEach((x, i) => { const p = setFor(S, x.date); S.tx.push({ id: uid(), date: x.date, amount: x.amount, note: x.note, cat: x.cat, c: c + i, ...(x.acc ? { acc: x.acc } : {}), ...(p ? { set: p.id } : {}) }); }); return l.length === 1 ? S.tx.at(-1).id : ''; }
 function putHabit(x, a) {
   const T = today(), f = D().open && $('#entry'), date = F?.touched?.date && validIso($('#entry').date.value) ? $('#entry').date.value : T, back0 = UI.ck; let id;
-  change('Gespeichert', () => { id = putTx([{ date, amount: -a, note: x.name, cat: x.cat, acc: x.acc }]); }); MO.aim = MO.goal = id; sayFrom(f ? f.amount : MO.src, -a); close();
+  change('Gespeichert', () => { id = putTx([{ date, amount: -a, note: x.name, cat: x.cat, acc: x.acc }]); }); MO.aim = MO.goal = id; sayFrom(f ? $('.be>span', f) || f.amount : MO.src, -a); close(); haken();
   toast(`${x.name}, ${eur(a)}${date === T ? '' : `, ${dShort(date)}`}`, true, `<button data-a="edit-tx" data-v="${id}">Ändern</button>`); backToCheck(back0);
 }
 function habit(key) {
   const f = D().open && $('#entry'), typed = f && !F.obj ? parseAmount(f.amount.value) : null, x = habits(S, today(), 99, typed || 1).find(x => x.key === key); if (!x) return;
   if (typed || x.amount) return putHabit(x, typed || x.amount);
-  if (!f) entry({ note: x.name, cat: x.cat, touched: { cat: 1 } }); else { f.note.value = x.name; F.touched.cat = 1; setInc(false, x.cat); setCatLab('Kategorie'); accSync(f); taxSync(); suggest(x.name); }
-  $('#entry').amount.focus();
+  if (!f) entry({ note: x.name, cat: x.cat, touched: { cat: 1 } }); else { f.note.value = x.name; F.touched.cat = 1; setInc(false, x.cat); setCatLab('Kategorie'); accSync(f); taxSync(); suggest(x.name); effect(); }
+  if (!TOUCH) $('#entry').amount.focus();
 }
 /* Vorschläge im Blatt: ohne Text deine Gewohnheiten, mit Text alles, was so anfängt. */
 function suggest(q) {
@@ -29,7 +29,7 @@ function suggest(q) {
 
 /* ---- Was der Betrag mit dem Monat macht, schon beim Tippen ---- */
 function effect() {
-  const box = $('#eff'); if (!box) return; const f = $('#entry'), T = today(), a = F.multi ? sumBy(F.multi, x => x.amount < 0 ? -x.amount : 0) : parseAmount(f.amount.value), d = f.date.value, s = summary(S, cur(), T), old = F.mode === 'tx' && F.obj.amount < 0 && F.obj.date >= s.from && F.obj.date <= s.to ? -F.obj.amount : 0;
+  const box = $('#eff'); if (!box) return; const f = $('#entry'); if (F.quick) return drawNew(f); const T = today(), a = F.multi ? sumBy(F.multi, x => x.amount < 0 ? -x.amount : 0) : parseAmount(f.amount.value), d = f.date.value, s = summary(S, cur(), T), old = F.mode === 'tx' && F.obj.amount < 0 && F.obj.date >= s.from && F.obj.date <= s.to ? -F.obj.amount : 0;
   let h = ''; const on = a && !(old && a === old && f.cat.value === F.obj.cat && d === F.obj.date) && !F.inc && s.current && d >= s.from && d <= s.to && !f.freq?.value && !f.ref?.checked && f.cat?.value !== 'sparen';
   if (on) {
     const left = s.free + old - a, b = !F.multi && budgetsOf(S, cur(), T).find(b => b.c === f.cat.value), bl = b && b.left + (F.obj?.cat === b.c ? old : 0) - a;
@@ -68,7 +68,7 @@ function saidList(l) {
 }
 function drawMulti() {
   const f = $('#entry'), l = F.multi; f.classList.toggle('multi', !!l); $('#multiL').innerHTML = l ? `<ul class="list">${l.map(x => `<li><div class="row">${tile(x.cat)}<span class="m"><b>${esc(x.note || CATS[x.cat])}</b><small>${esc(CATS[x.cat])}, ${x.date === today() ? 'heute' : dShort(x.date)}</small></span>${signed(x.amount)}</div></li>`).join('')}</ul>` : '';
-  $('.btn:not([type])', f).textContent = l ? `${l.length} Buchungen speichern` : 'Speichern';
+  $('.sichern span', f).textContent = l ? `${l.length} Buchungen speichern` : 'Speichern';
 }
 
 const A_TAG = {

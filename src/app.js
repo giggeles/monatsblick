@@ -7,6 +7,9 @@ const nf = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }
 let HIDE = false; const MASK = '•••\u00a0€';
 const eur = c => HIDE ? MASK : nf.format((c || 0) / 100).replace('-', '−'), eur0 = c => HIDE ? MASK : nf0.format(Math.round((c || 0) / 100) || 0).replace('-', '−');
 const plain = c => (Math.abs(c) / 100).toFixed(2).replace('.', ','), shy = c => HIDE ? '•••' : plain(c).replace(/,00$/, '');
+/* In einer Rechnung steht der Betrag ohne Eurozeichen, wie auf dem Papier. */
+const nd = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nd0 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+const zahl = c => HIDE ? '•••' : nd.format((c || 0) / 100).replace('-', '−'), zahl0 = c => HIDE ? '•••' : nd0.format(Math.round((c || 0) / 100) || 0).replace('-', '−');
 const df = o => d => toDate(d).toLocaleDateString('de-DE', o);
 const dShort = d => df({ day: 'numeric', month: 'short' })(d).replace(' ', '\u00a0'), dLong = df({ day: 'numeric', month: 'long', year: 'numeric' }), dDay = df({ weekday: 'long', day: 'numeric', month: 'long' });
 const mName = ym => { const s = df({ month: 'long' })(ym + '-15'); return ym.slice(0, 4) === today().slice(0, 4) ? s : `${s} ${ym.slice(0, 4)}`; };
@@ -20,7 +23,7 @@ const P = {
   work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M17 14c2 .5 4 2.500 4 6',
   move: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2', home: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', rec: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5', stat: 'M5 20V11M12 20V4M19 20v-6', plus: 'M12 5v14M5 12h14',
   eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', eyeoff: 'M4 9.500c2 3 4.700 4.500 8 4.500s6-1.500 8-4.500M12 14v3.500M7 13l-1.500 3M17 13l1.500 3',
-  gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6L6 18',
+  gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', dn: 'M5.500 9l6.500 6.500L18.500 9', weg: 'M9 5h12v14H9l-6-7zM12.500 9.500l5 5M17.500 9.500l-5 5', x: 'M6 6l12 12M18 6L6 18',
   up: 'M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M14 3v5h5M12 18v-6M9.500 14.500L12 12l2.500 2.500', down: 'M12 3v11M8 10l4 4 4-4M4 16v4h16v-4', upp: 'M12 19V5M6 11l6-6 6 6', trend: 'M4 17l5-5 4 3 7-8M15.500 7H20v4.500', flow: 'M4 6c8 0 8 4 16 4M4 12h16M4 18c8 0 8-4 16-4', split: 'M12 4v6M12 10l-6 6v4M12 10l6 6v4', lent: 'M9 14l-4-4 4-4M5 10h9a5 5 0 0 1 0 10h-3',
   calc: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01', pie: 'M11 5a8 8 0 1 0 8 8h-8zM15 3.500a7 7 0 0 1 5.500 5.500H15z', help: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17M9.500 9.700a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .9-1 1.700M12 16.700h.01', bell: 'M6 17v-6a6 6 0 0 1 12 0v6l1.500 1h-15zM10 21h4', flag: 'M6 21V4h12l-3 4 3 4H6', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1 1M17.400 17.400l1 1M18.400 5.600l-1 1M6.600 17.400l-1 1',
   gift: 'M4 9h16v4H4zM6 13v7h12v-7M12 9v11M12 9c-2-4-6-3-5 0M12 9c2-4 6-3 5 0', paw: 'M12 12c-3 0-5 3-5 5.500S9 20 12 20s5 0 5-2.500-2-5.500-5-5.500M6.500 11h.01M10 7h.01M14 7h.01M17.500 11h.01', sport: 'M3 10v4M6 8v8M6 12h12M18 8v8M21 10v4', music: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0M19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0'
@@ -30,8 +33,8 @@ const icon = k => P[k] ? k : S?.cats?.find(c => c.id === k)?.icon || 'sonst';
 const tile = (k, f) => `<span class="tile${f === 'rot' ? ' warn' : f === 'gut' ? ' good' : ''}">${ic(k)}</span>`;
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[icon(k)]}"/></svg>`;
 const ln = (d, c = 'ln') => `<path class="${c}" d="${d}"/>`, dot = (x, y, r = 5) => `<circle class="dot" cx="${x}" cy="${y}" r="${r}"/>`;
-/* Zeichen der App: der Monat als Kurve, die bis heute läuft. */
-const logo = () => `<svg class="logo" viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" rx="20" fill="#ffffff14"/><path d="M14 24L70 62" fill="none" stroke="#ffffff66" stroke-width="2.500" stroke-linecap="round" stroke-dasharray="1 7"/><path d="M14 24c11 2 15 3 21 12s10 7 16 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="51" cy="45" r="6.500" fill="#fff"/></svg>`;
+/* Zeichen der App: drei Posten, das Ergebnis und der doppelte Strich darunter. */
+const logo = () => `<svg class="logo" viewBox="0 0 84 84" aria-hidden="true"><path d="M36 21h28M46 31.500h18M40 42h24" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="5" stroke-linecap="round"/><path d="M20 55.500h44M20 64h44" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round"/></svg>`;
 
 LOCKED = !PREVIEW && !!lockMeta();
 let S; const freshUI = () => ({ tab: 'home', ym: null, q: '', cat: '', kind: '' }); S = load(); let UI = freshUI(), undo = null, toastT;
@@ -56,16 +59,18 @@ function save() {
   return store(JSON.stringify(S));
 }
 function change(msg, fn) {
-  const before = JSON.stringify(S);
+  const before = JSON.stringify(S), had = reached();
   fn(); S.settings.changes++; if (typeof msg === 'function') msg = msg();
   postDue(S, today());
   undo = before;
   if (save() || PREVIEW || TEST) toast(msg, true);
-  render();
+  render(); cheer(had);
 }
 /* more: ein weiterer Knopf vor „Rückgängig“ */
 function toast(msg, canUndo, more = '') {
   const t = $('#toast'); clearTimeout(toastT);
+  /* Nach dem Eintragen steht das neue Ergebnis genau dort, wo die Meldung läge. Dann rückt nur „Rückgängig“ neben den Knopf. */
+  t.classList.toggle('leise', !!canUndo && msg.startsWith('Gespeichert') && phone() && UI.tab === 'home' && seen($('main>.panel .hero .big')?.getBoundingClientRect()));
   t.innerHTML = `<span>${esc(msg)}</span>${more}${canUndo ? '<button data-a="undo">Rückgängig</button>' : ''}`;
   t.hidden = false; toastT = setTimeout(() => { t.hidden = true; }, 6000);
 }
@@ -73,20 +78,30 @@ const cur = () => periodOf(today(), startOf(S)), ymNow = () => UI.ym || cur();
 
 /* ---- Ansichten ---- */
 function render() {
-  beforeDraw(); const root = document.documentElement; root.classList.toggle('still', HIDE); root.dataset.farbe = S.settings.farbe;
-  const on = !LOCKED && S.settings.onboarded; $('nav').hidden = !on;
+  beforeDraw(); const root = document.documentElement; root.classList.toggle('still', HIDE); root.dataset.ton = S.settings.ton;
+  const on = !LOCKED && S.settings.onboarded; $('.kopf').hidden = $('.fuss').hidden = !on;
   $('main').innerHTML = on ? { home: vHome, year: vYear, list: vList, cal: vCal, rec: vRec, pay: vPay, wealth: vWealth, trades: vTrades, ana: vAna, goals: vGoals, calcs: vCalcs, tax: vTax, kap: vKap }[UI.tab]() : LOCKED ? vLock() : vHello();
-  /* Alles unter dem dunklen Teil bekommt eine eigene Spalte, sobald der Platz reicht (siehe app.css). */
-  document.documentElement.classList.toggle('app', on); $('main').dataset.tab = on ? UI.tab : '';
-  if (on) { const p = $('main>.panel'), r = document.createElement('div'); r.className = 'rest'; while (p.nextSibling) r.append(p.nextSibling); $('main').append(r); }
-  const top = areaOf(UI.tab);
-  $$('nav [data-tab]').forEach(b => b.dataset.tab === top ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  if (on) { drawAll(); afterDraw(); }
+  /* Alles unter der Rechnung bekommt eine eigene Spalte, sobald der Platz reicht (siehe app.css). */
+  root.classList.toggle('app', on); $('main').dataset.tab = on ? UI.tab : '';
+  if (on) { const p = $('main>.panel'), r = document.createElement('div'); r.className = 'rest'; while (p.nextSibling) r.append(p.nextSibling); $('main').append(r); drawNav(); drawAll(); afterDraw(); }
 }
+/* Die drei Bereiche oben. Der Strich gleitet zum gewählten. */
+function drawNav() {
+  const h = headBtns(), box = $('.kopf .hbtn'), ul = $('.tabs .ul'), top = areaOf(UI.tab); if (box.old !== h) { box.innerHTML = h; box.old = h; }
+  $$('.kopf [data-a=tab]').forEach(b => b.dataset.v === top ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  const b = $('.kopf [aria-current]'), x = b.offsetLeft, w = b.offsetWidth, x0 = parseFloat(ul.style.left), w0 = parseFloat(ul.style.width); if (x0 === x && w0 === w) return;
+  Object.assign(ul.style, { left: `${x}px`, width: `${w}px` }); if (w0) MO.run(ul, [{ transform: `translateX(${x0 - x}px) scaleX(${w0 / w})` }, { transform: 'none' }], 420, { easing: MO.spring });
+}
+addEventListener('scroll', () => $('.kopf').classList.toggle('rutscht', scrollY > 6), { passive: true });
 const demoBar = () => TEST ? '<div class="demo"><span>Testbereich, nichts wird gespeichert</span><button class="link" data-a="test-end">Beenden</button></div>' : S.settings.demo ? '<div class="demo"><span>Erfundene Beispieldaten</span><button class="link" data-a="clear-demo">Selbst starten</button></div>' : '';
-const monthHead = () => { const p = period(ymNow(), startOf(S));
-  return `${demoBar()}<header class="top"><div class="mon"><button class="ib" data-a="month" data-v="-1" aria-label="Monat zurück">${ic('l')}</button><div><h1>${mName(ymNow())}</h1></div><button class="ib" data-a="month" data-v="1" aria-label="Monat vor">${ic('r')}</button></div>${headBtns()}</header>${p.from.slice(8) !== '01' || p.to !== onDay(p.to.slice(0, 7), 31) ? `<p class="sub">${dShort(p.from)} bis ${dShort(p.to)}</p>` : ''}`; };
-const pageHead = t => `${demoBar()}<header class="top"><h1>${t}</h1>${headBtns()}</header>`;
+/* Kopf einer Seite: zurück, Überschrift, blättern. Zurück gibt es überall außer auf den drei Seiten, die oben stehen. */
+const backBtn = () => VIEWS[UI.tab] && !UI.way?.length ? '' : `<button class="ib back" data-a="back" aria-label="Zurück">${ic('l')}</button>`;
+const steps = (a, what, lo, hi) => `<div class="steps"><button class="ib" data-a="${a}" data-v="-1" aria-label="${what} zurück" ${lo ? 'disabled' : ''}>${ic('l')}</button><button class="ib" data-a="${a}" data-v="1" aria-label="${what} vor" ${hi ? 'disabled' : ''}>${ic('r')}</button></div>`;
+const pageHead = (t, more = '') => `${demoBar()}<header class="top">${backBtn()}<h1>${t}</h1>${more}</header>`;
+function monthHead(t) {
+  const p = period(ymNow(), startOf(S)), st = steps('month', 'Monat'), m = df({ month: 'long', year: 'numeric' })(ymNow() + '-15'), own = p.from.slice(8) !== '01' || p.to !== onDay(p.to.slice(0, 7), 31) ? `${dShort(p.from)} bis ${dShort(p.to)}` : '';
+  return t ? `${pageHead(t)}<div class="mon"><p>${m}${own ? `, ${own}` : ''}</p>${st}</div>` : `${pageHead(m, st)}${own ? `<p class="sub">${own}</p>` : ''}`;
+}
 
 function homeHints() {
   const h = (id, t, txt, btns) => `<div class="hint"><div class="m">${t}<p>${txt}</p></div><div class="acts">${btns}<button class="link" data-a="dismiss" data-v="${esc(id)}">${btns ? 'Ausblenden' : 'Verstanden'}</button></div></div>`;
@@ -99,7 +114,7 @@ function homeHints() {
   });
   l.push(...bonusHints(h));
   for (const x of taxHints()) l.push(h(x.id, tile(x.k), x.t, `<button class="do" data-a="${x.a}">${x.b}</button>`));
-  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Neu: Deine Gehaltsabrechnung liest du jetzt direkt beim Eintragen ein.', '<button class="do" data-a="news">Ansehen</button>'));
+  if (!S.settings.demo && !PREVIEW && !TEST && !S.dismissed[NEWSID]) l.unshift(h(NEWSID, tile('gift'), 'Monatsblick rechnet dir jetzt alles vor wie auf einer Rechnung.', '<button class="do" data-a="news">Ansehen</button>'));
   const pay = payRec(S); if (pay && S.settings.payday === null && typeof startOf(S) === 'number') l.push(h('zahltag', tile('gehalt'), `Dein Gehalt kommt am ${pay.day}. Soll dein Monat dann beginnen? „Noch frei“ reicht so genau bis zum nächsten Gehalt.`, '<button class="do" data-a="payday">Ja, umstellen</button>'));
   const st = S.settings, old = staleAssets(S, today()), oid = 'werte:' + today().slice(0, 7);
   if (old.length && !S.dismissed[oid]) l.push(h(oid, tile('wealth'), `${old.length === 1 ? `Der Wert von <b>${esc(old[0].name)}</b> ist` : `<b>${old.length} Werte</b> in deinem Vermögen sind`} älter als einen Monat.`, '<button class="do" data-a="asset-all">Aktualisieren</button>'));
@@ -147,10 +162,10 @@ const dayOpts = (v, max = 31) => Array.from({ length: max }, (_, i) => `<option 
 
 /* ---- Eingabeblätter ---- */
 const D = () => $('#sheet');
-/* head: Umschalter an der Stelle des Titels. Den Titel liest dann nur noch die Sprachausgabe. */
-function sheet(title, html, head = '') {
+/* head: Umschalter an der Stelle des Titels. Den Titel liest dann nur noch die Sprachausgabe. ohneX: head bringt seinen Knopf zum Schließen selbst mit. */
+function sheet(title, html, head = '', ohneX = false) {
   const d = D(), was = d.open, h = was ? d.offsetHeight : 0, name = () => $$('.top h1,.body>h2:first-of-type', d).map(e => e.textContent).join('|'), t0 = was ? name() : '';
-  d.innerHTML = `<div class="body"><header class="top">${head ? `<h1 class="vh">${title}</h1>${head}` : `<h1>${title}</h1>`}<button type="button" class="ib" data-a="close" aria-label="Schließen">${ic('x')}</button></header>${html}</div>`;
+  d.innerHTML = `<div class="body"><header class="top">${head ? `<h1 class="vh">${title}</h1>${head}` : `<h1>${title}</h1>`}${ohneX ? '' : `<button type="button" class="ib" data-a="close" aria-label="Schließen">${ic('x')}</button>`}</header>${html}</div>`;
   if (!was) { d.showModal(); d.focus({ preventScroll: true }); } d.scrollTop = 0;
   if (was) { if (t0 !== name()) swapped(h, MO.src?.closest('.back')); } else if (MO.quit) { const q = MO.quit; MO.ghost.remove(); MO.ghost = null; swapped(q); } else grown();
 }
@@ -190,11 +205,17 @@ async function give(name, text, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); return true;
 }
 /* ---- Bedienung ---- */
+/* Eine Seite öffnen. o setzt den Filter dort, alles andere daran wird zurückgesetzt. oben: kein Weg zurück nötig. */
+function goTo(v, o = {}, oben = false, dir = 1) {
+  if (oben) UI.way = []; else if (v !== UI.tab) (UI.way ||= []).push({ tab: UI.tab, ym: UI.ym, cat: UI.cat, kind: UI.kind, q: UI.q, y: scrollY });
+  if (UI.way?.length > 12) UI.way.shift(); MO.dir = v === UI.tab ? 0 : oben && dir > 0 ? Math.sign(order(v) - order(UI.tab)) : dir;
+  delete UI.acc; Object.assign(UI, { tab: v, cat: '', kind: '', q: '', sel: null }, o); render(); scrollTo(0, 0);
+}
 const A = {
-  tab: v => { UI.tab = v; UI.cat = UI.kind = UI.q = ''; UI.sel = null; UI.all = UI.allcats = 0; delete UI.acc; if (v === 'home') UI.ym = null; render(); scrollTo(0, 0); },
+  tab: (v, b) => { const oben = !b || !!b.closest('.kopf'); if (v === 'home' && oben) UI.ym = null; UI.all = UI.allcats = 0; goTo(v, {}, oben); },
+  back: () => { const w = UI.way?.pop(); UI.sel = null; MO.dir = -1; if (w) { const { y, ...o } = w; delete UI.acc; Object.assign(UI, o); render(); scrollTo(0, y); } else goTo(areaOf(UI.tab), {}, true, -1); },
   month: v => { UI.ym = shiftMonth(ymNow(), +v); UI.sel = null; render(); },
-  drill: v => { UI.tab = 'list'; UI.kind = v; UI.cat = UI.q = ''; render(); scrollTo(0, 0); },
-  cat: v => { UI.tab = 'list'; UI.cat = v; UI.kind = UI.q = ''; render(); scrollTo(0, 0); },
+  drill: v => goTo('list', { kind: v }), cat: v => goTo('list', { cat: v }),
   close: dropSheet, balance: balanceSheet, budgets: budgetSheet, goal: v => goalSheet(v),
   'edit-tx': v => { const t = S.tx.find(t => t.id === v); entry({ mode: 'tx', obj: { ...t }, note: t.note, amount: t.amount, cat: t.cat, date: t.date, inc: INCOME.includes(t.cat), goal: t.goal, touched: { cat: 1 } }); },
   'edit-rec': v => { const r = S.rec.find(r => r.id === v); if (r.goal) return goalSheet(r.goal); entry({ mode: 'rec', obj: { ...r }, note: r.name, amount: r.amount, cat: r.cat, date: r.next, freq: r.freq, inc: INCOME.includes(r.cat), touched: { cat: 1 } }); },
@@ -208,6 +229,7 @@ const A = {
   'bud-fill': () => $$('#budF input').forEach(i => { if (!i.value && i.dataset.avg) i.value = i.dataset.avg; }),
   'goal-pay': () => { const g = S.goals.find(g => g.id === F.goalId); entry({ goal: g.id, note: g.name }); $('#entry').amount.focus(); },
   'goal-del': () => { const id = F.goalId; close(); change('Sparziel gelöscht', () => { S.goals = S.goals.filter(g => g.id !== id); S.rec = S.rec.filter(r => r.goal !== id); S.tx.forEach(t => { if (t.goal === id) delete t.goal; }); }); },
+  'goal-stop': v => { close(); change('Rate beendet', () => { S.rec = S.rec.filter(r => r.goal !== v); }); },
   demo: () => { adopt(demoState(today())); save(); render(); scrollTo(0, 0); },
   'clear-demo': () => { adopt(freshState()); undo = null; UI = freshUI(); save(); render(); },
   skip: () => { UI.skip = 1; render(); },
@@ -222,14 +244,13 @@ const A = {
 };
 const SUBMITS = { ...SUB_START, ...SUB_LISTEN, ...SUB_EINTRAG, ...SUB_TAX, ...SUB_WEALTH, ...SUB_DEPOT, ...SUB_LOCK, ...SUB_EINBLICK, ...SUB_LESEN, ...SUB_KONTEN };
 document.addEventListener('click', e => {
-  if (e.target === D()) return A.close();
+  if (e.target.id === 'tap') return; if (e.target === D()) return A.close();
   const b = e.target.closest('[data-a]'); if (!b) return;
   if (TEST && NOTEST.has(b.dataset.a)) return toast('Im Testbereich geht das nicht. Beende ihn zuerst.');
   const slide = pill(b); MO.src = b; try { A[b.dataset.a](b.dataset.v, b); } finally { MO.src = null; } slide?.();
 });
-$$('nav [data-tab]').forEach(b => { b.onclick = () => A.tab(b.dataset.tab); });
 document.addEventListener('input', e => {
-  const t = e.target;
+  const t = e.target; if (t.id === 'tap') return;
   if (t.form?.id === 'lockF') { const c = lockMeta()?.code; if (c?.num && t.value.length === c.n) t.form.requestSubmit(); }
   else if (lesenInput(t) || depotInput(t)) return;
   else if (t.id === 'search') { UI.q = t.value; $('#res').innerHTML = listHtml(); }
@@ -313,14 +334,15 @@ D().addEventListener('close', () => { if (!D().open) { F = null; UI.ck = null; S
 const dueText = (l, n) => l.length === 1 ? `Eingetragen: ${l[0].note}, ${eur(l[0].amount)}` : l.length ? `Eingetragen: ${l.slice(0, 3).map(t => t.note).join(', ')}${l.length > 3 ? ` und ${l.length - 3} weitere` : ''}` : `${n} fällige Zahlungen geprüft`;
 /* Beim Öffnen und beim Zurückkehren Zwischenstand merken und fällige Zahlungen eintragen. */
 let lastDay = today();
-function wake() { if (LOCKED) return; snap(); if (startCheck()) save(); if (S.settings.onboarded) { const k = S.tx.length, n = postDue(S, today()); if (n) { save(); toast(dueText(S.tx.slice(k), n)); } if ((n || lastDay !== today()) && !D().open) render(); } lastDay = today(); }
+function wake() { if (LOCKED) return; snap(); if (startCheck()) save(); if (S.settings.onboarded) { const k = S.tx.length, had = reached(), n = postDue(S, today()); if (n) { save(); toast(dueText(S.tx.slice(k), n)); } if ((n || lastDay !== today()) && !D().open) render(); if (n) cheer(had); } lastDay = today(); }
 /* Zweites Fenster auf demselben Gerät: Daten übernehmen. Wird dort die Sperre ein- oder ausgeschaltet, neu laden. */
 addEventListener('storage', async e => {
   if (e.key === LOCKKEY && !e.newValue !== !(DEK || LOCKED)) return location.reload();
   if (e.key !== KEY || LOCKED || !e.newValue || !DEK === isSealed(e.newValue)) return;
   try { const text = DEK ? await openText(DEK, e.newValue) : e.newValue; if (TEST) { TEST = text; return; } S = readState(text, e.newValue); render(); } catch {}
 });
-new ResizeObserver(() => { if (!LOCKED && S.settings.onboarded) drawAll(); }).observe($('main'));
+new ResizeObserver(() => { if (!LOCKED && S.settings.onboarded) { drawNav(); drawAll(); } }).observe($('main'));
+document.fonts?.ready.then(() => { if (!$('.kopf').hidden) drawNav(); });
 function begin() { hideStart(); wake(); render(); if (!PREVIEW) sweepDocs(); }
 if (LOCKED) { render(); if (!document.hidden) faceOpen(true); } else begin();
 if (!PREVIEW) {

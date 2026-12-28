@@ -10,18 +10,18 @@ Finanz-App fürs Handy. Läuft ohne Server. Einträge liegen im localStorage, Be
 - `src/schutz.js` Verschlüsselung, `src/app-schutz.js` Sperre, Face ID, Abdeckung und Zwischenstände
 - `src/lesen.js` Kontoauszüge, `src/lohn.js` Gehaltsabrechnungen, `src/bon.js` Kassenbons und Wertpapierabrechnungen, `src/scan.js` öffnet PDF und Fotos, `src/app-lesen.js` die Oberfläche dazu
 - `src/vertrag.js` Kündigungsschreiben und Kalenderdateien, `src/app-konten.js` die Oberfläche dazu, für weitere Konten und Umbuchungen
-- Oberfläche: `app.js` Rahmen und Hinweise, `app-start.js` Übersicht und Jahr, `app-listen.js` Buchungen, Kalender, Fixkosten und Gehalt, `app-eintrag.js` das Eintragen, `app-vermoegen.js` und `app-depot.js` Vermögen, `app-steuer.js` Steuer, `app-einblick.js` Berichte und Kurven, `app-hilfe.js` Einstellungen, Anleitung, Testbereich und Monatsbericht, dazu `app.css` und `template.html`
-- `cd src && node build.js` baut `docs/` (App zum Veröffentlichen über https) und `vorschau/` (Beispieldaten)
-- Schrift: Hanken Grotesk, Lizenz in `src/font-LICENSE.txt`. App-Symbol: `src/icon.svg`, daraus sind die PNG in `docs/` gerechnet
+- Oberfläche: `app.js` Rahmen und Hinweise, `app-start.js` Rechnung, Monat und Jahr, `app-listen.js` Buchungen, Kalender, Fixkosten und Gehalt, `app-eintrag.js` das Eintragen, `app-vermoegen.js` und `app-depot.js` Vermögen, `app-steuer.js` Steuer, `app-einblick.js` Berichte und Kurven, `app-hilfe.js` Einstellungen, Anleitung, Testbereich und Monatsbericht, dazu `app.css` und `template.html`
+- `cd src && node build.js` baut `docs/` (App zum Veröffentlichen über https) und `vorschau/` (Beispieldaten). Der Bau bricht ab, wenn der Code nicht lesbar ist oder eine Funktion zweimal vorkommt, denn alle Dateien landen in einem gemeinsamen Skript
+- Schrift: Public Sans, Lizenz in `src/font-LICENSE.txt`. App-Symbol: `src/icon.svg`, daraus sind die PNG in `docs/` gerechnet
 
 ## Gestaltung
-Ziel: sachlich, schnell zu lesen, mit einer Hand zu bedienen. Es gibt keine gezeichneten Objekte mehr.
+Leitgedanke: Der Monat ist eine Rechnung. Untereinander stehen Posten mit Vorzeichen, unten steht das Ergebnis mit doppeltem Strich. Was oben steht, ergibt unten genau die Zahl, auf jeder Seite.
 
-- Jede Seite hat denselben Aufbau: dunkler Kopf mit einer großen Zahl, einem Satz und höchstens drei Kennzahlen, darunter helle Blöcke mit einer Frage als Überschrift. Wer nur den Kopf liest, weiß Bescheid.
-- Vier Bereiche unten (Übersicht, Buchungen, Vermögen, Steuer) und das Plus. Innerhalb eines Bereichs wechselt ein Schalter im Kopf die Ansicht.
-- Eine Schrift, eine Akzentfarbe. Grün und Rot stehen nur für gut und Achtung. Diagrammfarben sind auf Farbenblindheit geprüft und immer beschriftet.
-- Drei Farben zur Wahl (`settings.farbe`): Tinte (#15283f, Standard), Graphit, Kiefer. Jede hell und dunkel, nach der Einstellung des Geräts.
-- Was selten gebraucht wird, liegt hinter „Mehr Optionen“ oder in den Einstellungen. Auf der Übersicht lassen sich Blöcke ein- und ausblenden (`settings.cards`).
+- Bausteine in `app-start.js`: `bill` (Posten, aufklappbar), `kid` (Zeile in einem Posten), `hero` (Ergebnis mit Doppelstrich). Die Zeilen in einem Posten müssen den Posten ergeben. Ein Browsertest prüft das auf allen zehn Seiten mit einer Rechnung.
+- Drei Bereiche oben (Monat, Vermögen, Steuer), unten nur der Knopf „Eintragen“. Alles Weitere steht als Zeile unter der Rechnung.
+- Zahlen in Listen ohne €-Zeichen (`zahl`, `zahl0`), in Sätzen mit.
+- Vier Farben zur Wahl (`settings.ton`): Oliv (Standard), Tinte, Graphit, Kiefer. Jede hell und dunkel, nach der Einstellung des Geräts. Diagramme leiten ihre Farben daraus ab. Der ältere Wert `settings.farbe` wird nicht mehr gelesen.
+- Unter der Rechnung lassen sich Blöcke ein- und ausblenden (`settings.cards`).
 
 ## Jeden Tag
 Ziel: Eintragen dauert höchstens ein paar Sekunden, und die App sagt vor dem Kauf etwas, nicht erst danach. Rechenteil `src/kauf.js` (Tests: `kauf.test.js`), nichts davon speichert zusätzliche Daten.
@@ -31,13 +31,17 @@ Ziel: Eintragen dauert höchstens ein paar Sekunden, und die App sagt vor dem Ka
 - Kauf durchrechnen (`buyCheck`): jetzt, nächster Monat oder ansparen. „Knapp“ heißt, dass weniger als die Hälfte des Tagesbetrags bleibt. Es ist eine Rechnung, keine Empfehlung.
 - Heute (`dayLeft`): der Tagesbetrag vom Morgen minus das, was heute schon weg ist.
 - Ein Satz, mehrere Buchungen (`parseSaid`): „12,50 Rewe und 4,20 Bäcker“ oder ausgeschriebene Zahlen. Diktieren übernimmt die Tastatur des Geräts, die App selbst hört nie zu.
+- Eigenes Zahlenfeld: Das Blatt zeigt die neue Zeile und darunter sofort das neue Ergebnis. Kategorien und weitere Angaben erscheinen an derselben Stelle wie das Zahlenfeld (`dock`). Nach dem Speichern steht „Rückgängig“ neben dem Knopf „Eintragen“.
+- Strichliste (`tally`): Tage in Folge, an denen höchstens der Tagesbetrag ausgegeben wurde. Es zählen nur Tage mit Eintrag oder bestätigtem Kurz-Check. `settings.serie` merkt sich die zuletzt gezeigte Zahl.
 - Ist die Tastatur offen, bleibt Speichern darüber sichtbar (`keys` in `bewegung.js`). Ein versehentlich geschlossenes Blatt lässt sich zurückholen.
 
 ## Bewegung
-`src/bewegung.js` vergleicht die Seite vor und nach jedem Zeichnen und bewegt nur, was sich geändert hat. Jede Bewegung zeigt, woher etwas kommt oder was es geändert hat, dauert höchstens eine halbe Sekunde und hält keine Eingabe auf.
+`src/bewegung.js` vergleicht die Seite vor und nach jedem Zeichnen und bewegt nur, was sich geändert hat. Die Seite ist immer schon fertig gezeichnet, kein Tipp wartet auf eine Animation.
 
-- Das Blatt wächst aus dem angetippten Element und schrumpft nach dem Speichern dorthin zurück, wo die Buchung steht. Ziffern rollen, die Kurve formt sich um, Zeilen und Balken gleiten an ihren neuen Platz.
-- Gesten: im Kopf wischen wechselt Monat oder Jahr, das Blatt am Kopf nach unten ziehen schließt es.
+- Eintragen: Der Betrag fliegt in seinen Posten, die Ziffern dort und im Ergebnis rollen weiter, der Doppelstrich zieht sich neu.
+- Beim Öffnen rechnet sich die Rechnung einmal von oben nach unten vor (`auftakt`).
+- Gefeiert wird nur, was geschafft ist: ein erreichtes Sparziel (`cheer`), ein Monat mit Rest (`abrechnen`), ein neuer Strich in der Strichliste (`tallyDraw`).
+- Gesten: auf der Rechnung wischen wechselt Monat oder Jahr, das Blatt am Kopf nach unten ziehen schließt es.
 - Mit „Bewegung reduzieren“ in den Geräteeinstellungen entfällt alles.
 
 ## Einblicke
@@ -45,7 +49,7 @@ Rechenteil `src/einblick.js` (Tests: `einblick.test.js`), Oberfläche `src/app-e
 
 | Funktion | Vorbild |
 |---|---|
-| Tempo: Plan und Ist als Kurve im Kopf, Verlauf gegen den Schnitt der Monate davor | [Copilot](https://help.copilot.money/en/articles/6045480-dashboard-tab-overview) |
+| Tempo: Plan und Ist als Kurve unter der Rechnung, Verlauf gegen den Schnitt der Monate davor | [Copilot](https://help.copilot.money/en/articles/6045480-dashboard-tab-overview) |
 | Budgets mit Übertrag (`settings.roll` = Startmonat) und Umschichten (`state.shift`) | [Finanzguru Plus](https://reisetopia.de/guides/finanzen/finanzguru/), [Copilot](https://help.copilot.money/en/articles/3790828-budget-rollovers) |
 | Projekte (`state.sets`, `tx.set`), zum Beispiel für Reisen | [Finanzguru Plus](https://www.diefinanzarena.de/blog/finanzguru-anleitung) |
 | Geldfluss, Zahlungskalender, Berichte zum Wischen, Zukunftsrechner | [Monarch](https://www.monarch.com/features/tracking) |
@@ -154,5 +158,5 @@ Die Seite führt in drei Schritten durch: Lohn, vierzehn kurze Fragen (`FRAGEN`)
 - Kündigungsfristen lassen sich als Kalenderdatei mit Erinnerung speichern, ohne Beträge.
 
 ## Bildschirmgrößen
-- Unter 740 px eine Spalte mit Leiste unten. Ab 740 px und beim quer gehaltenen Handy steht die Leiste links, der dunkle Teil fest daneben und rechts läuft der Inhalt. Ab 1180 px teilen sich lange Übersichten in zwei Spalten.
+- Unter 740 px eine Spalte. Ab 740 px und beim quer gehaltenen Handy steht die Rechnung links fest und rechts läuft der Rest. Beim quer gehaltenen Handy liegt das Zahlenfeld neben der Zeile. Ab 1180 px teilen sich lange Übersichten in zwei Spalten.
 - Jedes Gerät hat seine eigenen Daten. Von einem zum anderen kommen sie nur über eine Sicherung.

@@ -1,11 +1,10 @@
 /* Oberfläche Sonderzahlungen, offene Erstattungen und verborgene Beträge. Die Regeln stehen in sonder.js. */
-const mShort = ym => { const s = df({ month: 'short' })(ym + '-15'); return ym.slice(0, 4) === today().slice(0, 4) ? s : `${s} ${ym.slice(0, 4)}`; };
 const span = (a, b) => !a && !b ? '' : !b || a === b ? mName(a || b) : !a ? `bis ${mName(b)}` : a.slice(0, 4) === b.slice(0, 4) ? `${df({ month: 'long' })(a + '-15')} bis ${mName(b)}` : `${mName(a)} bis ${mName(b)}`;
 const nPay = n => n === 1 ? '1 Zahlung' : `${n} Zahlungen`;
 
 /* ---- Beträge verbergen: ein Sichtschutz, keine Sperre ---- */
 const eyeBtn = () => `<button class="ib" data-a="hide" aria-pressed="${HIDE}" aria-label="${HIDE ? 'Beträge zeigen' : 'Beträge verbergen'}">${ic(HIDE ? 'eyeoff' : 'eye')}</button>`;
-const headBtns = () => `<div class="hbtn">${eyeBtn()}<button class="ib" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button></div>`;
+const headBtns = () => `${eyeBtn()}<button class="ib" data-a="settings" aria-label="Einstellungen">${ic('gear')}</button>`;
 const hideStart = () => { HIDE = !!(S.settings.still || S.settings.stillStart); };
 /* Dateien enthalten immer die echten Beträge. */
 const real = fn => { const h = HIDE; HIDE = false; try { return fn(); } finally { HIDE = h; } };
@@ -68,7 +67,7 @@ const bonusDraft = f => F.bk ? { k: F.bk, tax: f.btax.value, gross: parseAmount(
 /* Wer eine Erstattung einträgt, bekommt diese Ausgabe offenbar erstattet. Die App merkt sich das. */
 const learnBack = b => { for (const id of b?.refs || []) { const n = norm(S.tx.find(t => t.id === id)?.note); if (isTicket(n)) S.backs[n] ??= true; } };
 
-/* ---- Übersicht: vom Arbeitgeber und von anderen ---- */
+/* ---- Monat: vom Arbeitgeber und von anderen ---- */
 function claimBlock() {
   const l = claims(S, today()), o = lentOpen(S); if (!l.length && !o.length) return '';
   return sec('Bekommst du noch', `<ul class="list">${o.map(c => `<li><button class="row" data-a="lent" data-v="${esc(c.key)}">${tile('people')}<span class="m"><b>${esc(c.who)}</b><small>${c.items.length === 1 ? `${esc(c.items[0].note || CATS[c.items[0].cat])}, ${dShort(c.items[0].date)}` : `${c.items.length} mal ausgelegt`}</small></span>${signed(c.sum)}</button></li>`).join('')}${l.map(c => `<li><button class="row" data-a="claim" data-v="${esc(c.key)}">${tile(c.k === 'ticket' ? 'mobil' : 'einnahme')}<span class="m"><b>${esc(c.name)}</b><small>${nPay(c.items.length)}${c.items.length > 1 ? ` seit ${mName(c.from)}` : ` vom ${dShort(c.items[0].date)}`}${c.next && !c.late ? `, kommt etwa im ${mName(c.next)}` : ''}</small></span>${signed(c.expect)}</button></li>`).join('')}</ul>`, `<span class="sub">${eur(sumBy(l, c => c.expect) + sumBy(o, c => c.sum))}</span>`);
